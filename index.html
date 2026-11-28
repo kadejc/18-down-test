@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 74c1c0f -->
+<!-- 18 Down test build: branch test-combined, commit 7de0b55 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -9796,9 +9796,8 @@ function viewHome(){
   return `<div class="wrap park-wrap hub">
     <header class="park-head">${moneyChip()}<h1>18 Down</h1><button class="gear-btn" id="settings" data-act="go" data-screen="settings" aria-label="Settings">${ico("gear")}</button></header>
     ${lvl ? `<section class="hub-hero slim" aria-label="Career">
-      <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} fans</small><b>${esc(lvl.name)}</b><span>${esc(cur ? `${cur.name} in progress` : need)}</span></button>
+      <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} fans</small><b>${esc(lvl.name)}</b>${cur ? `<span>${esc(cur.name)} in progress</span>` : ""}</button>
       <button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${(cur || lvl).id}">${cur ? "Resume" : lvl.home ? "Play" : "Venues"}</button>
-      ${typeof stakesHTML === "function" && !cur ? stakesHTML(lvl) : ""}
       ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
       <ol class="hub-steps" aria-label="Rung ${lvl.level + 1} of ${LADDER.length}">${LADDER.map((t, i) => `<li class="${i < L.level ? "done" : i === L.level ? "now" : ""}" title="${esc(t.name)}"></li>`).join("")}</ol>
     </section>` : ""}
