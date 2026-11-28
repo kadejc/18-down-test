@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit a3c1689 -->
+<!-- 18 Down test build: branch test-combined, commit d621697 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3344,11 +3344,11 @@ function sponsorHTML(){
   </div>`;
 }
 /* Teaching (Kade, 2026-11-28: "make it so you can give lessons and clinics depending on how many fans you have").
-   More fans required (Kade, 2026-11-28): Lessons from 250 fans. Each pays $30 + 10 cents a fan (up to $600). One a day,
-   plus one more for every 2,000 fans (up to 5). Clinic: from 1,500 fans, once a day. One attendee per 100 fans (up to
-   40), each paying $15 + $1 per 500 fans (up to $45).
+   More fans required (Kade, 2026-11-28, asked twice): Lessons from 1,000 fans. Each pays $30 + 10 cents a fan (up to
+   $600). One a day, plus one more for every 4,000 fans (up to 5). Clinic: from 5,000 fans, once a day. One attendee per
+   250 fans (up to 40), each paying $15 + $1 per 500 fans (up to $45).
    Counts resets every day. */
-const TEACH = {lessonFans: 250, clinicFans: 1500, lessonStep: 2000, perAttendee: 100};
+const TEACH = {lessonFans: 1000, clinicFans: 5000, lessonStep: 4000, perAttendee: 250};
 function teachDay(me){ const day = dailyKey(new Date()); return me.teach && me.teach.day === day ? me.teach : {day, lesson: 0, clinic: 0}; }
 function teachOffer(kind, fans){
   if (kind === "lesson"){
