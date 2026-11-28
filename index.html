@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit b8d1931 -->
+<!-- 18 Down test build: branch test-combined, commit a3c1689 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3344,18 +3344,19 @@ function sponsorHTML(){
   </div>`;
 }
 /* Teaching (Kade, 2026-11-28: "make it so you can give lessons and clinics depending on how many fans you have").
-   Lessons: from 25 fans. Each pays $30 + 10 cents a fan (up to $600). One a day, plus one more for every 300 fans (up to 5).
-   Clinic: from 150 fans, once a day. One attendee per 25 fans (up to 40), each paying $15 + $1 per 500 fans (up to $45).
+   More fans required (Kade, 2026-11-28): Lessons from 250 fans. Each pays $30 + 10 cents a fan (up to $600). One a day,
+   plus one more for every 2,000 fans (up to 5). Clinic: from 1,500 fans, once a day. One attendee per 100 fans (up to
+   40), each paying $15 + $1 per 500 fans (up to $45).
    Counts resets every day. */
-const TEACH = {lessonFans: 25, clinicFans: 150};
+const TEACH = {lessonFans: 250, clinicFans: 1500, lessonStep: 2000, perAttendee: 100};
 function teachDay(me){ const day = dailyKey(new Date()); return me.teach && me.teach.day === day ? me.teach : {day, lesson: 0, clinic: 0}; }
 function teachOffer(kind, fans){
   if (kind === "lesson"){
     if (fans < TEACH.lessonFans) return null;
-    return {per: Math.min(5, 1 + Math.floor(fans / 300)), pay: Math.min(600, Math.round((30 + fans * .1) / 5) * 5)};
+    return {per: Math.min(5, 1 + Math.floor(fans / TEACH.lessonStep)), pay: Math.min(600, Math.round((30 + fans * .1) / 5) * 5)};
   }
   if (fans < TEACH.clinicFans) return null;
-  const n = Math.min(40, Math.floor(fans / 25)), fee = Math.min(45, 15 + Math.floor(fans / 500));
+  const n = Math.min(40, Math.floor(fans / TEACH.perAttendee)), fee = Math.min(45, 15 + Math.floor(fans / 500));
   return {per: 1, n, fee, pay: n * fee};
 }
 function teachGive(kind){
