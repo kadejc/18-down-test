@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 4430394 -->
+<!-- 18 Down test build: branch test-combined, commit 2034d75 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1569,6 +1569,34 @@ html, body { margin: 0; }
 
 .sk-b .sk-rng { font-size: 12px; text-transform: none; font-weight: 700; }
 .sk-coach button { min-height: 32px; align-content: center; }
+
+/* Career Manager: everything on one phone screen */
+.cm { display: grid; gap: 8px; }
+.cm .cl-head { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.cm .cl-head div { padding: 5px 7px; border-radius: 6px; min-width: 0; }
+.cm .cl-head small { font-size: 9.5px; }
+.cm .cl-head b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm .home-area, .cm .spons { padding: 7px 9px; gap: 4px; border-radius: 8px; }
+.cm .home-area > b, .cm .spons-head b { font-size: 11px; }
+.cm .home-chips { flex-wrap: nowrap; gap: 3px; }
+.cm .home-chips button { flex: 1 1 0; min-width: 0; justify-content: center; padding: 3px 2px; font-size: 11px; border-width: 1.5px; }
+.cm .home-chips button small { font-size: 7px; }
+.cm .home-area > small, .cm .spons-next { font-size: 10.5px; }
+.cm .spons-head small { display: none; }
+.cm .spons-deal { padding: 5px 8px; border-radius: 6px; }
+.cm .spons-deal b { font-size: 14px; }
+.cm .spons-deal small, .cm .spons-offer small { font-size: 10.5px; }
+.cm .spons-offer { padding: 3px 0; }
+.cm .spons-offer .btn, .cm .teach-row .btn { min-height: 30px; padding: 3px 10px; font-size: 12px; }
+.cm .teach-row { padding: 2px 0; gap: 8px; }
+.cm .teach-row b { font-size: 13px; }
+.cm .teach-row small { font-size: 10.5px; }
+.cm .teach-row span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.cm .spons-offer small, .cm .spons-deal small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm .spons-offer span { min-width: 0; }
+.cm .home-chips button small { display: none; }
+.cm .cl-head { grid-template-columns: 1.7fr 1fr 0.8fr 1fr; }
+.cm .cl-head b { font-size: 14px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -3345,6 +3373,8 @@ function signSponsor(name, lvl){
   habitNews && habitNews(`Signed with ${name}: ${[d.sign ? fmtMoney(d.sign) : "", d.m ? `${d.m.sign} ${d.m.item}` : ""].filter(Boolean).join(" + ")} to sign.`);
 }
 function dealLine(d){ return [`${Math.round(d.cover * 100)}% of entry and travel`, d.per ? `${fmtMoney(d.per)}/event` : "", d.top10 ? `${fmtMoney(d.top10)} top 10` : "", d.win ? `${fmtMoney(d.win)}/win` : "", d.m ? `${d.m.per} ${d.m.item}/event at ${fmtMoney(d.m.price)}` : ""].filter(Boolean).join(" · "); }
+/* One short line for the Career Manager (Kade, 2026-11-28: "condense it so it's all on one page"); the full terms are in the tooltip. */
+function dealShort(d){ return [`${Math.round(d.cover * 100)}% costs`, d.per ? `${fmtMoney(d.per)}/event` : "", d.win ? `${fmtMoney(d.win)}/win` : "", !d.per && d.m ? `${d.m.item}` : ""].filter(Boolean).join(" · "); }
 function signLine(d){ return [d.sign ? fmtMoney(d.sign) : "", d.m ? `${d.m.sign} ${d.m.item}` : ""].filter(Boolean).join(" + ") + " to sign"; }
 /* Merch: stock you hold (units at an average price). After each career event your fans buy up to 1 per 25 fans,
    1.5x with a home crowd. No fans, no sales. Stock stays after a deal ends. */
@@ -3361,8 +3391,8 @@ function sponsorHTML(){
   const L = ladderLoad(), offers = sponsorOffers(), s = L.sponsor, next = DEALS.find((d, i) => i > (s ? s.lvl : -1));
   return `<div class="spons">
     <div class="spons-head"><b>Sponsor</b><small class="tnum">${(L.fans || 0).toLocaleString("en-US")} fans</small></div>
-    ${s ? `<div class="spons-deal"><b>${esc(s.name)}</b><small>${dealLine(DEALS[s.lvl])} · ${s.left} event${s.left === 1 ? "" : "s"} left</small></div>` : ""}
-    ${offers.map(o => { const d = DEALS[o.lvl], sure = ui.signSure === o.name; return `<div class="spons-offer"><span><b>${esc(o.name)}</b><small>${signLine(d)} · ${dealLine(d)}</small></span>
+    ${s ? `<div class="spons-deal"><b>${esc(s.name)}</b><small title="${esc(dealLine(DEALS[s.lvl]))}">${dealShort(DEALS[s.lvl])} · ${s.left} left</small></div>` : ""}
+    ${offers.map(o => { const d = DEALS[o.lvl], sure = ui.signSure === o.name; return `<div class="spons-offer"><span><b>${esc(o.name)}</b><small title="${esc(signLine(d) + " · " + dealLine(d))}">${d.sign ? fmtMoney(d.sign) + " to sign · " : ""}${dealShort(d)}</small></span>
       <button class="btn small ${sure ? "primary" : ""}" data-act="signSponsor" data-name="${esc(o.name)}" data-lvl="${o.lvl}">${sure ? "Confirm" : s ? "Switch" : "Sign"}</button></div>`; }).join("")}
     ${L.merch && L.merch.n ? `<small class="spons-next">Merch: ${L.merch.n} left at ${fmtMoney(L.merch.price)} · fans buy ~${merchCap(L, false)} per event</small>` : ""}
     ${!offers.length && next ? `<small class="spons-next">Next offers at ${next.fans.toLocaleString("en-US")} fans${next.level > L.level ? ` and ${esc(LADDER[next.level].name)}` : ""}</small>` : ""}
@@ -3395,7 +3425,7 @@ function teachHTML(){
   const fans = ladderLoad().fans || 0, d = teachDay(meLoad());
   const row = (kind, title) => { const o = teachOffer(kind, fans), need = TEACH[kind + "Fans"];
     if (!o) return `<div class="teach-row"><span><b>${title}</b><small>Opens at ${need} fans</small></span><button class="btn small" disabled>Locked</button></div>`;
-    const left = o.per - (d[kind] || 0);
+    const left = Math.max(0, o.per - (d[kind] || 0));
     return `<div class="teach-row"><span><b>${title}</b><small>${kind === "clinic" ? `${o.n} fans × ${fmtMoney(o.fee)} = ${fmtMoney(o.pay)}` : `${fmtMoney(o.pay)} each · ${left} of ${o.per} left today`}</small></span>
       <button class="btn small${left > 0 ? " primary" : ""}" id="teach-${kind}" data-act="teach" data-kind="${kind}" ${left > 0 ? "" : "disabled"}>${left > 0 ? `+${fmtMoney(o.pay)}` : "Tomorrow"}</button></div>`; };
   return `<div class="spons teach"><div class="spons-head"><b>Teach</b><small class="tnum">${fans.toLocaleString("en-US")} fans</small></div>${row("lesson", "Give a lesson")}${row("clinic", "Run a clinic")}</div>`;
@@ -3433,18 +3463,19 @@ function homeAreaHTML(){
     <small>${st ? `${counts[st]} courses · ${["weak", "light", "solid", "strong", "elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}` : "Pick a state for your local courses"}</small></div>`;
 }
 /* The career hub: the ladder, what each rung takes, and where you are. */
-/* Two tabs (Kade, 2026-11-28): Events (the ladder) and Profile (level, rating, wins, fans, home area, sponsor, teaching). */
+/* Two tabs (Kade, 2026-11-28): Events (the ladder) and Career Manager (level, rating, wins, fans, home area, sponsor,
+   teaching), condensed to fit one phone screen. */
 function viewLadder(){
   const L = ladderLoad(), cur = L.current && ladderTierOf(L.current), tab = ui.careerTab || "events";
   const titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0);
   return `<div class="wrap">
     <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career</b>Earn your way up</span></div>
-    <div class="tabs shop-tabs" role="tablist">${[["events", "Events"], ["profile", "Profile"]].map(([t, l]) => `<button class="chip" data-act="careerTab" data-tab="${t}" role="tab" aria-selected="${tab === t}" aria-pressed="${tab === t}">${l}</button>`).join("")}</div>
-    ${tab === "profile" ? `
+    <div class="tabs shop-tabs" role="tablist">${[["events", "Events"], ["profile", "Career Manager"]].map(([t, l]) => `<button class="chip" data-act="careerTab" data-tab="${t}" role="tab" aria-selected="${tab === t}" aria-pressed="${tab === t}">${l}</button>`).join("")}</div>
+    ${tab === "profile" ? `<div class="cm">
     <div class="cl-head"><div><small>Level${mePrestige(meLoad()) ? ` · ★${mePrestige(meLoad())}` : ""}</small><b>${esc(LADDER[L.level].name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(meLoad())}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
     ${homeAreaHTML()}
     ${sponsorHTML()}
-    ${teachHTML()}` : `
+    ${teachHTML()}</div>` : `
     ${canPrestige() ? prestigeCard() : ""}
     ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
     <ol class="cl-ladder">${LADDER.map(t => {
