@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 7de0b55 -->
+<!-- 18 Down test build: branch test-combined, commit 236da88 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6685,6 +6685,16 @@ function wheelChoose(title, rethrow){
 }
 /* Spin it: the wheel winds up, chases lights, lights each slice as it passes the arrow, and lands.
    describe(slice) returns {text, line, cls} for the result; resolves with the slice once the player taps Continue. */
+/* The landing sound: the jackpot and big lesson jumps get the eagle, money wins the cash register, skill gains a birdie,
+   no change a clunk, a loss a bogey and the big losses a double. */
+function wheelSound(kind, slice, cls){
+  const v = WHEEL_VAL[slice];
+  if (slice === "10K" || /^L[3-6]$/.test(slice)) return "eagle";
+  if (slice === "-5K" || slice === "Lose") return "double";
+  if (cls === "neg" || (typeof v === "number" && v < 0)) return "bogey";
+  if (cls === "pos" || (typeof v === "number" && v > 0) || slice === "Go") return /^(risk|safe|roulette)$/.test(kind) ? "cash" : "birdie";
+  return "stop";
+}
 function wheelSpin(kind, opts){
   opts = opts || {};
   return new Promise(res => {
@@ -6695,14 +6705,14 @@ function wheelSpin(kind, opts){
     const target = Math.floor(Math.random() * n), slice = set.slices[target];
     const jitter = (Math.random() - .5) * 360 / n * .7;
     const end = -target * 360 / n + jitter - 360 * 5, dur = REDUCED ? 600 : 4600, t0 = performance.now();
-    let lastI = -1;
+    let lastI = -1, lastTick = 0;   // ticks at most every 35 ms, so the fast start does not buzz
     const under = deg => ((Math.round(-deg / (360 / n)) % n) + n) % n;
     const frame = now => {
       if (!ov.isConnected) return;
       const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3.2), deg = end * e;
       rot.setAttribute("transform", `rotate(${deg.toFixed(2)})`);
       const i = under(deg);
-      if (i !== lastI){ lastI = i; const v = set.slices[i]; hi.setAttribute("class", "wh-hi on " + (v === "-5K" || v === "Lose" ? "bad" : "")); ptr.classList.remove("tick"); void ptr.getBBox(); ptr.classList.add("tick"); }
+      if (i !== lastI){ if (lastI >= 0 && now - lastTick > 35 && typeof sfx === "function"){ sfx("tick"); lastTick = now; } lastI = i; const v = set.slices[i]; hi.setAttribute("class", "wh-hi on " + (v === "-5K" || v === "Lose" ? "bad" : "")); ptr.classList.remove("tick"); void ptr.getBBox(); ptr.classList.add("tick"); }
       if (t < 1) requestAnimationFrame(frame); else done();
     };
     const done = () => {
@@ -6710,6 +6720,7 @@ function wheelSpin(kind, opts){
       ov.querySelectorAll(".wh-rot text").forEach(tx => { const am = +tx.dataset.am, x = tx.getAttribute("x"), y = tx.getAttribute("y"); const abs = (am + end) * Math.PI / 180; tx.setAttribute("transform", `rotate(${(am + (Math.cos(abs) < 0 ? 180 : 0)).toFixed(1)} ${x} ${y})`); });
       const out = opts.describe ? opts.describe(slice) : {text: WHEEL_LAB[slice], line: "", cls: ""};
       ov.classList.add(...["landed", WHEEL_BIG.has(slice) ? (slice === "10K" ? "big-win" : "big-bad") : "small", out.cls].filter(Boolean));   // an empty class name throws
+      if (typeof sfx === "function") sfx(wheelSound(kind, slice, out.cls));   // Kade, 2026-11-28: "give the wheel sound"
       ov.querySelector(".wh-res").textContent = out.text;
       ov.querySelector(".wh-line").textContent = out.line || "";
       const b = ov.querySelector("#wh-cont"); b.hidden = false; b.textContent = out.button || "Continue"; b.focus();
@@ -6718,6 +6729,7 @@ function wheelSpin(kind, opts){
       b.onclick = () => { ov.remove(); res(slice); };
     };
     ov.classList.add("spinning");
+    if (typeof sfx === "function") sfx("whir");
     requestAnimationFrame(frame);
   });
 }
