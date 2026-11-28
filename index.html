@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit d621697 -->
+<!-- 18 Down test build: branch test-combined, commit 2801ad7 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1544,6 +1544,28 @@ html, body { margin: 0; }
 .teach-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; }
 .teach-row span { display: grid; gap: 2px; }
 .teach-row small { font-size: 12px; opacity: .85; }
+
+/* Lessons panel, condensed */
+.sk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 4px 0; }
+.sk-head b { font-size: 20px; }
+.sk-head small { font-size: 11px; opacity: .8; }
+.sk-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 6px; font-size: 11px; opacity: .9; }
+.sk-coach { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.sk-coach button { display: grid; gap: 1px; padding: 4px 2px; font: inherit; font-size: 11px; font-weight: 700; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 4px; cursor: pointer; }
+.sk-coach button small { font-size: 10px; font-weight: 600; opacity: .85; }
+.sk-coach button.on { background: var(--gold, #ffd23f); color: var(--ink); border-color: var(--ink); }
+.sk-coach button:disabled { opacity: .35; cursor: default; }
+.sk-list { display: grid; gap: 4px; }
+.sk-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 64px); gap: 4px; align-items: center; padding: 4px 6px; background: rgba(0,0,0,.18); border-radius: 4px; }
+.sk-who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.sk-who b { font-size: 13px; }
+.sk-who span { font-size: 14px; font-weight: 700; color: var(--gold, #ffd23f); }
+.sk-who small { font-size: 11px; opacity: .85; white-space: nowrap; }
+.sk-who i { font-style: normal; font-weight: 700; }
+.sk-b { display: grid; gap: 0; padding: 3px 2px; min-height: 36px; font: inherit; font-size: 10px; font-weight: 700; text-transform: uppercase; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 4px; cursor: pointer; }
+.sk-b b { font-size: 12px; text-transform: none; }
+.sk-b.primary { background: var(--orange, #ff6b2c); border-color: var(--ink); color: var(--ink); }
+.sk-b:disabled { opacity: .4; cursor: default; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -6684,7 +6706,7 @@ function wheelSpin(kind, opts){
       // turn every label so it reads right side up where the wheel stopped
       ov.querySelectorAll(".wh-rot text").forEach(tx => { const am = +tx.dataset.am, x = tx.getAttribute("x"), y = tx.getAttribute("y"); const abs = (am + end) * Math.PI / 180; tx.setAttribute("transform", `rotate(${(am + (Math.cos(abs) < 0 ? 180 : 0)).toFixed(1)} ${x} ${y})`); });
       const out = opts.describe ? opts.describe(slice) : {text: WHEEL_LAB[slice], line: "", cls: ""};
-      ov.classList.add("landed", WHEEL_BIG.has(slice) ? (slice === "10K" ? "big-win" : "big-bad") : "small", out.cls || "");
+      ov.classList.add(...["landed", WHEEL_BIG.has(slice) ? (slice === "10K" ? "big-win" : "big-bad") : "small", out.cls].filter(Boolean));   // an empty class name throws
       ov.querySelector(".wh-res").textContent = out.text;
       ov.querySelector(".wh-line").textContent = out.line || "";
       const b = ov.querySelector("#wh-cont"); b.hidden = false; b.textContent = out.button || "Continue"; b.focus();
@@ -9932,26 +9954,21 @@ function viewMe(){
   // what is still for sale: bought discs come off the shelf
   const shelf = seasonal => { const left = discIdx.filter(i => !discOwned(me, i) && !DISCS[i].gone && !!DISCS[i].seasonal === seasonal);
     return [...new Set(left.map(i => DISCS[i].price))].sort((a, b) => a - b).map(price => `<div class="dw-row"><span class="dw-tag">${fmtMoney(price)}</span><div class="dw-discs">${left.filter(i => DISCS[i].price === price).map(discBtn).join("")}</div></div>`).join(""); };
-  if (tab === "skills") panel = `
-      <div class="me-id"><p class="eyebrow">Player rating</p><b class="me-rating tnum" id="me-rating">${meRating(me)}</b>
-        <small>+1 per tier and per form point · higher is steadier</small></div>
-      <p class="sk-free ${wheelLeft(me, "yt") ? "on" : ""}">${wheelLeft(me, "yt") ? "Today's free YouTube video is ready." : "Free video watched today."} Lessons and clinics double in price with each one today; prices reset tomorrow.</p>
-      <div class="coaches" role="group" aria-label="Lesson coach">${COACHES.map(c => { const open = coachOpen(c), on = coachNow().id === c.id;
-        return `<button class="coach${on ? " on" : ""}" data-act="coach" data-id="${c.id}" ${open ? "" : "disabled"} aria-pressed="${on}"><b>${c.name}</b><small>${open ? `${c.range} · ${fmtMoney(wheelCost(me, "lesson", c))}` : `Opens at ${esc(LADDER[c.level].name)}`}</small></button>`; }).join("")}</div>
-      <div class="skills">${SLOTS.map(k => {
-        const lv = me.levels[k], maxed = lv >= ME_TIERS, cost = maxed ? 0 : meCost(lv + 1);
-        return `<div class="skill">
-          <div class="skill-top"><b>${SLOT_NAME[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}${maxed ? "" : ` <small>→ ${meFmt(k, meStat(Object.assign({}, me, {levels: Object.assign({}, me.levels, {[k]: lv + 1})}), k))}</small>`}</span></div>
-          <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="${ME_TIERS}" aria-valuenow="${lv}" aria-label="${SLOT_NAME[k]} tier ${lv} of ${ME_TIERS}"><i style="width:${lv / ME_TIERS * 100}%"></i></div>
-          <div class="skill-bot"><span>Tier <b class="skill-lv tnum">${lv}</b> of ${ME_TIERS}${meForm(me, k) ? ` <small class="form-chip ${meForm(me, k) > 0 ? "form-up" : "form-down"}" title="Form, from practice and events">${meForm(me, k) > 0 ? "+" : ""}${meForm(me, k)} form</small>` : ""}</span>
-          </div>
-          <div class="sk-buy">${Object.keys(SKILL_WHEELS).map(kind => {
-            const W = SKILL_WHEELS[kind], co = kind === "lesson" ? coachNow() : null, open = wheelOpen(me, kind, k), left = wheelLeft(me, kind), price = wheelCost(me, kind, co), can = open && left && bal >= price;
-            return `<button class="btn small${kind === "lesson" && can ? " primary" : ""}" id="${kind}-${k}" data-act="skillWheel" data-kind="${kind}" data-slot="${k}"${co ? ` data-coach="${co.id}"` : ""} ${can ? "" : "disabled"}><b>${co ? co.name : W.name}</b><small>${co ? co.range : W.range}</small><span class="tag">${!open ? (kind === "lesson" ? "Maxed" : "Form maxed") : !left ? "Tomorrow" : price ? fmtMoney(price) : "Free"}</span></button>`;
-          }).join("")}</div>
-        </div>`;
-      }).join("")}</div>
+  if (tab === "skills"){
+    // Condensed (Kade, 2026-11-28): one header line, one legend line, a compact coach row, one row per skill.
+    const co = coachNow(), yt = wheelLeft(me, "yt");
+    const btn = (kind, k, label) => { const c = kind === "lesson" ? co : null, open = wheelOpen(me, kind, k), left = wheelLeft(me, kind), price = wheelCost(me, kind, c), can = open && left && bal >= price;
+      const tag = !open ? "Max" : !left ? "Tmrw" : price ? fmtMoney(price) : "Free";
+      return `<button class="sk-b${kind === "lesson" && can ? " primary" : ""}" id="${kind}-${k}" data-act="skillWheel" data-kind="${kind}" data-slot="${k}"${c ? ` data-coach="${c.id}"` : ""} ${can ? "" : "disabled"} aria-label="${esc((c ? c.name + " lesson" : SKILL_WHEELS[kind].name) + ", " + SLOT_NAME[k] + ", " + tag)}">${label}<b>${tag}</b></button>`; };
+    panel = `
+      <div class="sk-head"><span>Rating <b class="tnum" id="me-rating">${meRating(me)}</b></span><small>Prices double with each buy · reset daily</small></div>
+      <p class="sk-legend"><span><b>YouTube</b> −1 to +1 form, ${yt ? "free today" : "back tomorrow"}</span><span><b>Clinic</b> 0 to +2 form</span><span><b>Lesson</b> ${co.range}</span></p>
+      <div class="sk-coach" role="group" aria-label="Lesson coach">${COACHES.map(c => { const open = coachOpen(c), on = co.id === c.id;
+        return `<button class="${on ? "on" : ""}" data-act="coach" data-id="${c.id}" ${open ? "" : "disabled"} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}<small>${open ? fmtMoney(wheelCost(me, "lesson", c)) : LADDER[c.level].name}</small></button>`; }).join("")}</div>
+      <div class="sk-list">${SLOTS.map(k => { const lv = me.levels[k], f = meForm(me, k);
+        return `<div class="sk-row"><div class="sk-who"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span><small>T${lv}${f ? ` <i class="${f > 0 ? "form-up" : "form-down"}">${f > 0 ? "+" : ""}${f}</i>` : ""}</small></div>${btn("yt", k, "YouTube")}${btn("clinic", k, "Clinic")}${btn("lesson", k, "Lesson")}</div>`; }).join("")}</div>
       <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event.</li><li>Backhand powers Distance Comp. Forehand steers Disc Runner.</li><li>Form: practice adds up to +1 a day per skill (Putting Green for Putting, Distance Comp for BH, Disc Runner for FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
+  }
   else if (tab === "gear") panel = `
       <label class="me-name"><span>Name</span><input id="me-name" maxlength="20" autocomplete="off" placeholder="My Player" value="${esc(me.name || "")}" data-act-input="me-name"></label>
       <div class="looks">${swatches(["skin"])}</div>
