@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit e1645be -->
+<!-- 18 Down test build: branch test-combined, commit b8d1931 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1539,6 +1539,11 @@ html, body { margin: 0; }
 .coach small { font-size: 11px; opacity: .85; }
 .coach.on { background: var(--gold, #ffd23f); color: var(--ink); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
 .coach:disabled { opacity: .4; cursor: default; }
+
+/* Teaching */
+.teach-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; }
+.teach-row span { display: grid; gap: 2px; }
+.teach-row small { font-size: 12px; opacity: .85; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -3338,6 +3343,37 @@ function sponsorHTML(){
     ${!offers.length && next ? `<small class="spons-next">Next offers at ${next.fans.toLocaleString("en-US")} fans${next.level > L.level ? ` and ${esc(LADDER[next.level].name)}` : ""}</small>` : ""}
   </div>`;
 }
+/* Teaching (Kade, 2026-11-28: "make it so you can give lessons and clinics depending on how many fans you have").
+   Lessons: from 25 fans. Each pays $30 + 10 cents a fan (up to $600). One a day, plus one more for every 300 fans (up to 5).
+   Clinic: from 150 fans, once a day. One attendee per 25 fans (up to 40), each paying $15 + $1 per 500 fans (up to $45).
+   Counts resets every day. */
+const TEACH = {lessonFans: 25, clinicFans: 150};
+function teachDay(me){ const day = dailyKey(new Date()); return me.teach && me.teach.day === day ? me.teach : {day, lesson: 0, clinic: 0}; }
+function teachOffer(kind, fans){
+  if (kind === "lesson"){
+    if (fans < TEACH.lessonFans) return null;
+    return {per: Math.min(5, 1 + Math.floor(fans / 300)), pay: Math.min(600, Math.round((30 + fans * .1) / 5) * 5)};
+  }
+  if (fans < TEACH.clinicFans) return null;
+  const n = Math.min(40, Math.floor(fans / 25)), fee = Math.min(45, 15 + Math.floor(fans / 500));
+  return {per: 1, n, fee, pay: n * fee};
+}
+function teachGive(kind){
+  const L = ladderLoad(), me = meLoad(), o = teachOffer(kind, L.fans || 0), d = teachDay(me);
+  if (!o || (d[kind] || 0) >= o.per) return null;
+  d[kind] = (d[kind] || 0) + 1; me.teach = d; me.teachTotal = (me.teachTotal || 0) + o.pay; meSave(me);
+  if (typeof refreshMoney === "function") refreshMoney();
+  return Object.assign({kind}, o);
+}
+function teachHTML(){
+  const fans = ladderLoad().fans || 0, d = teachDay(meLoad());
+  const row = (kind, title) => { const o = teachOffer(kind, fans), need = TEACH[kind + "Fans"];
+    if (!o) return `<div class="teach-row"><span><b>${title}</b><small>Opens at ${need} fans</small></span><button class="btn small" disabled>Locked</button></div>`;
+    const left = o.per - (d[kind] || 0);
+    return `<div class="teach-row"><span><b>${title}</b><small>${kind === "clinic" ? `${o.n} fans × ${fmtMoney(o.fee)} = ${fmtMoney(o.pay)}` : `${fmtMoney(o.pay)} each · ${left} of ${o.per} left today`}</small></span>
+      <button class="btn small${left > 0 ? " primary" : ""}" id="teach-${kind}" data-act="teach" data-kind="${kind}" ${left > 0 ? "" : "disabled"}>${left > 0 ? `+${fmtMoney(o.pay)}` : "Tomorrow"}</button></div>`; };
+  return `<div class="spons teach"><div class="spons-head"><b>Teach</b><small class="tnum">${fans.toLocaleString("en-US")} fans</small></div>${row("lesson", "Give a lesson")}${row("clinic", "Run a clinic")}</div>`;
+}
 /* The venue picker for a tour tier. */
 function venueHTML(t){
   const bal = meBalance(meLoad());
@@ -3379,6 +3415,7 @@ function viewLadder(){
     <div class="cl-head"><div><small>Level${mePrestige(meLoad()) ? ` · ★${mePrestige(meLoad())}` : ""}</small><b>${esc(LADDER[L.level].name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(meLoad())}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
     ${homeAreaHTML()}
     ${sponsorHTML()}
+    ${teachHTML()}
     ${canPrestige() ? prestigeCard() : ""}
     ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
     <ol class="cl-ladder">${LADDER.map(t => {
@@ -5558,7 +5595,7 @@ function meLoad(){
   return meDefault();
 }
 function meSave(me){ storeSet("18down.me", JSON.stringify(me)); }
-function meBalance(me){ return (me.careerNet || 0) + career().total + (me.challengeTotal || 0) + (me.miniTotal || 0) + (me.classicTotal || 0) + (me.bonusTotal || 0) + (me.compTotal || 0) + (me.runnerTotal || 0) + (me.contestNet || 0) - (me.spent || 0); }
+function meBalance(me){ return (me.careerNet || 0) + career().total + (me.challengeTotal || 0) + (me.miniTotal || 0) + (me.classicTotal || 0) + (me.bonusTotal || 0) + (me.compTotal || 0) + (me.runnerTotal || 0) + (me.contestNet || 0) + (me.teachTotal || 0) - (me.spent || 0); }
 /* Classic (the daily draft) pays on a ladder, once a day: $7,000 for 18 down or better, down to $150 for 10 down (a third of
    what it was until 2026-11-28). */
 const CLASSIC_PRIZE = 7000, CLASSIC_BACK_DAYS = ["2026-11-13", "2026-11-14"];
@@ -5985,6 +6022,10 @@ app.addEventListener("click", ev => {
         : d < 0 ? {text: `−${-d} form`, line: `Bad habit picked up. Rating ${meRating(me)}.`, cls: "neg"}
         : {text: "No change", line: "Nothing new this time.", cls: ""};
     }}).then(() => render());
+  } else if (act === "teach"){
+    const g = teachGive(el.dataset.kind);
+    if (g){ ui.notice = g.kind === "clinic" ? `Ran a clinic for ${g.n} fans: +${fmtMoney(g.pay)}` : `Gave a lesson: +${fmtMoney(g.pay)}`; if (typeof sfx === "function") sfx("cash"); }
+    render(); if (g && typeof showToast === "function") showToast();
   } else if (act === "coach"){
     const c = COACHES.find(x => x.id === el.dataset.id); if (c && coachOpen(c)){ ui.coach = c.id; render(); }
   } else if (act === "meOnly"){
@@ -9932,7 +9973,7 @@ function viewMe(){
   else panel = `
       <div class="receipt">
         <p class="rc-head">18 DOWN PRO SHOP<br><small>${esc(meName(me))} · ${esc(fmtDate(day))}</small></p>
-        ${[["Tournaments", car.total], ["Mini", me.miniTotal || 0], ["Classic", me.classicTotal || 0], ["Putting green", me.bonusTotal || 0], ["Distance Comp", me.compTotal || 0], ["Disc Runner coins", me.runnerTotal || 0], ["Friend contests", me.contestNet || 0], ["Skills and re-spins", -((me.spent || 0) - (me.discSpent || 0) - (me.clothSpent || 0))], ["Discs", -(me.discSpent || 0)], ["Clothes", -(me.clothSpent || 0)]]
+        ${[["Tournaments", car.total], ["Mini", me.miniTotal || 0], ["Classic", me.classicTotal || 0], ["Putting green", me.bonusTotal || 0], ["Distance Comp", me.compTotal || 0], ["Disc Runner coins", me.runnerTotal || 0], ["Friend contests", me.contestNet || 0], ["Teaching", me.teachTotal || 0], ["Skills and re-spins", -((me.spent || 0) - (me.discSpent || 0) - (me.clothSpent || 0))], ["Discs", -(me.discSpent || 0)], ["Clothes", -(me.clothSpent || 0)]]
           .map(([l, v]) => `<div class="rc-line"><span>${l}</span><i></i><b class="tnum">${v < 0 ? "−" + fmtMoney(-v) : fmtMoney(Math.abs(v))}</b></div>`).join("")}
         <div class="rc-line rc-total"><span>Balance</span><i></i><b class="tnum">${fmtMoney(bal)}</b></div>
         <p class="rc-foot">Putting today ${fmtMoney(paidToday)}. Thanks for shopping local.</p>
