@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 236da88 -->
+<!-- 18 Down test build: branch test-combined, commit 4430394 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3433,15 +3433,18 @@ function homeAreaHTML(){
     <small>${st ? `${counts[st]} courses · ${["weak", "light", "solid", "strong", "elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}` : "Pick a state for your local courses"}</small></div>`;
 }
 /* The career hub: the ladder, what each rung takes, and where you are. */
+/* Two tabs (Kade, 2026-11-28): Events (the ladder) and Profile (level, rating, wins, fans, home area, sponsor, teaching). */
 function viewLadder(){
-  const L = ladderLoad(), cur = L.current && ladderTierOf(L.current);
+  const L = ladderLoad(), cur = L.current && ladderTierOf(L.current), tab = ui.careerTab || "events";
   const titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0);
   return `<div class="wrap">
     <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career</b>Earn your way up</span></div>
+    <div class="tabs shop-tabs" role="tablist">${[["events", "Events"], ["profile", "Profile"]].map(([t, l]) => `<button class="chip" data-act="careerTab" data-tab="${t}" role="tab" aria-selected="${tab === t}" aria-pressed="${tab === t}">${l}</button>`).join("")}</div>
+    ${tab === "profile" ? `
     <div class="cl-head"><div><small>Level${mePrestige(meLoad()) ? ` · ★${mePrestige(meLoad())}` : ""}</small><b>${esc(LADDER[L.level].name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(meLoad())}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
     ${homeAreaHTML()}
     ${sponsorHTML()}
-    ${teachHTML()}
+    ${teachHTML()}` : `
     ${canPrestige() ? prestigeCard() : ""}
     ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
     <ol class="cl-ladder">${LADDER.map(t => {
@@ -3452,7 +3455,7 @@ function viewLadder(){
           <small class="rung-need">${open && careerShort(t) && cur !== t ? `<span class="rung-rate">Needs ${t.rate} rating</span>` : open ? need : "Locked"}${best ? ` · best ${fmtPlace(best)}` : ""}${wins ? ` · ${wins} win${wins > 1 ? "s" : ""}` : ""}</small></div>
         ${open ? `<button class="btn small${next ? " primary" : ""}" data-act="careerEvent" data-id="${t.id}" ${(cur && cur !== t) || (cur !== t && careerShort(t)) ? "disabled" : ""}>${cur === t ? "Resume" : t.home ? (tripCost(t, meLoad().home || "").total ? `Play · ${fmtMoney(tripCost(t, meLoad().home || "").total)}` : "Play · Free") : ui.pickTier === t.id ? "Close" : "Venues"}</button>` : `<span class="rung-lock" aria-label="Locked">${ico("hidden")}</span>`}
       ${ui.pickTier === t.id && open && !cur ? venueHTML(t) : ""}
-      </li>`; }).join("")}</ol>
+      </li>`; }).join("")}</ol>`}
     <div class="row"><button class="btn small" data-act="go" data-screen="bulletin">Back to Tournaments</button></div>
   </div>`;
 }
@@ -5971,6 +5974,9 @@ app.addEventListener("click", ev => {
     state.screen = el.dataset.screen;
     render();
     window.scrollTo(0, 0);
+  } else if (act === "careerTab"){
+    ui.careerTab = el.dataset.tab; ui.pickTier = null;
+    render();
   } else if (act === "shopTab"){
     ui.shopTab = el.dataset.tab;
     render();
