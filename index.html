@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 90277b1 -->
+<!-- 18 Down test build: branch graphics, commit e82b7d0 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7623,29 +7623,22 @@ function fieldMaxFt(k){ const sf = fieldSf(k); return Math.round(k === "fh" ? 20
    The disc then flies its line (turn, fade, and a hyzer or anhyzer bend on a dogleg) until it lands or hits a tree. */
 const DRIVE_SPREAD = 25 * Math.PI / 180;
 function fieldDriveAims(k){
-  const h = fieldHole(), max = fieldMaxFt(k), zt = Math.min(h.len, max * .95);
-  const pow = Math.max(.2, Math.min(.95, (Math.min(h.len, max) / max - .25) / .75));
-  let th = Math.atan2(holeCx(h, zt), zt);
-  // nudge the line, a degree at a time, to the nearest one a perfect throw flies without clipping a trunk
-  const Wd = FW2.world;
-  if (Wd && Wd.g === "drive" && Wd.key && Wd.key.includes(JSON.stringify(h))){
-    const ft = max * (.25 + .75 * pow), clear = t0 => { const P = fieldDrivePath(h, t0, ft, pow, k); for (let u = .03; u <= 1; u += .01){ const q = P(u); if (Wd.trees.some(t => Math.abs(t.z - q.z) < 4 && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 3)) return false; } return true; };
-    const step = Math.PI / 180;
-    for (let d = 0; d <= 12; d++){ if (clear(th + d * step)){ th += d * step; break; } if (d && clear(th - d * step)){ th -= d * step; break; } }
-  }
-  return {aim: Math.max(.12, Math.min(.88, .5 + th / (2 * DRIVE_SPREAD))), pow, far: h.len > max};
+  // aim is relative to the fairway now (Kade, 2026-11-29: "make sure the throw generally follows the fairway"): the green sits in the middle
+  const h = fieldHole(), max = fieldMaxFt(k), pow = Math.max(.2, Math.min(.95, (Math.min(h.len, max) / max - .25) / .75));
+  return {aim: .5, pow, far: h.len > max};
 }
-/* The ground track of a drive: u from 0 (release) to 1 (landing). th is the launch angle, ft the distance, power 0-1. */
-function fieldDrivePath(h, th, ft, power, hand){
-  const fade = hand === "fh" ? 1 : -1, fx = Math.sin(th), fz = Math.cos(th), nx = Math.cos(th), nz = -Math.sin(th);
+/* The ground track of a drive: u from 0 (release) to 1 (landing). A drive follows the fairway's line (the thrower picks the
+   hyzer or anhyzer that bends with the hole), drifts off it by the aim error (err, in radians: 0 is a perfect aim), and on top
+   of that turns early and fades late (a backhand right then left, a forehand the mirror). ft is the distance, power 0-1. */
+function fieldDrivePath(h, err, ft, power, hand){
+  const fade = hand === "fh" ? 1 : -1, drift = Math.tan(err);
   const tK = .015 + .035 * power, hK = .075 - .035 * power;                 // fast throws turn more and fade less
-  const bend = h.dir ? -h.dir * .05 : 0;                                      // the line that bends with the hole: out, then in
   return u => {
     u = Math.max(0, Math.min(1, u));
+    const z = ft * u;
     const turn = -fade * ft * tK * Math.sin(Math.PI * Math.min(1, u / .8)) * (1 - u);
-    const hook = fade * ft * hK * (Math.pow(Math.max(0, (u - .6) / .4), 2) - u);   // zero at both ends, so it lands where it's aimed
-    const dev = turn + hook + bend * ft * 4 * u * (1 - u);
-    return {x: fx * ft * u + nx * dev, z: fz * ft * u + nz * dev, bank: -fade * 18 * (1 - u) + fade * 26 * Math.max(0, (u - .55) / .45)};
+    const hook = fade * ft * hK * (Math.pow(Math.max(0, (u - .6) / .4), 2) - u);   // zero at both ends
+    return {x: holeCx(h, z) + drift * z + turn + hook, z, bank: -fade * 18 * (1 - u) + fade * 26 * Math.max(0, (u - .55) / .45)};
   };
 }
 /* Close to the basket (Kade, 2026-11-28): Parked inside 11 ft, On the green inside 33 ft (circle 1), "" otherwise. */
@@ -7796,7 +7789,7 @@ function fieldResult(S){
   const R = {g, k, text: "", pts: 0, good: false, q: last.q, word: fieldWord(last.q, last.early)};
   if (g === "drive"){
     const a = r[0], p = r[1], h = fieldHole(), power = p.x, ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * power)));
-    const path = fieldDrivePath(h, (a.x - .5) * 2 * DRIVE_SPREAD, ft, power, k);
+    const path = fieldDrivePath(h, (a.x - S.bars[0][3]) * 2 * DRIVE_SPREAD, ft, power, k);
     // the first tree the disc's line runs into (the disc flies under the canopy, so every trunk counts)
     let uEnd = 1, hit = null; const Wd = FW2.world;
     if (Wd && Wd.g === "drive") for (let u = .03; u <= 1 && !hit; u += .008){ const q = path(u); for (const t of Wd.trees) if (Math.abs(t.z - q.z) < 4 && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 1.2){ hit = t; uEnd = u; break; } }
