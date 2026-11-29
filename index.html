@@ -10,7 +10,8 @@
       here, before it leaves the phone.
    2. Progress reset: the first time a phone opens a build with a new RESET date, every saved 18 Down key on this site is
       cleared, except a few settings. Change RESET to start everyone over again. The live game's site is a different
-      address, so its saves are never touched. */
+      address, so its saves are never touched.
+   3. Test gifts: see below. */
 (function(){
   var RESET = "2026-11-28";
   var KEEP = /^18down\.(mute|meonly|hard|testReset)$/;
@@ -29,6 +30,17 @@
     return f.apply(this, arguments);
   };
   window.__18DOWN_TEST = true;
+  // 3. A test gift (Kade, 2026-11-29: "give me the FR PD disc so I can test something"): once per phone, the FR PD disc is
+  //    added to My Player's discs and put in his hand. Found by name, so a reordered disc list can't give the wrong one.
+  window.addEventListener("load", function(){
+    try {
+      if (localStorage.getItem("18down.testGift.frpd") || typeof DISCS === "undefined" || typeof meLoad !== "function") return;
+      var i = DISCS.findIndex(function(d){ return d.name === "FR PD"; }); if (i < 0) return;
+      var me = meLoad(); me.discs = me.discs || [0]; if (me.discs.indexOf(i) < 0) me.discs.push(i); me.look.disc = i; meSave(me);
+      localStorage.setItem("18down.testGift.frpd", "1");
+      if (typeof render === "function") render();
+    } catch (e) {}
+  });
 })();
 </script>
 <title>18 Down</title>
