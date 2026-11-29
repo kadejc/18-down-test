@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 1aa4b08 -->
+<!-- 18 Down test build: branch test-combined, commit fa17247 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7898,7 +7898,7 @@ function fieldDriveAims(k){
     const step = Math.PI / 180;
     for (let d = 0; d <= 12; d++){ if (clear(th + d * step)){ th += d * step; break; } if (d && clear(th - d * step)){ th -= d * step; break; } }
   }
-  return {aim: Math.max(.12, Math.min(.88, .5 + th / (2 * DRIVE_SPREAD))), pow};
+  return {aim: Math.max(.12, Math.min(.88, .5 + th / (2 * DRIVE_SPREAD))), pow, far: h.len > max};
 }
 /* The ground track of a drive: u from 0 (release) to 1 (landing). th is the launch angle, ft the distance, power 0-1. */
 function fieldDrivePath(h, th, ft, power, hand){
@@ -7949,12 +7949,13 @@ function fieldCardHTML(k){
     <span class="fw-pts"><i class="fw-fill" style="width:${max ? 100 : Math.round(100 * have / need)}%"></i><em class="tnum">${max ? "Max tier" : `${have} / ${need} pts`}</em></span>
     <span class="fw-today${today >= FIELD_CAP ? " done" : ""}"><b class="tnum">${today}/${FIELD_CAP}</b><small>today</small></span></div>`;
 }
-function fieldBar(id, label, H, center){
-  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar" id="${id}"><i class="focus-sweet" style="left:${((center - H.band) * 100).toFixed(1)}%;width:${(H.band * 200).toFixed(1)}%"></i><i class="focus-mark"></i></div></div>`;
+function fieldBar(id, label, H, center, o){
+  // o.hide: no green to aim for (a hole out of reach has no right power: everything you have is the best you can do)
+  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar" id="${id}">${o && o.hide ? "" : `<i class="focus-sweet" style="left:${((center - H.band) * 100).toFixed(1)}%;width:${(H.band * 200).toFixed(1)}%"></i>`}<i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
-  if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.pow]], btn: ["Aim", "Throw"]}; }
+  if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.far ? 1 : A.pow, {pow: true, hide: A.far}]], btn: ["Aim", "Throw"]}; }
   if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(); return {k, bars: [["fw-scr", `${L.pos} gap · ${L.dist} ft`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k))), .5 + L.x / 52]], btn: ["Throw"]}; }
   const d = fieldDist();
   if (!FS.putt){ FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
@@ -7980,7 +7981,7 @@ function viewField(){
     <section class="fw-game">
       ${fw2dBoxHTML()}
       ${opts}
-      ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3])).join("")}
+      ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3], b[4])).join("")}
       <p class="fw-out" id="fw-out" role="status" aria-live="polite">Tap anywhere</p>
       <button class="btn primary fw-go" id="fw-go">${S.btn[0]}</button>
     </section>
@@ -8010,7 +8011,9 @@ function fieldStart(){
     if (el && !FS.busy){
       const H = cur[2], ph = ((performance.now() - FS.t0) % H.period) / H.period;
       const was = FS.shown.rising; const s1 = (1 - Math.cos(2 * Math.PI * ph)) / 2;   // eased twice (Kade, 2026-11-28): crawls at the edges, fastest through the middle
-      FS.shown = {x: (1 - Math.cos(Math.PI * s1)) / 2, rising: ph < .5};
+      // power (Kade, 2026-11-28): slowest at the left (low power), speeding up to its fastest at the right (full power)
+      const tri = ph < .5 ? ph * 2 : 2 - ph * 2;
+      FS.shown = {x: cur[4] && cur[4].pow ? tri * tri : (1 - Math.cos(Math.PI * s1)) / 2, rising: ph < .5};
       if (was !== FS.shown.rising) fwSfx("tick");
       el.querySelector(".focus-mark").style.left = (FS.shown.x * 100).toFixed(1) + "%";
     }
