@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 7206c35 -->
+<!-- 18 Down test build: branch test-combined, commit 86d1939 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7870,7 +7870,7 @@ function fwSfx(name, a){
    attempt's points are multiplied by m (rounded), and longer ones are harder: a smaller green and a faster marker. */
 const FIELD_DIST = {
   putt:  [{id: "s", name: "10–20 ft",  lo: 10,  hi: 20,  m: .5}, {id: "m", name: "20–33 ft",  lo: 20,  hi: 33,  m: 1}, {id: "l", name: "33–66 ft",  lo: 33,  hi: 66,  m: 2}],
-  scr:   [{id: "s", name: "40–70 ft",  lo: 40,  hi: 70,  m: .75}, {id: "m", name: "70–100 ft", lo: 70,  hi: 100, m: 1}, {id: "l", name: "100–140 ft", lo: 100, hi: 140, m: 1.5}],
+  scr:   [{id: "s", name: "40–70 ft",  lo: 40,  hi: 70,  m: .5}, {id: "m", name: "70–100 ft", lo: 70,  hi: 100, m: 1}, {id: "l", name: "100–140 ft", lo: 100, hi: 140, m: 1.5}],
   drive: [{id: "s", name: "230–290 ft", lo: 230, hi: 290, m: .75}, {id: "m", name: "300–360 ft", lo: 300, hi: 360, m: 1}, {id: "l", name: "380–450 ft", lo: 380, hi: 450, m: 1.5}],
 };
 function fieldDist(){ const g = fieldG(), id = (ui.fieldDist || {})[g] || "m"; return FIELD_DIST[g].find(d => d.id === id) || FIELD_DIST[g][1]; }
