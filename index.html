@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 7afe3de -->
+<!-- 18 Down test build: branch test-combined, commit 9e4303b -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1735,9 +1735,26 @@ function sfxLoadClips(){
    one silent sample, and it wakes again after the phone was locked or the app was in the background ("interrupted").
    (Kade, 2026-11-28: "I have to click on the pop up to get sound".) */
 function sfxWake(){
-  const c = sfxInit(); if (!c) return;
-  if (c.state !== "running"){ const p = c.resume(); if (p && p.catch) p.catch(() => {}); }
-  if (!SFX.unlocked || c.state !== "running"){ try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); SFX.unlocked = true; } catch (e) {} }
+  let c = sfxInit(); if (!c) return;
+  // Kade, 2026-11-29: "the sound only works for the first few throws". Phones can knock the audio out mid-game (iOS calls it
+  // "interrupted", or it just stays suspended after a resume that never lands). If a tap finds it still not running after an
+  // earlier try, throw the old one away and start a fresh one inside this tap, which a phone always allows.
+  const now = performance.now();
+  if (c.state !== "running" && (c.state === "interrupted" || (SFX.waking && now - SFX.waking > 400))){
+    try { c.close(); } catch (e) {}
+    SFX.ctx = null; SFX.unlocked = false; SFX.waking = 0; c = sfxInit(); if (!c) return;
+  }
+  if (c.state !== "running"){ if (!SFX.waking) SFX.waking = now; const p = c.resume(); if (p && p.then) p.then(() => { SFX.waking = 0; }).catch(() => {}); }
+  else SFX.waking = 0;
+  if (!SFX.unlocked || c.state !== "running"){ try { const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); SFX.unlocked = true; } catch (e) {} }
+}
+/* True when sounds can play right now. If the audio has dropped to suspended, it asks to resume (fine outside a tap on most
+   phones) and skips this one sound. */
+function sfxLive(){
+  if (typeof SFX === "undefined" || SFX.muted || !SFX.ctx) return false;
+  if (SFX.ctx.state === "running") return true;
+  try { const p = SFX.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  return false;
 }
 ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, sfxWake, {capture: true, passive: true}));
 
@@ -1820,13 +1837,13 @@ const SFX_PLAY = {
   cash:   () => { for (let i = 0; i < 5; i++) sfxBell(2100 + Math.random() * 900, i * 0.06, 0.035, 0.45); sfxBell(1568, 0.05, 0.06, 0.8); },   // a few soft coins
 };
 function sfx(name){
-  if (SFX.muted || !SFX.ctx || SFX.ctx.state !== "running") return;
+  if (!sfxLive()) return;
   const f = SFX_PLAY[name]; if (!f) return;
   try { f(); } catch (e) {}
 }
 /* Reel ticks: one tick for each name that rolls past, slowing down like the reel does, then a clunk when it stops. */
 function sfxReel(items, ms){
-  if (SFX.muted || !SFX.ctx || SFX.ctx.state !== "running" || REDUCED) return;
+  if (!sfxLive() || REDUCED) return;
   for (let i = 1; i < items; i++){ const p = i / items; setTimeout(() => sfx("tick"), ms * Math.pow(p, 2.4)); }
 }
 function sfxHole(h){
@@ -1839,7 +1856,7 @@ function sfxHole(h){
    tock under it and a short low knock, a hair different every time. slow is 0 at full speed up to 1 as the wheel stops:
    the ticks get a little lower, fuller and louder as it slows, so the last few land with weight. */
 function sfxWheelTick(slow, last){
-  if (SFX.muted || !SFX.ctx || SFX.ctx.state !== "running") return;
+  if (!sfxLive()) return;
   try {
     const v = 1 + (Math.random() - .5) * .08, w = Math.max(0, Math.min(1, slow || 0)), loud = .75 + .35 * w + (last ? .25 : 0);
     sfxNoise(0, .012, .11 * loud, "highpass", 3200 * v, .7, 0, .001);                           // the snap
@@ -7862,7 +7879,7 @@ function holeCx(h, z){
 /* Sounds for Fieldwork and the Putting Green (Kade, 2026-11-28: "give sounds to everything"). Built from sound.js's tones,
    bells and filtered noise, so they match the rest of the game, and silent when the game is muted. */
 function fwSfx(name, a){
-  if (typeof SFX === "undefined" || SFX.muted || !SFX.ctx || SFX.ctx.state !== "running") return;
+  if (typeof sfxLive !== "function" || !sfxLive()) return;
   try {
     if (name === "tick") sfxTone(1500, 0, .025, .018, "sine", 1200, .002);                                   // the marker turning at the end of the bar
     else if (name === "tab") { sfxTone(660, 0, .07, .06, "triangle", 760, .004); }                            // a tab or gap choice
