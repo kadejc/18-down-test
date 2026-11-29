@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 1e0cba5 -->
+<!-- 18 Down test build: branch graphics, commit 7854987 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1683,6 +1683,11 @@ html, body { margin: 0; }
 .fw-reach { display: block; font-style: normal; font-size: 12px; color: #ffb27a; margin-top: 2px; }
 
 .fw-scene { display: block; font-style: normal; font-size: 11px; font-weight: 600; opacity: .8; margin-top: 1px; }
+
+/* a hole out of reach: the locked part of the power bar, with the green you can't get to yet */
+.fw-lock { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, rgba(224,83,58,.55) 0 6px, rgba(0,0,0,.35) 6px 12px); border-left: 3px solid var(--chalk); display: flex; align-items: center; padding-left: 8px; }
+.fw-lock b { font-size: 11px; font-weight: 800; color: var(--chalk); opacity: .9; position: relative; z-index: 1; }
+.focus-sweet.fw-ghost { background: rgba(80,200,120,.35); border: 2px dashed var(--chalk); opacity: 1; box-sizing: border-box; border-radius: 4px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -7682,12 +7687,15 @@ function fieldCardHTML(k){
     <span class="fw-today${today >= FIELD_CAP ? " done" : ""}"><b class="tnum">${today}/${FIELD_CAP}</b><small>today</small></span></div>`;
 }
 function fieldBar(id, label, H, center, o){
-  // o.hide: no green to aim for (a hole out of reach has no right power: everything you have is the best you can do)
-  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar" id="${id}">${o && o.hide ? "" : `<i class="focus-sweet" style="left:${((center - H.band) * 100).toFixed(1)}%;width:${(H.band * 200).toFixed(1)}%"></i>`}<i class="focus-mark"></i></div></div>`;
+  // o.reach < 1: a hole out of reach (Kade, 2026-11-29: "show it on the bar rather than a text warning"). The bar is the whole hole;
+  // the marker only runs over the part your arm reaches, the rest is locked, and the green sits out in the locked part where you can't get to it
+  const reach = o && o.reach < 1 ? o.reach : 1, pc = v => (v * 100).toFixed(1) + "%";
+  const sweet = c => `<i class="focus-sweet${reach < 1 ? " fw-ghost" : ""}" style="left:${pc(c - H.band)};width:${pc(H.band * 2)}"></i>`;
+  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>${o.need} ft</b></i>${sweet(1 - H.band)}` : sweet(center)}<i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
-  if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.far ? 1 : A.pow, {pow: true, hide: A.far}]], btn: ["Aim", "Throw"]}; }
+  if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.far ? 1 : A.pow, {pow: true, reach: A.far ? Math.max(.4, fieldMaxFt(k) / fieldHole().len) : 1, need: fieldHole().len}]], btn: ["Aim", "Throw"]}; }
   if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
     const aim = fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k)));
     // the power green is the same size as the aim green (Kade, 2026-11-29); the power marker keeps its own speed
@@ -7752,7 +7760,7 @@ function fieldStart(){
       const tri = ph < .5 ? ph * 2 : 2 - ph * 2;
       FS.shown = {x: cur[4] && cur[4].pow ? Math.pow(tri, cur[4].pow === 2 ? 2 : 3) : (1 - Math.cos(Math.PI * s1)) / 2, rising: ph < .5};
       if (was !== FS.shown.rising) fwSfx("tick");
-      el.querySelector(".focus-mark").style.left = (FS.shown.x * 100).toFixed(1) + "%";
+      el.querySelector(".focus-mark").style.left = (FS.shown.x * ((cur[4] && cur[4].reach) || 1) * 100).toFixed(1) + "%";
     }
     FS.raf = requestAnimationFrame(loop);
   };
@@ -7804,7 +7812,6 @@ function fieldResult(S){
     R.where = hit ? "Tree" : off <= h.half ? "Fairway" : "Rough";
     if (!hit && fieldNear(R.toB)){ R.where = fieldNear(R.toB); R.good = true; }
     R.text = `${R.where} · ${R.toB} ft to the basket`;
-    if (h.len > fieldMaxFt(k) && !hit) R.text += ` · Not enough power yet (max ${fieldMaxFt(k)} ft)`;
     R.sfx = hit ? "tree" : "land";
   } else if (g === "scr"){
     const s = r[0], pw = r[1], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(), carry = Math.round(pw.x * SCR_MAX);
@@ -7912,8 +7919,6 @@ function fw2dReady(){
   Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), hz: S.H * .36, pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
   const cap = document.getElementById("fw-cap"), g = fieldG();
   if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
-  // a hole longer than your arm (Kade, 2026-11-28): say so up front, with how far you can throw now
-  if (cap && g === "drive" && fieldHole().len > fieldMaxFt(fieldHandK())) cap.insertAdjacentHTML("beforeend", `<em class="fw-reach">Not enough power yet · your max ${fieldMaxFt(fieldHandK())} ft</em>`);
   if (cap && FW2.world && FW2.world.scene) cap.insertAdjacentHTML("beforeend", `<em class="fw-scene">${FW2.world.scene.name}</em>`);
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
   cancelAnimationFrame(FW2.raf);
