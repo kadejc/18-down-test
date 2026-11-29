@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit b820921 -->
+<!-- 18 Down test build: branch test-combined, commit 795e8f6 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -329,7 +329,7 @@ details { border-top: 1px solid var(--rule); padding-block: 8px; }
 summary { cursor: pointer; font-family: var(--label); font-weight: 700; font-size: 18px; min-height: 32px; }
 .how { display: grid; gap: 8px; font-size: 15px; max-width: 62ch; padding-block: 6px; }
 .src { display: grid; gap: 4px; font-size: 15px; padding: 6px 0 0 18px; margin: 0; }
-.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--band); color: var(--ink); font-family: var(--label); font-weight: 700; font-size: 18px; padding: 8px 16px; border-radius: 4px; z-index: 5; box-shadow: 3px 3px 0 var(--ink); max-width: calc(100vw - 32px); text-align: center; }
+.toast { pointer-events: none; position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--band); color: var(--ink); font-family: var(--label); font-weight: 700; font-size: 18px; padding: 8px 16px; border-radius: 4px; z-index: 5; box-shadow: 3px 3px 0 var(--ink); max-width: calc(100vw - 32px); text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -6470,7 +6470,8 @@ function showToast(){
   t.textContent = ui.notice;
   app.appendChild(t);
   const n = ui.notice;
-  setTimeout(() => { if (ui.notice === n){ ui.notice = ""; if (t.isConnected) t.remove(); } }, 3600);
+  // the toast always goes after 3.6 s (a render in between used to leave its copy up for good); the notice clears if unchanged
+  setTimeout(() => { if (t.isConnected) t.remove(); if (ui.notice === n) ui.notice = ""; }, 3600);
 }
 app.addEventListener("input", ev => {
   const el = ev.target;
@@ -8037,7 +8038,7 @@ function fw2dPose(t){
     const k = Math.min(1, (t - t3) / M.swing);
     return Object.assign(q(P.back, P.finish, k), {disc: k < M.rel});
   }
-  if (fieldHandK() === "fh" && g === "drive") return fhPose(t);
+  if (fw2dFH()) return fhPose(t);
   // backhand: reach back, then elbow, hit and follow through (the disc leaves at the hit)
   if (t <= 0) return Object.assign(reachPose(0), {disc: true});
   if (t < 340) return Object.assign(reachPose(e(t / 340)), {disc: true});
@@ -8045,7 +8046,9 @@ function fw2dPose(t){
   if (t < 520) return Object.assign(lerpPose(POSE.elbow, POSE.hit, (t - 440) / 80), {disc: true});
   return Object.assign(lerpPose(POSE.hit, POSE.follow, e((t - 520) / 420)), {disc: false});
 }
-function fw2dRelease(){ const g = fieldG(), M = FW_PUTT_MS; return g === "putt" ? M.drop + M.load + M.back + M.swing * M.rel : g === "drive" && fieldHandK() === "fh" ? FH_MS.hit : 520; }
+function fw2dRelease(){ const g = fieldG(), M = FW_PUTT_MS; return g === "putt" ? M.drop + M.load + M.back + M.swing * M.rel : fw2dFH() ? FH_MS.hit : 520; }
+/* A forehand: the forehand drive, and scramble shots through a left gap (Kade, 2026-11-28: "for left gaps on scramble make it a fh"). */
+function fw2dFH(){ const g = fieldG(); return g === "drive" ? fieldHandK() === "fh" : g === "scr" && fieldScrLie().pos === "Left"; }
 /* Each frame: the flight, and the camera chasing the disc. */
 function fw2dStep(now){
   const S = FW2.st, F = S.fly; if (!S) return;
