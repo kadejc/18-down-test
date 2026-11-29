@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 8b3a6e3 -->
+<!-- 18 Down test build: branch test-combined, commit 873916e -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8072,7 +8072,7 @@ function fw2dPlay(R){
     peak = R.q >= 1 ? 7 : 3; ms = R.q >= 1 ? 1200 + Wd.basket * 6 : 700; fade = 0;
   } else {
     const B = Wd.basket, side = (Math.random() - .5) * 3.4;
-    to = R.good ? {x: 0, y: 3.3, z: B} : R.q === 1 ? {x: (Math.random() < .5 ? -1 : 1) * .7, y: 3.1, z: B - .4} : {x: side, y: .1, z: B + 4 + Math.random() * 5};
+    to = R.good ? {x: 0, y: 4.2, z: B} : R.q === 1 ? {x: (Math.random() < .5 ? -1 : 1) * .7, y: 3.1, z: B - .4} : {x: side, y: .1, z: B + 4 + Math.random() * 5};
     peak = Math.min(3.7, B * .11); ms = Math.max(450, Math.min(900, B * 30)); fade = 0;
   }
   return new Promise(res => {
@@ -8082,7 +8082,7 @@ function fw2dPlay(R){
       if (hit){ sfx("tree"); S.puff = {x: to.x, y: to.y, z: to.z, t: performance.now(), leaf: true}; S.d.y = .3; hit.hitT = performance.now(); }
       else if (g === "putt"){
         const now = performance.now(), d = {x: S.d.x, y: S.d.y, z: S.d.z};
-        if (R.good){ sfx("chains"); S.shakeT = now; S.post = {a: d, b: {x: 0, y: 1.9, z: Wd.basket}, t0: now, ms: 260, fall: true}; }
+        if (R.good){ sfx("chains"); S.shakeT = now; S.post = {a: d, b: {x: 0, y: 3.05, z: Wd.basket}, t0: now, ms: 220, fall: true}; }
         else if (R.q === 1){ sfx("clank"); S.shakeT = now; S.post = {a: d, b: {x: d.x * 3, y: .1, z: Wd.basket - 3 - Math.random() * 2}, t0: now, ms: 420, fall: true, hop: .8}; }
         else { sfx("clank"); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
