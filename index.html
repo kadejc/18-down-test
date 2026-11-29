@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit cae984b -->
+<!-- 18 Down test build: branch test-combined, commit f091b28 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1798,7 +1798,7 @@ const SFX_PLAY = {
   ace:    () => { sfxChains(0, 0.2); [659, 784, 988, 1319, 1568].forEach((f, i) => sfxBell(f, 0.3 + i * 0.12, 0.08, 1.6)); sfxCrowd(0.3, 2.4, 0.08); },
   bogey:  () => sfxTone(294, 0, 0.45, 0.08, "sine", 247, 0.02),
   double: () => { sfxTone(294, 0, 0.4, 0.08, "sine", 247, 0.02); sfxTone(233, 0.22, 0.6, 0.08, "sine", 196, 0.02); },
-  whir:   () => sfxNoise(0, 1.5, 0.05, "bandpass", 520, 0.6, 240, 0.05),                                                                   // the wheel spinning down
+  whir:   () => sfxNoise(0, 1.5, 0.022, "bandpass", 520, 0.6, 240, 0.05),   // quieter: the ticks carry the spin                                                                   // the wheel spinning down
   flap:   () => { const f = 1250 + Math.random() * 250; sfxTone(f, 0, 0.035, 0.045, "sine", f * .78, 0.002); sfxNoise(0, 0.025, 0.03, "bandpass", 2600, 2.5, 0, 0.002); },   // the flapper clicking past a peg
   land:   () => { sfxTone(160, 0, 0.25, 0.16, "sine", 105, 0.006); sfxBell(988, 0.06, 0.06, 0.9); },                                          // it settles on the course
   cash:   () => { for (let i = 0; i < 5; i++) sfxBell(2100 + Math.random() * 900, i * 0.06, 0.035, 0.45); sfxBell(1568, 0.05, 0.06, 0.8); },   // a few soft coins
@@ -1819,6 +1819,19 @@ function sfxHole(h){
 }
 
 /* The speaker button: fixed in the top right corner, on every screen. */
+/* The prize wheel's flapper snapping off a peg (Kade, 2026-11-28: "make it a satisfying tick"): a crisp click, a woody
+   tock under it and a short low knock, a hair different every time. slow is 0 at full speed up to 1 as the wheel stops:
+   the ticks get a little lower, fuller and louder as it slows, so the last few land with weight. */
+function sfxWheelTick(slow, last){
+  if (SFX.muted || !SFX.ctx || SFX.ctx.state !== "running") return;
+  try {
+    const v = 1 + (Math.random() - .5) * .08, w = Math.max(0, Math.min(1, slow || 0)), loud = .75 + .35 * w + (last ? .25 : 0);
+    sfxNoise(0, .012, .11 * loud, "highpass", 3200 * v, .7, 0, .001);                           // the snap
+    sfxTone((2100 - 450 * w) * v, 0, .035, .075 * loud, "triangle", (1500 - 350 * w) * v, .001);   // the plastic tock
+    sfxTone((520 - 120 * w) * v, 0, .06 + .04 * w, .05 * loud, "sine", (330 - 80 * w) * v, .002);  // the knock in the wood
+    if (last){ sfxTone(180, .015, .18, .09, "sine", 120, .004); sfxNoise(.01, .1, .03, "lowpass", 600); }   // the flapper settling against a peg
+  } catch (e) {}
+}
 function sfxButton(){
   let b = document.getElementById("sfx-toggle");
   if (!b){
@@ -6835,7 +6848,7 @@ function wheelSpin(kind, opts){
       const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3.2), deg = end * e;
       rot.setAttribute("transform", `rotate(${deg.toFixed(2)})`);
       const i = under(deg);
-      if (i !== lastI){ if (lastI >= 0 && now - lastTick > 35 && typeof sfx === "function"){ sfx("tick"); lastTick = now; } lastI = i; const v = set.slices[i]; hi.setAttribute("class", "wh-hi on " + (v === "-5K" || v === "Lose" ? "bad" : "")); ptr.classList.remove("tick"); void ptr.getBBox(); ptr.classList.add("tick"); }
+      if (i !== lastI){ if (lastI >= 0 && now - lastTick > 35 && typeof sfxWheelTick === "function"){ sfxWheelTick(t); lastTick = now; } lastI = i; const v = set.slices[i]; hi.setAttribute("class", "wh-hi on " + (v === "-5K" || v === "Lose" ? "bad" : "")); ptr.classList.remove("tick"); void ptr.getBBox(); ptr.classList.add("tick"); }
       if (t < 1) requestAnimationFrame(frame); else done();
     };
     const done = () => {
@@ -6843,7 +6856,8 @@ function wheelSpin(kind, opts){
       ov.querySelectorAll(".wh-rot text").forEach(tx => { const am = +tx.dataset.am, x = tx.getAttribute("x"), y = tx.getAttribute("y"); const abs = (am + end) * Math.PI / 180; tx.setAttribute("transform", `rotate(${(am + (Math.cos(abs) < 0 ? 180 : 0)).toFixed(1)} ${x} ${y})`); });
       const out = opts.describe ? opts.describe(slice) : {text: WHEEL_LAB[slice], line: "", cls: ""};
       ov.classList.add(...["landed", WHEEL_BIG.has(slice) ? (slice === "10K" ? "big-win" : "big-bad") : "small", out.cls].filter(Boolean));   // an empty class name throws
-      if (typeof sfx === "function") sfx(wheelSound(kind, slice, out.cls));   // Kade, 2026-11-28: "give the wheel sound"
+      if (typeof sfxWheelTick === "function") sfxWheelTick(1, true);   // the flapper settles
+      if (typeof sfx === "function") setTimeout(() => sfx(wheelSound(kind, slice, out.cls)), 160);   // Kade, 2026-11-28: "give the wheel sound"
       ov.querySelector(".wh-res").textContent = out.text;
       ov.querySelector(".wh-line").textContent = out.line || "";
       const b = ov.querySelector("#wh-cont"); b.hidden = false; b.textContent = out.button || "Continue"; b.focus();
