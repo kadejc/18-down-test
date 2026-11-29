@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit ff9d379 -->
+<!-- 18 Down test build: branch test-combined, commit a128cc6 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7978,9 +7978,11 @@ function fieldResult(S){
     R.text = `${R.ft} ft · ${R.side === 0 ? "dead center" : Math.abs(R.side) + " ft " + (R.side < 0 ? "left" : "right")} · ${R.good ? "Fairway" : a.q === 1 ? "Edge of the rough" : "Trees"}`;
     R.sfx = R.good ? "throw" : "tree";
   } else if (g === "scr"){
-    const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(), m = L.dist / 85, lo = Math.max(2, Math.round(gap.land[0] * m)), hi = Math.round(gap.land[1] * m);
+    const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
     R.pts = gap.pts[3 - s.q]; R.good = s.q >= 2;
-    R.ft = s.q === 3 ? lo + Math.round(Math.random() * (hi - lo) / 3) : s.q === 2 ? Math.round(lo + (hi - lo) * (.4 + Math.random() * .6)) : s.q === 1 ? Math.round(L.dist * .6) : 0;
+    // Kade, 2026-11-28: a Perfect lands anywhere inside 11 ft, any other green anywhere else inside circle 1 (11 to 33 ft); even over the area, so any spot is as likely as any other
+    R.ft = s.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : s.q === 2 ? Math.round(Math.sqrt(121 + Math.random() * (1089 - 121))) : s.q === 1 ? Math.round(L.dist * .6) : 0;
+    R.ang = Math.random() * Math.PI * 2;
     R.text = s.q >= 2 ? `${fieldWord(s.q)} · ${R.ft} ft from the basket` : s.q === 1 ? `${fieldWord(1, s.early)} · clipped a branch, ${R.ft} ft out` : `${fieldWord(0, s.early)} · tree, still in the rough`;
     R.sfx = R.good ? "land" : "tree";
   } else {
@@ -8174,7 +8176,7 @@ function fw2dPlay(R){
     const G = Wd.gap;
     if (R.q === 0){ const gt = Wd.trees.filter(t => t.gapTree).sort(() => Math.random() - .5)[0]; hit = gt; to = gt ? {x: gt.x - Math.sign(gt.x - G.x) * gt.r, y: 6, z: gt.z - 1} : {x: G.x, y: 0, z: G.z}; }
     else if (R.q === 1) to = {x: G.x * .5 + (Math.random() < .5 ? -1 : 1) * 10, y: .3, z: Wd.basket - R.ft};
-    else { const off = R.ft; to = {x: (Math.random() - .5) * off * .6, y: .3, z: Wd.basket - off * .8}; }
+    else to = {x: Math.cos(R.ang) * R.ft, y: .3, z: Wd.basket + Math.sin(R.ang) * R.ft};   // anywhere round the basket, short, long or to the side
     peak = R.q >= 1 ? 4 : 2; ms = R.q >= 1 ? 1200 + Wd.basket * 6 : 700; fade = 0;
   } else {
     const B = Wd.basket, side = (Math.random() - .5) * 3.4;
