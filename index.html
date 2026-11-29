@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit a128cc6 -->
+<!-- 18 Down test build: branch test-combined, commit 731a03f -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7845,6 +7845,11 @@ const FIELD_DIST = {
 };
 function fieldDist(){ const g = fieldG(), id = (ui.fieldDist || {})[g] || "m"; return FIELD_DIST[g].find(d => d.id === id) || FIELD_DIST[g][1]; }
 function fieldDistPick(){ const d = fieldDist(); return d.lo + Math.round(Math.random() * (d.hi - d.lo) / 5) * 5; }
+/* Skill (Kade, 2026-11-28): how far you can throw, the gaps you can hit and the putts that come easy all grow with the skill's
+   level (tiers plus form), 0 at tier 0 to 1 at tier 50. */
+function fieldSf(k){ return Math.max(0, Math.min(1, meLv(meLoad(), k) / ME_TIERS)); }
+/* The farthest you can drive: a backhand 220 ft at tier 0 up to 500 ft at tier 50, a forehand 200 up to 460. */
+function fieldMaxFt(k){ const sf = fieldSf(k); return Math.round(k === "fh" ? 200 + 260 * sf : 220 + 280 * sf); }
 function fieldSkill(){ const g = fieldG(); return g === "putt" ? "c1" : g === "scr" ? "ap" : fieldHandK(); }
 function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
 /* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
@@ -7885,9 +7890,9 @@ function fieldBar(id, label, H, center){
 function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
   if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), .5], ["fw-pow", "Power", fieldHard(k, .85 * f), .88]], btn: ["Aim", "Throw"]}; }
-  if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(); return {k, bars: [["fw-scr", `${L.pos} gap · ${L.dist} ft`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist)), .5 + L.x / 52]], btn: ["Throw"]}; }
+  if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(); return {k, bars: [["fw-scr", `${L.pos} gap · ${L.dist} ft`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k))), .5 + L.x / 52]], btn: ["Throw"]}; }
   const d = fieldDist(), ft = FS.putt || (FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)));
-  return {k, ft, bars: [["fw-putt", ft + " ft", fieldHard(k, Math.max(.45, 1.25 - ft / 60)), .5]], btn: ["Putt"]};
+  return {k, ft, bars: [["fw-putt", ft + " ft", fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45))), .5]], btn: ["Putt"]};
 }
 
 function viewField(){
@@ -7970,12 +7975,16 @@ function fieldResult(S){
   const g = fieldG(), k = S.k, me = meLoad(), r = FS.res, last = r[r.length - 1];
   const R = {g, k, text: "", pts: 0, good: false, q: last.q, word: fieldWord(last.q, last.early)};
   if (g === "drive"){
-    const a = r[0], p = r[1], maxFt = (k === "bh" ? 330 : 300) + Math.round(160 * meLv(me, k) / ME_TIERS);
+    const a = r[0], p = r[1], maxFt = fieldMaxFt(k);
     const reach = Math.min(maxFt, fieldHole().len + 10);   // full power on the green carries to the basket, if your arm has it
     R.ft = Math.max(80, Math.round(reach * (1 - 1.1 * Math.max(0, p.off - p.H.band * .5)))); R.side = Math.round((a.x - .5) * 2 * 90);
     R.good = a.q >= 2; R.aimQ = a.q;
     R.pts = Math.round((a.q + p.q) / 2);
-    R.text = `${R.ft} ft · ${R.side === 0 ? "dead center" : Math.abs(R.side) + " ft " + (R.side < 0 ? "left" : "right")} · ${R.good ? "Fairway" : a.q === 1 ? "Edge of the rough" : "Trees"}`;
+    // how far is left to the basket (Kade, 2026-11-28: "show the distance to the basket not how far you threw it")
+    const h = fieldHole(), lx = holeCx(h, R.ft) + R.side * (a.q >= 2 ? .4 : 1);
+    R.toB = Math.round(Math.hypot(lx - holeCx(h, h.len), R.ft - h.len));
+    R.where = R.good ? "Fairway" : a.q === 1 ? "Edge of the rough" : "Trees";
+    R.text = `${R.toB <= 11 ? "Parked · " : ""}${R.toB} ft to the basket · ${R.where}`;
     R.sfx = R.good ? "throw" : "tree";
   } else if (g === "scr"){
     const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
@@ -8167,7 +8176,7 @@ function fw2dPlay(R){
     let endZ = R.ft;
     if (R.aimQ === 0){   // into the trees: the nearest tree on that side of the line stops it
       const t = Wd.trees.filter(t => Math.sign(t.x - cx(t.z)) === Math.sign(side || 1) && t.z > 60 && t.z < R.ft).sort((a, b) => Math.abs(a.x - cx(a.z) - side) - Math.abs(b.x - cx(b.z) - side))[0];
-      hit = t; if (t) endZ = t.z - 1;
+      hit = t; if (t){ endZ = t.z - 1; R.toB = Math.round(Math.hypot(t.x - Wd.bx, t.z - Wd.basket)); R.text = R.text.replace(/^(Parked · )?\d+ ft to the basket/, R.toB + " ft to the basket"); }
       to = t ? {x: t.x - Math.sign(t.x - cx(t.z)) * t.r, y: 8, z: endZ} : {x: cx(R.ft) + side, y: 0, z: R.ft};
     } else to = {x: cx(R.ft) + side, y: .3, z: R.ft};
     path = fw2dDrivePath(cx, to, side, R.ft);
@@ -8195,7 +8204,7 @@ function fw2dPlay(R){
         else { fwSfx("grass"); setTimeout(() => fwSfx("skip"), 160); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
       else { fwSfx("grass"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
-      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.q === 1 ? R.ft + " FT OUT" : R.ft + " FT", R.good ? "good" : "bad");
+      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.q === 1 ? R.ft + " FT OUT" : g === "drive" ? (R.toB <= 11 ? "PARKED!" : R.toB + " FT TO GO") : R.ft + " FT", R.good ? "good" : "bad");
       setTimeout(() => res(true), 650);
     }};
   });
