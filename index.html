@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 873916e -->
+<!-- 18 Down test build: branch test-combined, commit b820921 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7778,6 +7778,15 @@ function fieldScrLie(){
     FS.lie = {pos, x: sd * (11 + Math.random() * 3) + (sd ? 0 : (Math.random() - .5) * 3), dist: 55 + Math.round(Math.random() * 13) * 5}; }
   return FS.lie;
 }
+/* Drive holes (Kade, 2026-11-28: "add shape to the holes for the bh and fh practice"). Each throw gets a new hole: straight,
+   dogleg left or dogleg right, bending 40 to 90 ft over its last two thirds, 330 to 380 ft long. cx(z) is the middle of the
+   fairway z ft from the tee. */
+function fieldHole(){
+  if (!FS.hole){ const shape = ["Straight", "Dogleg left", "Dogleg right"][Math.floor(Math.random() * 3)], dir = shape === "Dogleg left" ? -1 : shape === "Dogleg right" ? 1 : 0;
+    FS.hole = {shape, dir, D: dir ? 40 + Math.round(Math.random() * 10) * 5 : 0, len: 330 + Math.round(Math.random() * 10) * 5}; }
+  return FS.hole;
+}
+function holeCx(h, z){ const u = Math.max(0, Math.min(1.25, (z - h.len * .3) / (h.len * .7))); return h.dir * h.D * u * u; }
 function fieldSkill(){ const g = fieldG(); return g === "putt" ? "c1" : g === "scr" ? "ap" : fieldHandK(); }
 function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
 /* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
@@ -7893,7 +7902,7 @@ function fieldTap(){
   }
   FS.busy = true;
   const btn = document.getElementById("fw-go"); if (btn) btn.disabled = true;
-  const R = fieldResult(S), next = () => { if (state.screen === "field"){ if (fieldG() === "putt" || fieldG() === "scr"){ FS.putt = 0; FS.lie = null; render(); } else fieldStart(); } };
+  const R = fieldResult(S), next = () => { if (state.screen === "field"){ if (fieldG() === "putt" || fieldG() === "scr" || fieldG() === "drive"){ FS.putt = 0; FS.lie = null; FS.hole = null; render(); } else fieldStart(); } };
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.word; out.className = "fw-out"; }
   fw2dPlay(R).then(shown => { if (fieldG() !== R.g || state.screen !== "field") return; fieldShow(R, !shown); setTimeout(next, shown ? 900 : 1300); });
 }
@@ -7942,14 +7951,16 @@ const FW2 = {st: null, raf: 0};
 function fw2dBoxHTML(){ return `<div class="fw-stage"><canvas id="fw-canvas" aria-label="Your practice throw, seen from behind."></canvas><div class="fw-stamp" id="fw-stamp" aria-hidden="true"></div><div class="fw-cap" id="fw-cap"></div></div>`; }
 /* The hole for this game: where the basket is and the trees. Built once per game and gap, so it holds still between throws. */
 function fw2dWorld(){
-  const g = fieldG(), key = g + "|" + (g === "scr" ? (ui.scrGap || "mid") + JSON.stringify(fieldScrLie()) : "") + "|" + (g === "putt" ? FS.putt : "") + "|" + (FW2.seed || (FW2.seed = Math.random()));
+  const g = fieldG(), key = g + "|" + (g === "drive" ? JSON.stringify(fieldHole()) : "") + "|" + (g === "scr" ? (ui.scrGap || "mid") + JSON.stringify(fieldScrLie()) : "") + "|" + (g === "putt" ? FS.putt : "") + "|" + (FW2.seed || (FW2.seed = Math.random()));
   if (FW2.world && FW2.world.key === key) return FW2.world;
   const rng = mulberry32(hashStr(key)), trees = [], T = (x, z, big) => trees.push({x, z, r: (big ? 1.3 : 1) * (.9 + rng() * .6), h: (big ? 30 : 24) + rng() * 10, cr: (big ? 8 : 6) + rng() * 4, tone: rng()});
-  let basket = 300, gap = null;
+  let basket = 300, gap = null, cx = () => 0, bx = 0;
   if (g === "drive"){
-    basket = 350;
-    for (let z = 16; z < 470; z += 13) for (const sd of [-1, 1]){ const n = 1 + Math.floor(rng() * 2); for (let i = 0; i < n; i++) T(sd * (34 + Math.pow(rng(), 1.4) * 110), z + rng() * 10); }
-    for (let i = 0; i < 26; i++){ const a = rng() * Math.PI, r = 55 + rng() * 120; T(Math.cos(a) * r, basket + 20 + Math.sin(a) * r); }
+    const h = fieldHole(); basket = h.len; cx = z => holeCx(h, z); bx = cx(basket);
+    for (let z = 16; z < basket + 120; z += 12) for (const sd of [-1, 1]){ const n = 1 + Math.floor(rng() * 2); for (let i = 0; i < n; i++){ const zz = z + rng() * 10; T(cx(zz) + sd * (32 + Math.pow(rng(), 1.4) * 110), zz); } }
+    // the outside of the dogleg: woods straight on, so a drive that doesn't turn ends up in them
+    if (h.dir) for (let z = basket * .45; z < basket + 60; z += 14) T(cx(z) - h.dir * (34 + rng() * 10), z);
+    for (let i = 0; i < 26; i++){ const a = rng() * Math.PI, r = 55 + rng() * 120; T(bx + Math.cos(a) * r, basket + 20 + Math.sin(a) * r); }
   } else if (g === "scr"){
     const L = fieldScrLie(), half = {wide: 14, mid: 8, tight: 4.5}[ui.scrGap || "mid"], gz = Math.max(16, Math.round(L.dist * .27));
     basket = L.dist; gap = {z: gz, x: L.x, half};
@@ -7969,7 +7980,7 @@ function fw2dWorld(){
   // keep the line clear: off the green, and (scramble) off the path from the lie through the gap to the basket
   const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
   const clear = t => t.gapTree || (gap ? Math.min(segD(t.x, t.z, 0, 0, gap.x, gap.z), segD(t.x, t.z, gap.x, gap.z, 0, basket)) > gap.half + 3 : !(g !== "drive" && Math.abs(t.x) < 6 && t.z > -4 && t.z < basket));
-  FW2.world = {key, g, basket, gap, trees: trees.filter(t => Math.hypot(t.x, t.z - basket) > 32 && clear(t))};
+  FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => Math.hypot(t.x - bx, t.z - basket) > 32 && Math.abs(t.x - cx(t.z)) > (g === "drive" ? 26 : 0) && clear(t))};
   return FW2.world;
 }
 function fw2dState(){
@@ -7992,7 +8003,7 @@ function fw2dReady(){
   S.zoom = putt ? 1 + Math.max(0, (FS.putt || 20) - 10) / 30 : 1; S.f = S.f0 * S.zoom;
   Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
   const cap = document.getElementById("fw-cap"), g = fieldG();
-  if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + " drive · 350 ft hole" : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt";
+  if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt";
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
   cancelAnimationFrame(FW2.raf);
   const loop = now => { if (state.screen !== "field" || !document.getElementById("fw-canvas")) return; fw2dStep(now); fw2dDraw(now); FW2.raf = requestAnimationFrame(loop); };
@@ -8045,6 +8056,7 @@ function fw2dStep(now){
     S.d.x = A.x + (B.x - A.x) * e + F.fade * L * .06 * s * (1 - e) - F.fade * L * .03 * e * e * nx;
     if (F.via){ const eg = (F.via.z - A.z) / ((B.z - A.z) || 1); if (eg > .02 && eg < .98) S.d.x += (F.via.x - (A.x + (B.x - A.x) * eg)) * s / Math.sin(Math.PI * eg); }   // bends through the gap
     S.d.z = A.z + (B.z - A.z) * e; S.d.y = A.y + (B.y - A.y) * e + F.peak * s; S.d.bank = F.fade * 14 * (1 - 2 * e);
+    if (F.path){ const q = F.path(e, A); S.d.x = q.x; S.d.bank = q.bank; }
     if (k >= 1){ S.phase = "landed"; S.d.bank = 0; F.done(); }
   }
   if (S.post){ const P = S.post, u = Math.min(1, (now - P.t0) / P.ms), e = P.fall ? u * u : u; S.d.x = P.a.x + (P.b.x - P.a.x) * u; S.d.z = P.a.z + (P.b.z - P.a.z) * u; S.d.y = P.a.y + (P.b.y - P.a.y) * e + (P.hop || 0) * Math.sin(Math.PI * u); if (u >= 1) S.post = null; }
@@ -8053,16 +8065,39 @@ function fw2dStep(now){
   const want = fieldG() !== "putt" && (S.phase === "fly" || S.phase === "landed") ? {x: S.d.x * .85, z: S.d.z - 16} : fw2dHome();
   S.cam.x += (want.x - S.cam.x) * .14; S.cam.z += (want.z - S.cam.z) * (S.phase === "fly" ? .3 : .12);
 }
+/* A drive's flight, for a right-handed thrower (Kade: "look at the flight of a disc on fh and bh"). A disc thrown flat turns a
+   little to the side it spins away from while it's fast (right for a backhand, left for a forehand), then fades hard the other
+   way as it slows (left for a backhand, right for a forehand). On a dogleg the thrower puts it on the line that bends with
+   the hole: a backhand hyzer or a forehand anhyzer for a dogleg left, the opposite for a dogleg right. So the disc follows
+   the fairway's bend (cx), drifts off it by the aim error, and on top of that turns early and fades late. Returns x (and the
+   disc's tilt) e of the way through the flight. */
+function fw2dDrivePath(cx, to, side, ft){
+  const fh = fieldHandK() === "fh", fade = fh ? 1 : -1, len = Math.max(1, to.z), dir = fieldHole().dir;
+  // a hole bending against the fade (dogleg right on a backhand, dogleg left on a forehand) gets an anhyzer: more turn, less fade
+  const anhy = dir === -fade, tK = anhy ? .05 : .03, hK = anhy ? .02 : .06;
+  return (e, A) => {
+    const z = A.z + (to.z - A.z) * e, u = Math.max(0, Math.min(1, z / len));
+    const base = cx(z) + side * u + (A.x - cx(0)) * (1 - u);
+    // turn early (away from the fade), then the fade hooks in at the end; held at zero at both ends so it lands on the spot
+    const turn = -fade * ft * tK * Math.sin(Math.PI * Math.min(1, u / .8)) * (1 - u), hook = fade * ft * hK * Math.pow(Math.max(0, (u - .6) / .4), 2);
+    // the fade's full amount at the end is taken back off along the way, so the disc lands where it should
+    return {x: base + turn + hook - fade * ft * hK * u, bank: (-fade * 18 * (1 - u) + fade * 26 * Math.max(0, (u - .55) / .45))};
+  };
+}
 /* Plays an attempt. Resolves true once it has played (the result shows after the disc lands). */
 function fw2dPlay(R){
   const S = FW2.st, Wd = FW2.world; if (!S || !Wd || !document.getElementById("fw-canvas")) return Promise.resolve(false);
   let to, peak, ms, fade = R.g === "drive" && fieldHandK() === "fh" ? 1 : -1, hit = null;
+  let path = null;
   if (R.g === "drive"){
-    const side = R.side * (R.aimQ >= 2 ? .4 : 1);
-    if (R.aimQ === 0){   // into the trees: the nearest tree along that side stops it
-      const t = Wd.trees.filter(t => Math.sign(t.x) === Math.sign(side || 1) && t.z > 60 && t.z < R.ft).sort((a, b) => Math.abs(a.x - side) - Math.abs(b.x - side))[0];
-      hit = t; to = t ? {x: t.x - Math.sign(t.x) * t.r, y: 8, z: t.z - 1} : {x: side, y: 0, z: R.ft};
-    } else to = {x: side, y: .3, z: R.ft};
+    const side = R.side * (R.aimQ >= 2 ? .4 : 1), cx = Wd.cx;
+    let endZ = R.ft;
+    if (R.aimQ === 0){   // into the trees: the nearest tree on that side of the line stops it
+      const t = Wd.trees.filter(t => Math.sign(t.x - cx(t.z)) === Math.sign(side || 1) && t.z > 60 && t.z < R.ft).sort((a, b) => Math.abs(a.x - cx(a.z) - side) - Math.abs(b.x - cx(b.z) - side))[0];
+      hit = t; if (t) endZ = t.z - 1;
+      to = t ? {x: t.x - Math.sign(t.x - cx(t.z)) * t.r, y: 8, z: endZ} : {x: cx(R.ft) + side, y: 0, z: R.ft};
+    } else to = {x: cx(R.ft) + side, y: .3, z: R.ft};
+    path = fw2dDrivePath(cx, to, side, R.ft);
     peak = 14 + R.ft * .06; ms = 1500 + R.ft * 3.2;
   } else if (R.g === "scr"){
     const G = Wd.gap;
@@ -8077,7 +8112,7 @@ function fw2dPlay(R){
   }
   return new Promise(res => {
     S.phase = "throw"; S.t0 = performance.now();
-    S.fly = {to, peak, ms, fade, putt: R.g === "putt", via: R.g === "scr" && R.q >= 1 ? {x: Wd.gap.x, z: Wd.gap.z} : null, done: () => {
+    S.fly = {to, peak, ms, fade, path, putt: R.g === "putt", via: R.g === "scr" && R.q >= 1 ? {x: Wd.gap.x, z: Wd.gap.z} : null, done: () => {
       const g = R.g;
       if (hit){ sfx("tree"); S.puff = {x: to.x, y: to.y, z: to.z, t: performance.now(), leaf: true}; S.d.y = .3; hit.hitT = performance.now(); }
       else if (g === "putt"){
@@ -8115,9 +8150,9 @@ function fw2dDraw(now){
   for (let z = z0; z < S.cam.z + 560; z += band){ if (Math.round(z / band) % 2) continue; const a = fw2dP(0, 0, Math.max(z, S.cam.z + .9)), b = fw2dP(0, 0, z + band); if (!a || !b) continue; g.fillRect(X0, b.y, X1 - X0, Math.min(H * 2, a.y) - b.y); }
   // the fairway (drive) or the worn lane (scramble), then the green and circle 1
   const strip = (half, z1, z2, fill, cx) => { cx = cx || (() => 0); const pts = []; for (let z = Math.max(z1, S.cam.z + 1); z <= z2; z += 10) pts.push(z); if (pts.length < 2) return; g.fillStyle = fill; g.beginPath(); pts.forEach((z, i) => { const p = fw2dP(cx(z) - half, 0, z); if (p) g[i ? "lineTo" : "moveTo"](p.x, p.y); }); pts.slice().reverse().forEach(z => { const p = fw2dP(cx(z) + half, 0, z); if (p) g.lineTo(p.x, p.y); }); g.closePath(); g.fill(); };
-  if (Wd.g === "drive") strip(28, -6, Wd.basket - 25, "rgba(120,200,140,.16)");
+  if (Wd.g === "drive") strip(28, -6, Wd.basket - 25, "rgba(120,200,140,.16)", Wd.cx);
   if (Wd.g === "scr"){ const G = Wd.gap; strip(G.half * .6, -4, Wd.basket - 25, "rgba(226,200,140,.22)", z => z <= G.z ? G.x * Math.max(0, z) / G.z : G.x * (1 - (z - G.z) / (Wd.basket - G.z))); }
-  const ring = (rad, fill, stroke) => { g.beginPath(); let ok = false; for (let i = 0; i <= 36; i++){ const a = i / 36 * Math.PI * 2, p = fw2dP(Math.cos(a) * rad, 0, Wd.basket + Math.sin(a) * rad); if (!p){ continue; } g[ok ? "lineTo" : "moveTo"](p.x, p.y); ok = true; } if (!ok) return; g.closePath(); if (fill){ g.fillStyle = fill; g.fill(); } if (stroke){ g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } };
+  const ring = (rad, fill, stroke) => { g.beginPath(); let ok = false; for (let i = 0; i <= 36; i++){ const a = i / 36 * Math.PI * 2, p = fw2dP(Wd.bx + Math.cos(a) * rad, 0, Wd.basket + Math.sin(a) * rad); if (!p){ continue; } g[ok ? "lineTo" : "moveTo"](p.x, p.y); ok = true; } if (!ok) return; g.closePath(); if (fill){ g.fillStyle = fill; g.fill(); } if (stroke){ g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } };
   if (Wd.basket - S.cam.z > 3){ ring(36, "rgba(140,220,150,.22)"); ring(33, null, "rgba(244,241,220,.45)"); }
   const fog = g.createLinearGradient(0, S.hz, 0, S.hz + H * .12); fog.addColorStop(0, col["sky-low"]); fog.addColorStop(1, "rgba(0,0,0,0)");
   g.globalAlpha = .5; g.fillStyle = fog; g.fillRect(X0, S.hz, X1 - X0, H * .12); g.globalAlpha = 1;
@@ -8127,7 +8162,7 @@ function fw2dDraw(now){
     const items = [];
     for (const t of Wd.trees) items.push({z: t.z, draw: () => runTree(t, now)});
     const sway = S.shakeT && now - S.shakeT < 800 ? Math.sin((now - S.shakeT) / 28) * .12 * (1 - (now - S.shakeT) / 800) : 0;
-    items.push({z: Wd.basket, draw: () => runBasket({x: sway, z: Wd.basket}, now)});
+    items.push({z: Wd.basket, draw: () => runBasket({x: Wd.bx + sway, z: Wd.basket}, now)});
     if (S.cam.z < -3) items.push({z: 0, draw: () => fw2dGolfer(now)});
     if (S.phase === "fly" || S.phase === "landed") items.push({z: S.d.z - (fieldG() === "putt" && S.d.y > 2 ? .4 : 0), draw: () => runDisc()});
     items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
