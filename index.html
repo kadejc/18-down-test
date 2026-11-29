@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 9652271 -->
+<!-- 18 Down test build: branch test-combined, commit 7950cf6 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7783,11 +7783,32 @@ function fieldScrLie(){
    dogleg left or dogleg right, bending 40 to 90 ft over its last two thirds, 330 to 380 ft long. cx(z) is the middle of the
    fairway z ft from the tee. */
 function fieldHole(){
-  if (!FS.hole){ const shape = ["Straight", "Dogleg left", "Dogleg right"][Math.floor(Math.random() * 3)], dir = shape === "Dogleg left" ? -1 : shape === "Dogleg right" ? 1 : 0;
-    FS.hole = {shape, dir, D: dir ? 40 + Math.round(Math.random() * 10) * 5 : 0, len: 330 + Math.round(Math.random() * 10) * 5}; }
+  if (!FS.hole){
+    // Kade, 2026-11-28: "randomize the shape of the hole". The fairway's middle runs through four points, a third of the hole
+    // apart, each set at random: straight, early or late doglegs either way, sweepers and S-curves. Width and length vary too.
+    const r = () => Math.random(), len = 300 + Math.round(r() * 16) * 5, kind = r();
+    let pts;
+    if (kind < .15) pts = [0, (r() - .5) * 16, (r() - .5) * 16, (r() - .5) * 20];                                   // straight
+    else if (kind < .7){ const d = r() < .5 ? -1 : 1, early = r() < .5, D = 45 + r() * 55;                              // a dogleg, early or late
+      pts = early ? [0, d * D * .15, d * D * .6, d * D] : [0, (r() - .5) * 10, d * D * .2, d * D]; }
+    else { const d = r() < .5 ? -1 : 1, A = 25 + r() * 30, B = 30 + r() * 40;                                       // an S: one way, then back the other
+      pts = [0, d * A, d * A * .3, -d * B]; }
+    const end = pts[3], mid = pts[2];
+    const shape = Math.abs(end) < 20 && Math.abs(mid) < 20 ? "Straight" : Math.sign(end) !== Math.sign(pts[1]) && Math.abs(pts[1]) > 15 ? "S-curve" : end < 0 ? (Math.abs(mid) > Math.abs(end) * .45 ? "Sweeps left" : "Dogleg left") : (Math.abs(mid) > Math.abs(end) * .45 ? "Sweeps right" : "Dogleg right");
+    FS.hole = {shape, pts, len, half: 22 + Math.round(r() * 12), dir: Math.abs(end - mid) > 12 ? Math.sign(end - mid) : 0};
+  }
   return FS.hole;
 }
-function holeCx(h, z){ const u = Math.max(0, Math.min(1.25, (z - h.len * .3) / (h.len * .7))); return h.dir * h.D * u * u; }
+/* The middle of the fairway z ft from the tee: a smooth curve (Catmull-Rom) through the hole's four points, carrying straight on past the end. */
+function holeCx(h, z){
+  const P = h.pts, L = h.len, seg = L / 3;
+  if (z <= 0) return 0;
+  if (z >= L){ const slope = (P[3] - P[2]) / seg; return P[3] + slope * (z - L); }
+  const i = Math.min(2, Math.floor(z / seg)), t = (z - i * seg) / seg;
+  const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(3, i + 2)];
+  const m1 = (p2 - p0) / 2, m2 = (p3 - p1) / 2, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2 + (t3 - t2) * m2;
+}
 function fieldSkill(){ const g = fieldG(); return g === "putt" ? "c1" : g === "scr" ? "ap" : fieldHandK(); }
 function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
 /* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
@@ -7958,9 +7979,8 @@ function fw2dWorld(){
   let basket = 300, gap = null, cx = () => 0, bx = 0;
   if (g === "drive"){
     const h = fieldHole(); basket = h.len; cx = z => holeCx(h, z); bx = cx(basket);
-    for (let z = 16; z < basket + 120; z += 12) for (const sd of [-1, 1]){ const n = 1 + Math.floor(rng() * 2); for (let i = 0; i < n; i++){ const zz = z + rng() * 10; T(cx(zz) + sd * (32 + Math.pow(rng(), 1.4) * 110), zz); } }
+    for (let z = 16; z < basket + 120; z += 12) for (const sd of [-1, 1]){ const n = 1 + Math.floor(rng() * 2); for (let i = 0; i < n; i++){ const zz = z + rng() * 10; T(cx(zz) + sd * (h.half + 6 + Math.pow(rng(), 1.4) * 110), zz); } }
     // the outside of the dogleg: woods straight on, so a drive that doesn't turn ends up in them
-    if (h.dir) for (let z = basket * .45; z < basket + 60; z += 14) T(cx(z) - h.dir * (34 + rng() * 10), z);
     for (let i = 0; i < 26; i++){ const a = rng() * Math.PI, r = 55 + rng() * 120; T(bx + Math.cos(a) * r, basket + 20 + Math.sin(a) * r); }
   } else if (g === "scr"){
     const L = fieldScrLie(), half = {wide: 14, mid: 8, tight: 4.5}[ui.scrGap || "mid"], gz = Math.max(16, Math.round(L.dist * .27));
@@ -7981,7 +8001,7 @@ function fw2dWorld(){
   // keep the line clear: off the green, and (scramble) off the path from the lie through the gap to the basket
   const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
   const clear = t => t.gapTree || (gap ? Math.min(segD(t.x, t.z, 0, 0, gap.x, gap.z), segD(t.x, t.z, gap.x, gap.z, 0, basket)) > gap.half + 3 : !(g !== "drive" && Math.abs(t.x) < 6 && t.z > -4 && t.z < basket));
-  FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => Math.hypot(t.x - bx, t.z - basket) > 32 && Math.abs(t.x - cx(t.z)) > (g === "drive" ? 26 : 0) && clear(t))};
+  FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => Math.hypot(t.x - bx, t.z - basket) > 32 && Math.abs(t.x - cx(t.z)) > (g === "drive" ? fieldHole().half + 2 : 0) && clear(t))};
   return FW2.world;
 }
 function fw2dState(){
@@ -8002,7 +8022,7 @@ function fw2dReady(){
   const putt = fieldG() === "putt", gx = putt ? 2.8 : -1.5;   // on putts he stands to the right so the basket shows past him
   // putts: the 3D view's TV shot over the shoulder, zoomed in more on longer putts (and further back, so he stays in frame)
   S.zoom = putt ? 1 + Math.max(0, (FS.putt || 20) - 10) / 30 : 1; S.f = S.f0 * S.zoom;
-  Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
+  Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), hz: S.H * .36, pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
   const cap = document.getElementById("fw-cap"), g = fieldG();
   if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt";
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
@@ -8065,8 +8085,15 @@ function fw2dStep(now){
   if (S.post){ const P = S.post, u = Math.min(1, (now - P.t0) / P.ms), e = P.fall ? u * u : u; S.d.x = P.a.x + (P.b.x - P.a.x) * u; S.d.z = P.a.z + (P.b.z - P.a.z) * u; S.d.y = P.a.y + (P.b.y - P.a.y) * e + (P.hop || 0) * Math.sin(Math.PI * u); if (u >= 1) S.post = null; }
   // camera: behind the thrower, then 16 ft behind the disc, sliding across with it; it stops short of the basket on putts
   // putts: the camera holds still over the shoulder, as in the 3D view
-  const want = fieldG() !== "putt" && (S.phase === "fly" || S.phase === "landed") ? {x: S.d.x * .85, z: S.d.z - 16} : fw2dHome();
-  S.cam.x += (want.x - S.cam.x) * .14; S.cam.z += (want.z - S.cam.z) * (S.phase === "fly" ? .3 : .12);
+  // (Kade, 2026-11-28: "keep the disc in the center of the frame the whole time on fieldwork"); putts keep the still camera
+  const follow = fieldG() !== "putt" && (S.phase === "fly" || S.phase === "landed");
+  if (follow){
+    S.cam.x = S.d.x; S.cam.z = S.d.z - 16;
+    const want = S.H / 2 - (RUN_CAM.up - S.d.y) * S.f / 16;   // horizon set so the disc sits at mid-height
+    S.hz += (want - S.hz) * Math.min(1, (now - (S.fly ? S.fly.t0 || now : now)) / 250);
+  } else {
+    const want = fw2dHome(); S.cam.x += (want.x - S.cam.x) * .14; S.cam.z += (want.z - S.cam.z) * .12; S.hz += (S.H * .36 - S.hz) * .12;
+  }
 }
 /* A drive's flight, for a right-handed thrower (Kade: "look at the flight of a disc on fh and bh"). A disc thrown flat turns a
    little to the side it spins away from while it's fast (right for a backhand, left for a forehand), then fades hard the other
@@ -8101,13 +8128,13 @@ function fw2dPlay(R){
       to = t ? {x: t.x - Math.sign(t.x - cx(t.z)) * t.r, y: 8, z: endZ} : {x: cx(R.ft) + side, y: 0, z: R.ft};
     } else to = {x: cx(R.ft) + side, y: .3, z: R.ft};
     path = fw2dDrivePath(cx, to, side, R.ft);
-    peak = 14 + R.ft * .06; ms = 1500 + R.ft * 3.2;
+    peak = 5 + R.ft * .012; ms = 1500 + R.ft * 3.2;   // tops out about 10-12 ft up, under the canopy
   } else if (R.g === "scr"){
     const G = Wd.gap;
     if (R.q === 0){ const gt = Wd.trees.filter(t => t.gapTree).sort(() => Math.random() - .5)[0]; hit = gt; to = gt ? {x: gt.x - Math.sign(gt.x - G.x) * gt.r, y: 6, z: gt.z - 1} : {x: G.x, y: 0, z: G.z}; }
     else if (R.q === 1) to = {x: G.x * .5 + (Math.random() < .5 ? -1 : 1) * 10, y: .3, z: Wd.basket - R.ft};
     else { const off = R.ft; to = {x: (Math.random() - .5) * off * .6, y: .3, z: Wd.basket - off * .8}; }
-    peak = R.q >= 1 ? 7 : 3; ms = R.q >= 1 ? 1200 + Wd.basket * 6 : 700; fade = 0;
+    peak = R.q >= 1 ? 4 : 2; ms = R.q >= 1 ? 1200 + Wd.basket * 6 : 700; fade = 0;
   } else {
     const B = Wd.basket, side = (Math.random() - .5) * 3.4;
     to = R.good ? {x: 0, y: 4.2, z: B} : R.q === 1 ? {x: (Math.random() < .5 ? -1 : 1) * .7, y: 3.1, z: B - .4} : {x: side, y: .1, z: B + 4 + Math.random() * 5};
@@ -8153,7 +8180,7 @@ function fw2dDraw(now){
   for (let z = z0; z < S.cam.z + 560; z += band){ if (Math.round(z / band) % 2) continue; const a = fw2dP(0, 0, Math.max(z, S.cam.z + .9)), b = fw2dP(0, 0, z + band); if (!a || !b) continue; g.fillRect(X0, b.y, X1 - X0, Math.min(H * 2, a.y) - b.y); }
   // the fairway (drive) or the worn lane (scramble), then the green and circle 1
   const strip = (half, z1, z2, fill, cx) => { cx = cx || (() => 0); const pts = []; for (let z = Math.max(z1, S.cam.z + 1); z <= z2; z += 10) pts.push(z); if (pts.length < 2) return; g.fillStyle = fill; g.beginPath(); pts.forEach((z, i) => { const p = fw2dP(cx(z) - half, 0, z); if (p) g[i ? "lineTo" : "moveTo"](p.x, p.y); }); pts.slice().reverse().forEach(z => { const p = fw2dP(cx(z) + half, 0, z); if (p) g.lineTo(p.x, p.y); }); g.closePath(); g.fill(); };
-  if (Wd.g === "drive") strip(28, -6, Wd.basket - 25, "rgba(120,200,140,.16)", Wd.cx);
+  if (Wd.g === "drive") strip(fieldHole().half - 4, -6, Wd.basket - 25, "rgba(120,200,140,.16)", Wd.cx);
   if (Wd.g === "scr"){ const G = Wd.gap; strip(G.half * .6, -4, Wd.basket - 25, "rgba(226,200,140,.22)", z => z <= G.z ? G.x * Math.max(0, z) / G.z : G.x * (1 - (z - G.z) / (Wd.basket - G.z))); }
   const ring = (rad, fill, stroke) => { g.beginPath(); let ok = false; for (let i = 0; i <= 36; i++){ const a = i / 36 * Math.PI * 2, p = fw2dP(Wd.bx + Math.cos(a) * rad, 0, Wd.basket + Math.sin(a) * rad); if (!p){ continue; } g[ok ? "lineTo" : "moveTo"](p.x, p.y); ok = true; } if (!ok) return; g.closePath(); if (fill){ g.fillStyle = fill; g.fill(); } if (stroke){ g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } };
   if (Wd.basket - S.cam.z > 3){ ring(36, "rgba(140,220,150,.22)"); ring(33, null, "rgba(244,241,220,.45)"); }
