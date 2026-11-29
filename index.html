@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 74c54da -->
+<!-- 18 Down test build: branch test-combined, commit 50c7b62 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1668,6 +1668,7 @@ html, body { margin: 0; }
 
 .fw-seg small { font-size: 10px; font-weight: 700; opacity: .75; margin-left: 2px; }
 .fw-page .fw-seg button { min-height: 30px; padding: 2px 4px; font-size: 12px; }
+.fw-reach { display: block; font-style: normal; font-size: 12px; color: #ffb27a; margin-top: 2px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -8057,6 +8058,7 @@ function fieldResult(S){
     // where it ended up (Kade, 2026-11-28): Tree only when it hit one, Rough when it landed in the rough, Fairway on the fairway
     R.where = hit ? "Tree" : off <= h.half ? "Fairway" : "Rough";
     R.text = `${R.where}${R.toB <= 11 && !hit ? " · Parked" : ""} · ${R.toB} ft to the basket`;
+    if (h.len > fieldMaxFt(k) && !hit) R.text += ` · Not enough power yet (max ${fieldMaxFt(k)} ft)`;
     R.sfx = hit ? "tree" : "land";
   } else if (g === "scr"){
     const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
@@ -8148,6 +8150,8 @@ function fw2dReady(){
   Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), hz: S.H * .36, pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
   const cap = document.getElementById("fw-cap"), g = fieldG();
   if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
+  // a hole longer than your arm (Kade, 2026-11-28): say so up front, with how far you can throw now
+  if (cap && g === "drive" && fieldHole().len > fieldMaxFt(fieldHandK())) cap.insertAdjacentHTML("beforeend", `<em class="fw-reach">Not enough power yet · your max ${fieldMaxFt(fieldHandK())} ft</em>`);
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
   cancelAnimationFrame(FW2.raf);
   const loop = now => { if (state.screen !== "field" || !document.getElementById("fw-canvas")) return; fw2dStep(now); fw2dDraw(now); FW2.raf = requestAnimationFrame(loop); };
