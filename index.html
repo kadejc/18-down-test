@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 7854987 -->
+<!-- 18 Down test build: branch graphics, commit 801c1be -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -2991,8 +2991,9 @@ function strokeBreakdown(course, build, history, byId, rounds){
 }
 
 /* ---------- Daily round ---------- */
+// the day turns over at midnight Pacific (Kade, 2026-11-29)
 function dailyKey(date){
-  const parts = new Intl.DateTimeFormat("en-US", {timeZone:"America/Chicago", year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(date);
+  const parts = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles", year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(date);
   const get = t => parts.find(p => p.type === t).value;
   return get("year") + "-" + get("month") + "-" + get("day");
 }
