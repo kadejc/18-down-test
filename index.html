@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 4a48809 -->
+<!-- 18 Down test build: branch test-combined, commit 74c54da -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7953,8 +7953,12 @@ function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
   if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.pow]], btn: ["Aim", "Throw"]}; }
   if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(); return {k, bars: [["fw-scr", `${L.pos} gap · ${L.dist} ft`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k))), .5 + L.x / 52]], btn: ["Throw"]}; }
-  const d = fieldDist(), ft = FS.putt || (FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)));
-  return {k, ft, bars: [["fw-putt", ft + " ft", fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45))), .5]], btn: ["Putt"]};
+  const d = fieldDist();
+  if (!FS.putt){ FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
+  const ft = FS.putt, H = fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
+  // the green sits somewhere new on the bar every putt (Kade, 2026-11-28: "randomize the green every putt")
+  if (FS.puttC == null){ const m = H.band + .04; FS.puttC = m + Math.random() * Math.max(0, 1 - 2 * m); }
+  return {k, ft, bars: [["fw-putt", ft + " ft", H, FS.puttC]], btn: ["Putt"]};
 }
 
 function viewField(){
@@ -8050,9 +8054,10 @@ function fieldResult(S){
     R.toB = Math.round(Math.hypot(end.x - holeCx(h, h.len), end.z - h.len));
     const off = Math.abs(end.x - holeCx(h, end.z));
     R.good = !hit && off <= h.half;
-    R.where = hit ? "Trees" : off <= h.half ? "Fairway" : off <= h.half + 25 ? "Rough" : "Deep rough";
-    R.text = `${R.toB <= 11 ? "Parked · " : ""}${R.toB} ft to the basket · ${R.where}`;
-    R.sfx = R.good ? "throw" : "tree";
+    // where it ended up (Kade, 2026-11-28): Tree only when it hit one, Rough when it landed in the rough, Fairway on the fairway
+    R.where = hit ? "Tree" : off <= h.half ? "Fairway" : "Rough";
+    R.text = `${R.where}${R.toB <= 11 && !hit ? " · Parked" : ""} · ${R.toB} ft to the basket`;
+    R.sfx = hit ? "tree" : "land";
   } else if (g === "scr"){
     const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
     R.pts = gap.pts[3 - s.q]; R.good = s.q >= 2;
@@ -8060,7 +8065,7 @@ function fieldResult(S){
     R.ft = s.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : s.q === 2 ? Math.round(Math.sqrt(121 + Math.random() * (1089 - 121))) : s.q === 1 ? Math.round(L.dist * .6) : 0;
     R.ang = Math.random() * Math.PI * 2;
     R.text = s.q >= 2 ? `${fieldWord(s.q)} · ${R.ft} ft from the basket` : s.q === 1 ? `${fieldWord(1, s.early)} · clipped a branch, ${R.ft} ft out` : `${fieldWord(0, s.early)} · tree, still in the rough`;
-    R.sfx = R.good ? "land" : "tree";
+    R.sfx = s.q === 0 ? "tree" : "land";   // only a tree hit sounds like a tree
   } else {
     const s = r[0]; R.good = s.q >= 2; R.pts = s.q; R.ft = S.ft;
     FS.run = R.good ? FS.run + 1 : 0;
@@ -8248,7 +8253,7 @@ function fw2dPlay(R){
         else { fwSfx("grass"); setTimeout(() => fwSfx("skip"), 160); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
       else { fwSfx("grass"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
-      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.q === 1 ? R.ft + " FT OUT" : g === "drive" ? (R.toB <= 11 ? "PARKED!" : R.toB + " FT TO GO") : R.ft + " FT", R.good ? "good" : "bad");
+      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.q === 1 ? R.ft + " FT OUT" : g === "drive" ? (R.where === "Fairway" && R.toB <= 11 ? "PARKED!" : R.where.toUpperCase()) : R.ft + " FT", R.good ? "good" : "bad");
       setTimeout(() => res(true), 650);
     }};
   });
