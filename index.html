@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit b99ac81 -->
+<!-- 18 Down test build: branch graphics, commit 90277b1 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7812,7 +7812,7 @@ function fieldResult(S){
       // through the gap at the right speed. Kade, 2026-11-28: a Perfect lands anywhere inside 11 ft, any other green anywhere else
       // inside circle 1 (11 to 33 ft); even over the area, so any spot is as likely as any other
       R.kind = "near";
-      R.ft = s.q === 3 && pw.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : Math.round(Math.sqrt(121 + Math.random() * (1089 - 121)));
+      R.ft = s.q === 3 && pw.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : Math.round(Math.sqrt(121 + Math.random() * (400 - 121)))   /* both greens: inside 20 ft (Kade, 2026-11-29) */;
       R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket`;
     } else {
       // through the gap, but the power was off: it comes up short or runs long by what it carried past or short of the basket
