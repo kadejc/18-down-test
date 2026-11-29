@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 0b28b33 -->
+<!-- 18 Down test build: branch test-combined, commit b333fd5 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3093,12 +3093,13 @@ function dailyDraw(seasons, key, pickIndex, tag, usedNames, keep){
 
 
 /* ---------- Daily tournament ---------- */
+/* The Daily Tournament's own events (renamed 2026-11-29 so they don't share names with the career tiers). */
 const TOURNEYS = [
-  {id:"a",   name:"A-Tier",              odds:50, rounds:3, first:4000,  field:40,  depth:[40, 160], boost:0},
-  {id:"es",  name:"Elite Series",        odds:25, rounds:3, first:16000,  field:54,  depth:[0, 110],  boost:-0.4},
-  {id:"esp", name:"Elite Series Plus",   odds:15, rounds:4, first:20000, field:64,  depth:[0, 90],   boost:-0.35},
-  {id:"maj", name:"Major",               odds:7,  rounds:4, first:40000, field:72,  depth:[0, 80],   boost:-0.2},
-  {id:"wc",  name:"World Championships", odds:3,  rounds:5, first:60000, field:90,  depth:[0, 95],   boost:-0.1},
+  {id:"a",   name:"Daily Open",          odds:50, rounds:3, first:4000,  field:40,  depth:[40, 160], boost:0},
+  {id:"es",  name:"Daily Invitational",  odds:25, rounds:3, first:16000,  field:54,  depth:[0, 110],  boost:-0.4},
+  {id:"esp", name:"Daily Showcase",      odds:15, rounds:4, first:20000, field:64,  depth:[0, 90],   boost:-0.35},
+  {id:"maj", name:"Daily Major",         odds:7,  rounds:4, first:40000, field:72,  depth:[0, 80],   boost:-0.2},
+  {id:"wc",  name:"Daily Championship",  odds:3,  rounds:5, first:60000, field:90,  depth:[0, 95],   boost:-0.1},
 ];
 function tourneyFor(key){
   const u = mulberry32(hashStr("tier|" + key))() * 100;
@@ -6776,7 +6777,6 @@ function compRecord(f){
   c.marks = c.marks.slice(-8);
   meSave(me);
   refreshMoney();
-  if (!f.ob && f.ft >= 400 && typeof meTrain === "function") meTrain("bh", .2);   // practice: a 400 ft throw in bounds trains the backhand
   return Object.assign(st, {was, pb: !f.ob && f.ft > before && c.throws > 1});
 }
 
@@ -10326,12 +10326,6 @@ function viewBulletin(){
         <b class="flyer-title">Distance Comp</b>
         <span class="flyer-status">${esc(parkNotes().comp)}</span>
       </button>
-      <button class="flyer f-picker" id="pickerplay" data-act="teeoff" data-mode="picker">
-        <i class="tack" aria-hidden="true"></i>
-        <span class="flyer-kicker">Just for fun</span>
-        <b class="flyer-title">Picker</b>
-        <span class="flyer-status">${ico("eye", "Ratings shown")} ${ico("dice", "Spin, then put each pro where you want")}</span>
-      </button>
     </section>
     ${typeof weekPanelHTML === "function" ? weekPanelHTML() : ""}
     <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
@@ -10369,7 +10363,7 @@ function viewMe(){
         return `<button class="${on ? "on" : ""}" data-act="coach" data-id="${c.id}" ${open ? "" : "disabled"} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}${open ? "" : `<small>${LADDER[c.level].name}</small>`}</button>`; }).join("")}</div>
       <div class="sk-list">${SLOTS.map(k => { const lv = me.levels[k], f = meForm(me, k);
         return `<div class="sk-row"><div class="sk-who"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></div>${btn("yt", k, "YouTube")}${btn("clinic", k, "Clinic")}${btn("lesson", k, "Lesson")}</div>`; }).join("")}</div>
-      <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event.</li><li>Backhand powers Distance Comp. Forehand steers Disc Runner.</li><li>Fieldwork (the field and the putting green): timing games earn skill points, up to 30 a day per skill. A full bar is +1 tier.</li><li>Form: Distance Comp and Disc Runner add up to +1 a day (BH; FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
+      <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event.</li><li>Forehand steers Disc Runner.</li><li>Fieldwork (the field and the putting green): timing games earn skill points, up to 30 a day per skill. A full bar is +1 tier.</li><li>Form: Disc Runner adds up to +1 a day (FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
   }
   else if (tab === "gear") panel = `
       <label class="me-name"><span>Name</span><input id="me-name" maxlength="20" autocomplete="off" placeholder="My Player" value="${esc(me.name || "")}" data-act-input="me-name"></label>
@@ -10861,7 +10855,7 @@ const ACHIEVEMENTS = [
   ["clean", "Bogey-free", "A round without a bogey"],
   ["streak7", "Every day", "A 7-day Classic streak"],
   ["win", "Winner", "Win a tournament"],
-  ["major", "Major champion", "Win a Major or the World Championships"],
+  ["major", "Major champion", "Win a Daily Major or the Daily Championship"],
   ["agrade", "Straight A", "Get an A or A+ draft grade"],
   ["week", "Clean sweep", "Finish all three weekly challenges"],
   ["tourcard", "Tour Card", "Earn your Tour Card"],
