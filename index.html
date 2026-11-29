@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 7a8e487 -->
+<!-- 18 Down test build: branch test-combined, commit 2e629d0 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7741,7 +7741,9 @@ function compWindBadge(){
    a slower marker. No cash here. */
 const FIELD_CAP = 30;
 function fieldNeed(lv){ return 20 + 2 * lv; }
-const FIELD_GAMES = [["drive", "Drive"], ["scr", "Scramble"], ["putt", "Putting"]];
+const FIELD_GAMES = [["bh", "Backhand"], ["fh", "Forehand"], ["scr", "Scramble"]];   // Putting has its own screen (the Putting Green)
+function fieldG(){ const g = ui.fieldGame; return g === "putt" || g === "scr" ? g : "drive"; }
+function fieldHandK(){ return ui.fieldGame === "fh" ? "fh" : "bh"; }
 const FIELD_GAPS = {
   wide:  {name: "Wide",   band: 1.5, land: [25, 40], pts: [2, 1, 0, 0]},
   mid:   {name: "Middle", band: 1,   land: [12, 25], pts: [3, 2, 1, 0]},
@@ -7749,7 +7751,7 @@ const FIELD_GAPS = {
 };
 const FS = {stage: "", t0: 0, shown: {x: .5, rising: true}, raf: 0, aim: null, putt: 0, run: 0, busy: false};
 
-function fieldSkill(){ const g = ui.fieldGame || "drive"; return g === "putt" ? "c1" : g === "scr" ? "ap" : (ui.driveHand || "bh"); }
+function fieldSkill(){ const g = fieldG(); return g === "putt" ? "c1" : g === "scr" ? "ap" : fieldHandK(); }
 function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
 /* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
 function fieldHard(k, mult){
@@ -7787,7 +7789,7 @@ function fieldBar(id, label, H, center){
   return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar" id="${id}"><i class="focus-sweet" style="left:${((center - H.band) * 100).toFixed(1)}%;width:${(H.band * 200).toFixed(1)}%"></i><i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
-  const g = ui.fieldGame || "drive", k = fieldSkill();
+  const g = fieldG(), k = fieldSkill();
   if (g === "drive") return {k, bars: [["fw-aim", "Aim", fieldHard(k), .5], ["fw-pow", "Power", fieldHard(k, .85), .88]], btn: ["Aim", "Throw"]};
   if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"]; return {k, bars: [["fw-scr", "Through the gap", fieldHard(k, gap.band), .5]], btn: ["Throw"]}; }
   const ft = FS.putt || (FS.putt = 10 + Math.floor(Math.random() * 24));
@@ -7795,15 +7797,16 @@ function fieldSetup(){
 }
 
 function viewField(){
-  const g = ui.fieldGame || "drive", S = fieldSetup(), k = S.k;
+  const g = fieldG(), S = fieldSetup(), k = S.k;
   const seg = (act, key, list, on) => `<div class="seg fw-seg">${list.map(([v, l]) => `<button type="button" class="${v === on ? "on" : ""}" data-act="${act}" data-${key}="${v}" aria-pressed="${v === on}">${l}</button>`).join("")}</div>`;
-  const opts = g === "drive" ? seg("fieldHand", "hand", [["bh", "Backhand"], ["fh", "Forehand"]], ui.driveHand || "bh")
+  const tab = g === "scr" ? "scr" : fieldHandK();
+  const opts = g === "drive" ? ""
     : g === "scr" ? seg("fieldGap", "gap", Object.entries(FIELD_GAPS).map(([v, x]) => [v, x.name]), ui.scrGap || "mid")
     : `<p class="fw-line">C1 putt · <b id="fw-run">${FS.run}</b> in a row</p>`;
   setTimeout(fieldStart, 0);
   return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Fieldwork</b>Practice for skill points</span></div>
-    <div class="tabs shop-tabs" role="tablist">${FIELD_GAMES.map(([v, l]) => `<button role="tab" class="chip" aria-selected="${v === g}" aria-pressed="${v === g}" data-act="fieldGame" data-game="${v}">${l}</button>`).join("")}</div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${g === "putt" ? "Putting Green" : "Fieldwork"}</b>Practice for skill points</span></div>
+    ${g === "putt" ? "" : `<div class="tabs shop-tabs" role="tablist">${FIELD_GAMES.map(([v, l]) => `<button role="tab" class="chip" aria-selected="${v === tab}" aria-pressed="${v === tab}" data-act="fieldGame" data-game="${v}">${l}</button>`).join("")}</div>`}
     ${fieldCardHTML(k)}
     <section class="fw-game">
       ${fw3dBoxHTML()}
@@ -7812,7 +7815,7 @@ function viewField(){
       <p class="fw-out" id="fw-out" role="status" aria-live="polite">&nbsp;</p>
       <button class="btn primary fw-go" id="fw-go">${S.btn[0]}</button>
     </section>
-    <details class="rules"><summary>How it works</summary><ul><li>Stop the marker in the green. Perfect 3 pts, Good 2, a little off 1.</li><li>Scramble: Wide pays 2 / 1, Middle 3 / 2 / 1, Tight 4 / 3.</li><li>Up to ${FIELD_CAP} pts a day per skill. A full bar is +1 tier for good.</li><li>Better skill: a wider green and a slower marker.</li></ul></details>
+    <details class="rules"><summary>How it works</summary><ul><li>Stop the marker in the green. Perfect 3 pts, Good 2, a little off 1.</li>${g === "scr" ? "<li>Wide pays 2 / 1, Middle 3 / 2 / 1, Tight 4 / 3.</li>" : ""}<li>Up to ${FIELD_CAP} pts a day per skill. A full bar is +1 tier for good.</li><li>Better skill: a wider green and a slower marker.</li></ul></details>
     <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
   </div>`;
 }
@@ -7860,13 +7863,13 @@ function fieldTap(){
   }
   FS.busy = true;
   const btn = document.getElementById("fw-go"); if (btn) btn.disabled = true;
-  const R = fieldResult(S), next = () => { if (state.screen === "field"){ if ((ui.fieldGame || "drive") === "putt"){ FS.putt = 0; render(); } else fieldStart(); } };
+  const R = fieldResult(S), next = () => { if (state.screen === "field"){ if (fieldG() === "putt"){ FS.putt = 0; render(); } else fieldStart(); } };
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.word; out.className = "fw-out"; }
-  fw3dPlay(R).then(shown => { if ((ui.fieldGame || "drive") !== R.g || state.screen !== "field") return; fieldShow(R, !shown); setTimeout(next, shown ? 900 : 1300); });
+  fw3dPlay(R).then(shown => { if (fieldG() !== R.g || state.screen !== "field") return; fieldShow(R, !shown); setTimeout(next, shown ? 900 : 1300); });
 }
 /* Works out the attempt and awards its points; fieldShow tells you after the 3D view has played it. */
 function fieldResult(S){
-  const g = ui.fieldGame || "drive", k = S.k, me = meLoad(), r = FS.res, last = r[r.length - 1];
+  const g = fieldG(), k = S.k, me = meLoad(), r = FS.res, last = r[r.length - 1];
   const R = {g, k, text: "", pts: 0, good: false, q: last.q, word: fieldWord(last.q, last.early)};
   if (g === "drive"){
     const a = r[0], p = r[1], maxFt = (k === "bh" ? 330 : 300) + Math.round(160 * meLv(me, k) / ME_TIERS);
@@ -7928,16 +7931,16 @@ function fw3dAt(dist, side){
   const {end, U, ht} = FW3.hole, nx = -U.z, nz = U.x, x = end.x + U.x * dist * H3FT + nx * (side || 0) * H3FT, z = end.z + U.z * dist * H3FT + nz * (side || 0) * H3FT;
   return {x, y: ht(x, z) + .04, z};
 }
-function fw3dTee(){ return Math.round(((ui.driveHand || "bh") === "bh" ? 330 : 300) * .9); }   // the drive tee, this far back from the basket
+function fw3dTee(){ return Math.round((fieldHandK() === "bh" ? 330 : 300) * .9); }   // the drive tee, this far back from the basket
 function fw3dFrom(){
-  const g = ui.fieldGame || "drive";
+  const g = fieldG();
   if (g === "putt") return fw3dAt(FS.putt || 20, 0);
   if (g === "scr") return fw3dAt(85, 6);
   return fw3dAt(fw3dTee(), 0);
 }
 /* Stand the player at the spot and put the camera behind him. */
 function fw3dSet(){
-  const hole = FW3.hole, g = ui.fieldGame || "drive", from = fw3dFrom(), {end, disc, player} = hole;
+  const hole = FW3.hole, g = fieldG(), from = fw3dFrom(), {end, disc, player} = hole;
   disc.visible = true; h3TrailReset(hole);
   const st = document.getElementById("h3-stamp"); if (st) st.className = "h3-stamp";
   if (g === "putt"){
@@ -7954,7 +7957,7 @@ function fw3dSet(){
   disc.position.set(from.x, from.y + 1.1, from.z);
   H3.camera.fov = g === "drive" ? 52 : 46; H3.camera.updateProjectionMatrix();
   h3CamTo(h3V(from.x - dx / L * 4.2 + dz / L * 1.2, from.y + 2.4, from.z - dz / L * 4.2 - dx / L * 1.2), h3V(from.x + dx / L * 20, from.y + .6, from.z + dz / L * 20));
-  h3Caption(g === "drive" ? (ui.driveHand === "fh" ? "Forehand" : "Backhand") + " drive" : FIELD_GAPS[ui.scrGap || "mid"].name + " gap · 85 ft");
+  h3Caption(g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + " drive" : FIELD_GAPS[ui.scrGap || "mid"].name + " gap · 85 ft");
 }
 /* A throw: face the target, the arm reaches back across the chest and rips through. Same joints as the putting poses. */
 const FW3_THROW = {
@@ -7986,7 +7989,7 @@ async function fw3dPlay(R){
     land = R.q >= 1 ? fw3dAt(R.ft, (Math.random() - .5) * R.ft * .6) : fw3dAt(70, 10 + Math.random() * 6);
     peak = R.q >= 1 ? 2.2 : 1.2; ms = R.q >= 1 ? 1300 : 700;
   }
-  const fade = ui.driveHand === "fh" && R.g === "drive" ? 1 : -1;
+  const fade = fieldHandK() === "fh" && R.g === "drive" ? 1 : -1;
   if (!(await h3Fly(hole, start, land, peak, fade * (R.g === "drive" ? 1 : .4), ms, token, true))) return false;
   if (R.g === "scr" && R.q === 0){ sfx("tree"); h3Puff(land, 0x3f7f35, 10, .8, 600); }
   else { sfx(R.g === "drive" && !R.good ? "tree" : "land"); h3Puff(land, 0xd9cfb0, 6, .5, 500); }
@@ -10183,7 +10186,7 @@ function viewHome(){
     <div class="park-box"><section class="park${PL.s < .82 ? " compact" : ""}" style="${lookStyle(me)};--pkr:${(360 / PL.H).toFixed(4)}" aria-label="The park. Pick where to go.">
       ${parkSVG(PL.H, PL.R, PL.W)}
       ${spot("runner", "runner", "s-woods", "Disc Runner", n.runner)}
-      ${spot("field", "field", "s-field", "Fieldwork", n.field, ' data-game="drive"')}
+      ${spot("field", "field", "s-field", "Fieldwork", n.field, ' data-game="bh"')}
       ${spot("area-putt", "field", "s-green", "Putting Green", n.putt, ' data-game="putt"')}
       ${spot("area-board", "go", "s-board" + (n.tourneyOpen ? " live" : ""), "Tournaments", n.board, ' data-screen="bulletin"')}
       ${n.tourneyOpen ? `<span class="pin-pulse" aria-hidden="true" style="${SP.pin}"></span>` : ""}
