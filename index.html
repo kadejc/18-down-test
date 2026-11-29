@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 248adc6 -->
+<!-- 18 Down test build: branch test-combined, commit 865ed74 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1610,6 +1610,28 @@ html, body { margin: 0; }
 .hub-hero.slim .hub-steps { order: 4; }
 .hub-hero.slim .hub-btns .btn { min-height: 46px; font-size: 17px; padding: 6px 10px; }
 .hub-hero.slim .hub-btns .hub-mgr { background: var(--band); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+
+/* Fieldwork */
+.flyer.f-comp { background: #d6f5d0; }
+.fw-card { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; background: rgba(0,0,0,.18); border-radius: 6px; }
+.fw-sk { display: grid; } .fw-sk b { font-size: 15px; } .fw-sk small { font-size: 12px; opacity: .85; }
+.fw-pts { position: relative; height: 22px; border: 2px solid var(--ink); border-radius: 11px; background: var(--pond-2); overflow: hidden; }
+.fw-fill { position: absolute; inset: 0 auto 0 0; background: var(--gold, #ffd23f); transition: width .4s; }
+.fw-pts em { position: relative; display: block; text-align: center; font-style: normal; font-size: 12px; font-weight: 800; line-height: 18px; color: var(--chalk); text-shadow: 0 1px 0 var(--ink); }
+.fw-today { display: grid; text-align: center; } .fw-today b { font-size: 15px; } .fw-today small { font-size: 11px; opacity: .85; }
+.fw-today.done b { color: #5ac46a; }
+.fw-game { display: grid; gap: 10px; padding: 10px; background: rgba(0,0,0,.12); border-radius: 8px; }
+.fw-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.fw-line { margin: 0; text-align: center; font-size: 14px; }
+.fw-bar-wrap { display: grid; gap: 3px; } .fw-bar-wrap small { font-size: 12px; font-weight: 700; opacity: .9; }
+.focus-bar { position: relative; height: 26px; border-radius: 13px; background: var(--pond-2); border: 2px solid var(--ink); overflow: hidden; }
+.focus-sweet { position: absolute; top: 0; bottom: 0; background: var(--birdie); opacity: .85; }
+.focus-mark { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 6px; margin-left: -3px; background: var(--chalk); box-shadow: 0 0 0 2px var(--ink); }
+.fw-bar { opacity: .45; transition: opacity .15s; } .fw-bar.live, .fw-bar.hit, .fw-bar.miss { opacity: 1; }
+.fw-bar.hit { box-shadow: 0 0 0 3px var(--birdie); } .fw-bar.miss { box-shadow: 0 0 0 3px var(--bogey, #e0533a); }
+.fw-out { margin: 0; min-height: 22px; text-align: center; font-weight: 800; font-size: 15px; }
+.fw-out.good { color: #5ac46a; }
+.fw-go { min-height: 56px; font-size: 19px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -5994,7 +6016,7 @@ async function saveRatings(){
 /* ---------- Render ---------- */
 let rendering = false;
 function render(focusId){
-  const views = {settings:viewSettings, ladder:viewLadder, manager:viewManager, swap:viewSwap, collection:viewCollection, ctround:viewCtRound, friends:viewFriends, votes:viewVotes, putt:viewPutt, bulletin:viewBulletin, runner:viewRunner, comp:viewComp, me:viewMe, home:viewHome, course:viewCourse, draft:viewDraft, round:viewRound, result:viewResult, ratings:viewRatings, tour:viewTour, board:viewBoard, playoff:viewPlayoff, tfinal:viewTFinal, earnings:viewEarnings};
+  const views = {field:viewField, settings:viewSettings, ladder:viewLadder, manager:viewManager, swap:viewSwap, collection:viewCollection, ctround:viewCtRound, friends:viewFriends, votes:viewVotes, putt:viewPutt, bulletin:viewBulletin, runner:viewRunner, comp:viewComp, me:viewMe, home:viewHome, course:viewCourse, draft:viewDraft, round:viewRound, result:viewResult, ratings:viewRatings, tour:viewTour, board:viewBoard, playoff:viewPlayoff, tfinal:viewTFinal, earnings:viewEarnings};
   if (state.mode === "ctc" && typeof CT !== "undefined" && CT && !CT.team) ctDraftSave();
   rendering = true;
   if (typeof CT !== "undefined" && CT && !(CT_GAMES[CT.game].screens || [CT_GAMES[CT.game].screen]).includes(state.screen)) CT = null;   // walking away from a contest's game ends that sitting
@@ -6033,6 +6055,15 @@ app.addEventListener("click", ev => {
     state.screen = "runner";
     render();
     window.scrollTo(0, 0);
+  } else if (act === "field"){
+    state = fresh(); state.screen = "field"; if (el.dataset.game) ui.fieldGame = el.dataset.game; FS.putt = 0; FS.run = 0;
+    render(); window.scrollTo(0, 0);
+  } else if (act === "fieldGame"){
+    ui.fieldGame = el.dataset.game; FS.putt = 0; render();
+  } else if (act === "fieldHand"){
+    ui.driveHand = el.dataset.hand; render();
+  } else if (act === "fieldGap"){
+    ui.scrGap = el.dataset.gap; render();
   } else if (act === "comp"){
     state = fresh();
     state.screen = "comp";
@@ -7683,6 +7714,167 @@ function compWindBadge(){
   g.fillStyle = c.col.chalk; g.textAlign = "center"; g.textBaseline = "top";
   g.font = `700 12px "Barlow Condensed", "Arial Narrow", sans-serif`;
   g.fillText(w.mph ? w.mph + " MPH" : "CALM", cx, cy + r + 4);
+}
+
+/* ---------- Fieldwork: practice games that earn skill points ----------
+   Kade, 2026-11-28: "We'd have timing bars for aim and power to practice and gain skill points. We could have multiple
+   games. We could also have a scramble game." Three games on the park's field:
+   - Drive (BH or FH): an aim bar, then a power bar.
+   - Scramble: pick a gap through the trees (wide, middle or tight), then one timing bar.
+   - Putting: the old Classic focus bar. A marker swings across; tap in the green.
+   Every attempt earns 0 to 4 skill points for that skill, up to FIELD_CAP a day per skill. Points fill a bar; a full bar
+   is +1 tier for good (FIELD_NEED points, more at higher tiers). Better skill (tiers plus form) means a wider green and
+   a slower marker. No cash here. */
+const FIELD_CAP = 30;
+function fieldNeed(lv){ return 20 + 2 * lv; }
+const FIELD_GAMES = [["drive", "Drive"], ["scr", "Scramble"], ["putt", "Putting"]];
+const FIELD_GAPS = {
+  wide:  {name: "Wide",   band: 1.5, land: [25, 40], pts: [2, 1, 0, 0]},
+  mid:   {name: "Middle", band: 1,   land: [12, 25], pts: [3, 2, 1, 0]},
+  tight: {name: "Tight",  band: .6,  land: [3, 12],  pts: [4, 3, 0, 0]},
+};
+const FS = {stage: "", t0: 0, shown: {x: .5, rising: true}, raf: 0, aim: null, putt: 0, run: 0, busy: false};
+
+function fieldSkill(){ const g = ui.fieldGame || "drive"; return g === "putt" ? "c1" : g === "scr" ? "ap" : (ui.driveHand || "bh"); }
+function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
+/* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
+function fieldHard(k, mult){
+  const me = meLoad(), p = Math.max(0, Math.min(1, .25 + .6 * meLv(me, k) / ME_TIERS)), m = mult || 1;
+  return {band: Math.min(.3, (.03 + .14 * p) * m), period: (700 + 900 * p) * Math.min(1.3, Math.max(.7, m)) * (REDUCED ? 1.7 : 1)};
+}
+function fieldQ(off, band){ return off < band * .5 ? 3 : off <= band ? 2 : off < band * 1.6 ? 1 : 0; }
+function fieldWord(q, early){
+  if (q === 3) return "Perfect!";
+  if (q === 2) return "Good";
+  const w = early ? "early" : "late";
+  return q === 1 ? "A little " + w : "Way " + w;
+}
+/* Adds skill points for k (up to the day's cap), turning full bars into tiers. */
+function fieldAward(k, pts){
+  const me = meLoad(), d = fieldDay(me), left = Math.max(0, FIELD_CAP - (d[k] || 0)), got = Math.min(left, pts);
+  let up = 0;
+  if (got > 0){
+    d[k] = (d[k] || 0) + got; me.spDay = d;
+    me.sp = Object.assign({}, me.sp); me.sp[k] = (me.sp[k] || 0) + got;
+    while (me.levels[k] < ME_TIERS && me.sp[k] >= fieldNeed(me.levels[k])){ me.sp[k] -= fieldNeed(me.levels[k]); me.levels[k]++; up++; }
+    if (me.levels[k] >= ME_TIERS) me.sp[k] = 0;
+    meSave(me);
+  }
+  return {got, up, capped: left - got <= 0};
+}
+
+function fieldCardHTML(k){
+  const me = meLoad(), lv = me.levels[k], need = fieldNeed(lv), have = (me.sp && me.sp[k]) || 0, today = fieldDay(me)[k] || 0, max = lv >= ME_TIERS;
+  return `<div class="fw-card" id="fw-card"><span class="fw-sk"><b>${SLOT_NAME[k]}</b><small>Tier ${lv}</small></span>
+    <span class="fw-pts"><i class="fw-fill" style="width:${max ? 100 : Math.round(100 * have / need)}%"></i><em class="tnum">${max ? "Max tier" : `${have} / ${need} pts`}</em></span>
+    <span class="fw-today${today >= FIELD_CAP ? " done" : ""}"><b class="tnum">${today}/${FIELD_CAP}</b><small>today</small></span></div>`;
+}
+function fieldBar(id, label, H, center){
+  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar" id="${id}"><i class="focus-sweet" style="left:${((center - H.band) * 100).toFixed(1)}%;width:${(H.band * 200).toFixed(1)}%"></i><i class="focus-mark"></i></div></div>`;
+}
+function fieldSetup(){
+  const g = ui.fieldGame || "drive", k = fieldSkill();
+  if (g === "drive") return {k, bars: [["fw-aim", "Aim", fieldHard(k), .5], ["fw-pow", "Power", fieldHard(k, .85), .88]], btn: ["Aim", "Throw"]};
+  if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"]; return {k, bars: [["fw-scr", "Through the gap", fieldHard(k, gap.band), .5]], btn: ["Throw"]}; }
+  const ft = FS.putt || (FS.putt = 10 + Math.floor(Math.random() * 24));
+  return {k, ft, bars: [["fw-putt", ft + " ft", fieldHard(k, 1.25 - ft / 60), .5]], btn: ["Putt"]};
+}
+
+function viewField(){
+  const g = ui.fieldGame || "drive", S = fieldSetup(), k = S.k;
+  const seg = (act, key, list, on) => `<div class="seg fw-seg">${list.map(([v, l]) => `<button type="button" class="${v === on ? "on" : ""}" data-act="${act}" data-${key}="${v}" aria-pressed="${v === on}">${l}</button>`).join("")}</div>`;
+  const opts = g === "drive" ? seg("fieldHand", "hand", [["bh", "Backhand"], ["fh", "Forehand"]], ui.driveHand || "bh")
+    : g === "scr" ? seg("fieldGap", "gap", Object.entries(FIELD_GAPS).map(([v, x]) => [v, x.name]), ui.scrGap || "mid")
+    : `<p class="fw-line">C1 putt · <b id="fw-run">${FS.run}</b> in a row</p>`;
+  setTimeout(fieldStart, 0);
+  return `<div class="wrap">
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Fieldwork</b>Practice for skill points</span></div>
+    <div class="tabs shop-tabs" role="tablist">${FIELD_GAMES.map(([v, l]) => `<button role="tab" class="chip" aria-selected="${v === g}" aria-pressed="${v === g}" data-act="fieldGame" data-game="${v}">${l}</button>`).join("")}</div>
+    ${fieldCardHTML(k)}
+    <section class="fw-game">
+      ${opts}
+      ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3])).join("")}
+      <p class="fw-out" id="fw-out" role="status" aria-live="polite">&nbsp;</p>
+      <button class="btn primary fw-go" id="fw-go">${S.btn[0]}</button>
+    </section>
+    <details class="rules"><summary>How it works</summary><ul><li>Stop the marker in the green. Perfect 3 pts, Good 2, a little off 1.</li><li>Scramble: Wide pays 2 / 1, Middle 3 / 2 / 1, Tight 4 / 3.</li><li>Up to ${FIELD_CAP} pts a day per skill. A full bar is +1 tier for good.</li><li>Better skill: a wider green and a slower marker.</li></ul></details>
+    <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
+  </div>`;
+}
+
+/* Starts the active bar's marker. One loop at a time; it stops when the screen changes. */
+function fieldStart(){
+  cancelAnimationFrame(FS.raf);
+  if (state.screen !== "field") return;
+  const S = fieldSetup(); FS.S = S; FS.i = 0; FS.res = []; FS.busy = false; FS.t0 = performance.now();
+  document.querySelectorAll(".fw-bar").forEach((b, i) => { b.classList.toggle("live", i === 0); b.classList.remove("hit", "miss"); });
+  const btn = document.getElementById("fw-go");
+  if (btn){ btn.disabled = false; btn.textContent = S.btn[0];
+    if (!btn.dataset.bound){ btn.dataset.bound = "1";
+      // judge the moment the finger goes down (phones deliver the click later); keyboard presses come as clicks
+      btn.addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); fieldTap(); });
+      btn.addEventListener("click", e => { if (e.detail === 0) fieldTap(); }); }
+  }
+  const loop = () => {
+    if (state.screen !== "field") return;
+    const cur = FS.S && FS.S.bars[FS.i], el = cur && document.getElementById(cur[0]);
+    if (el && !FS.busy){
+      const H = cur[2], ph = ((performance.now() - FS.t0) % H.period) / H.period;
+      FS.shown = {x: (1 - Math.cos(2 * Math.PI * ph)) / 2, rising: ph < .5};
+      el.querySelector(".focus-mark").style.left = (FS.shown.x * 100).toFixed(1) + "%";
+    }
+    FS.raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+/* A tap stops the live bar where it was last drawn. */
+function fieldTap(){
+  if (FS.busy || !FS.S || state.screen !== "field") return;
+  const S = FS.S, [id, , H, center] = S.bars[FS.i], x = FS.shown.x, off = Math.abs(x - center);
+  const early = FS.shown.rising ? x < center : x > center, q = fieldQ(off, H.band);
+  FS.res.push({x, off, q, early, H, center});
+  const el = document.getElementById(id); if (el){ el.classList.remove("live"); el.classList.add(q >= 2 ? "hit" : "miss"); }
+  sfx("pick");
+  if (FS.i + 1 < S.bars.length){
+    FS.i++; FS.t0 = performance.now();
+    const nx = document.getElementById(S.bars[FS.i][0]); if (nx) nx.classList.add("live");
+    const btn = document.getElementById("fw-go"); if (btn) btn.textContent = S.btn[FS.i] || S.btn[0];
+    const out = document.getElementById("fw-out"); if (out) out.textContent = fieldWord(q, early);
+    return;
+  }
+  FS.busy = true;
+  const btn = document.getElementById("fw-go"); if (btn) btn.disabled = true;
+  fieldResult(S);
+  setTimeout(() => { if (state.screen === "field"){ if ((ui.fieldGame || "drive") === "putt"){ FS.putt = 0; render(); } else fieldStart(); } }, 1300);
+}
+function fieldResult(S){
+  const g = ui.fieldGame || "drive", k = S.k, me = meLoad(), r = FS.res;
+  let text = "", pts = 0, good = false;
+  if (g === "drive"){
+    const a = r[0], p = r[1], maxFt = (k === "bh" ? 330 : 300) + Math.round(160 * meLv(me, k) / ME_TIERS);
+    const ft = Math.max(80, Math.round(maxFt * (1 - 1.1 * Math.max(0, p.off - p.H.band * .5)))), side = Math.round((a.x - .5) * 2 * 90);
+    good = a.q >= 2;
+    pts = Math.round((a.q + p.q) / 2);
+    text = `${ft} ft · ${side === 0 ? "dead center" : Math.abs(side) + " ft " + (side < 0 ? "left" : "right")} · ${good ? "Fairway" : a.q === 1 ? "Edge of the rough" : "Trees"}`;
+    sfx(good ? "throw" : "tree");
+  } else if (g === "scr"){
+    const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], [lo, hi] = gap.land;
+    pts = gap.pts[3 - s.q]; good = s.q >= 2;
+    const ft = s.q === 3 ? lo + Math.round(Math.random() * (hi - lo) / 3) : s.q === 2 ? Math.round(lo + (hi - lo) * (.4 + Math.random() * .6)) : 0;
+    text = s.q >= 2 ? `${fieldWord(s.q)} · ${ft} ft from the basket` : s.q === 1 ? `${fieldWord(1, s.early)} · clipped a branch, 50 ft out` : `${fieldWord(0, s.early)} · tree, still in the rough`;
+    sfx(good ? "land" : "tree");
+  } else {
+    const s = r[0]; good = s.q >= 2; pts = s.q;
+    FS.run = good ? FS.run + 1 : 0;
+    text = good ? `${fieldWord(s.q)} · Chains from ${S.ft} ft` : `${fieldWord(s.q, s.early)} · ${s.q === 1 ? "Spit out" : "Missed"}`;
+    sfx(good ? "chains" : "clank");
+  }
+  const A = fieldAward(k, pts);
+  text += A.got ? ` · +${A.got} pt${A.got === 1 ? "" : "s"}` : pts && A.capped ? " · Today's points done" : "";
+  const out = document.getElementById("fw-out"); if (out){ out.textContent = text; out.className = "fw-out " + (good ? "good" : "bad"); }
+  const card = document.getElementById("fw-card"); if (card) card.outerHTML = fieldCardHTML(k);
+  if (A.up && typeof careerToast === "function"){ careerToast(`${SLOT_NAME[k]} tier ${meLoad().levels[k]}! Rating ${meRating(meLoad())}`); sfx("birdie"); }
+  if (typeof refreshMoney === "function") refreshMoney();
 }
 
 /* ---------- Disc Runner ----------
@@ -9555,7 +9747,8 @@ function parkNotes(){
   return {
     runner: me.runnerBest ? `Longest ${me.runnerBest.toLocaleString("en-US")} ft` : "Forehand through the woods",
     comp: cd.best ? `Today ${cd.best} ft · ${compWindShort(w)}` : `Wind ${compWindShort(w)}`,
-    putt: `${fmtMoney(putt)} today`,
+    field: `${["bh", "fh", "ap"].reduce((a, k) => a + (fieldDay(me)[k] || 0), 0)} pts today`,
+    putt: `${fieldDay(me).c1 || 0} pts today`,
     board: ts && ts.done ? `Done: ${fmtPlace(ts.place, ts.tied)}, ${fmtMoney(ts.pay)}` : ts && ts.scores && ts.scores.length ? `Round ${ts.scores.length + 1} waiting` : `Today: ${tc.t.name}`,
     shop: `Rated ${meRating(me)}`,
     tourneyOpen: !(ts && ts.done),
@@ -9871,8 +10064,8 @@ function viewHome(){
     <div class="park-box"><section class="park${PL.s < .82 ? " compact" : ""}" style="${lookStyle(me)};--pkr:${(360 / PL.H).toFixed(4)}" aria-label="The park. Pick where to go.">
       ${parkSVG(PL.H, PL.R, PL.W)}
       ${spot("runner", "runner", "s-woods", "Disc Runner", n.runner)}
-      ${spot("comp", "comp", "s-field", "Distance Comp", n.comp)}
-      ${spot("area-putt", "go", "s-green", "Putting Green", n.putt, ' data-screen="putt"')}
+      ${spot("field", "field", "s-field", "Fieldwork", n.field, ' data-game="drive"')}
+      ${spot("area-putt", "field", "s-green", "Putting Green", n.putt, ' data-game="putt"')}
       ${spot("area-board", "go", "s-board" + (n.tourneyOpen ? " live" : ""), "Tournaments", n.board, ' data-screen="bulletin"')}
       ${n.tourneyOpen ? `<span class="pin-pulse" aria-hidden="true" style="${SP.pin}"></span>` : ""}
       ${spot("me", "me", "s-shop", "Pro Shop", n.shop)}
@@ -9986,6 +10179,12 @@ function viewBulletin(){
         <b class="flyer-title">Classic</b>
         <span class="flyer-status">${(() => { const d = dailySaved(key); return d ? `${ico("trophy", "Played today")} <span class="tnum">${esc(fmtTotal(d.total))}</span>${classicPrize(d.total) ? " · " + fmtMoney(classicPrize(d.total)) : ""}` : `${ico("same", "Same spins for everyone today")} ${ico("hidden", "Ratings hidden")} <span class="tnum" title="10 down pays $500, up to $20,000 for 18 down">−10 $500 · −18 $20,000</span>`; })()}</span>
       </button>
+      <button class="flyer f-comp" id="comp" data-act="comp">
+        <i class="tack" aria-hidden="true"></i>
+        <span class="flyer-kicker">Long drive</span>
+        <b class="flyer-title">Distance Comp</b>
+        <span class="flyer-status">${esc(parkNotes().comp)}</span>
+      </button>
       <button class="flyer f-mini" id="teeoff" data-act="teeoff" data-mode="free">
         <i class="tack" aria-hidden="true"></i>
         <span class="flyer-kicker">Pickup round</span>
@@ -10036,7 +10235,7 @@ function viewMe(){
         return `<button class="${on ? "on" : ""}" data-act="coach" data-id="${c.id}" ${open ? "" : "disabled"} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}${open ? "" : `<small>${LADDER[c.level].name}</small>`}</button>`; }).join("")}</div>
       <div class="sk-list">${SLOTS.map(k => { const lv = me.levels[k], f = meForm(me, k);
         return `<div class="sk-row"><div class="sk-who"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></div>${btn("yt", k, "YouTube")}${btn("clinic", k, "Clinic")}${btn("lesson", k, "Lesson")}</div>`; }).join("")}</div>
-      <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event.</li><li>Backhand powers Distance Comp. Forehand steers Disc Runner.</li><li>Form: practice adds up to +1 a day per skill (Putting Green for Putting, Distance Comp for BH, Disc Runner for FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
+      <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event.</li><li>Backhand powers Distance Comp. Forehand steers Disc Runner.</li><li>Fieldwork (the field and the putting green): timing games earn skill points, up to 30 a day per skill. A full bar is +1 tier.</li><li>Form: Distance Comp and Disc Runner add up to +1 a day (BH; FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
   }
   else if (tab === "gear") panel = `
       <label class="me-name"><span>Name</span><input id="me-name" maxlength="20" autocomplete="off" placeholder="My Player" value="${esc(me.name || "")}" data-act-input="me-name"></label>
