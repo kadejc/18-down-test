@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 4c3c48c -->
+<!-- 18 Down test build: branch test-combined, commit 87b1530 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7977,7 +7977,7 @@ function fieldSetup(){
   if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.far ? 1 : A.pow, {pow: true, hide: A.far}]], btn: ["Aim", "Throw"]}; }
   if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
     return {k, bars: [["fw-scr", `Aim · ${L.pos} gap`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k))), .5 + L.x / 52],
-      ["fw-spow", `Power · ${L.dist} ft`, fieldHard(k, .9 * (.5 + fieldSf(k))), L.dist / SCR_MAX, {pow: true}]], btn: ["Aim", "Throw"]}; }
+      ["fw-spow", `Power · ${L.dist} ft`, fieldHard(k, 2.6 * (.55 + .8 * fieldSf(k))), L.dist / SCR_MAX, {pow: 2}]], btn: ["Aim", "Throw"]}; }
   const d = fieldDist();
   if (!FS.putt){ FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
   const ft = FS.putt, H = fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
@@ -8032,9 +8032,9 @@ function fieldStart(){
     if (el && !FS.busy){
       const H = cur[2], ph = ((performance.now() - FS.t0) % H.period) / H.period;
       const was = FS.shown.rising; const s1 = (1 - Math.cos(2 * Math.PI * ph)) / 2;   // eased twice (Kade, 2026-11-28): crawls at the edges, fastest through the middle
-      // power (Kade, 2026-11-28): slowest at the left (low power), speeding up to its fastest at the right (full power)
+      // power (Kade, 2026-11-28/29): slowest at the left (low power), ramping hard to its fastest at the right (full power): x = t cubed on drives, t squared on scramble (an easier carry)
       const tri = ph < .5 ? ph * 2 : 2 - ph * 2;
-      FS.shown = {x: cur[4] && cur[4].pow ? tri * tri : (1 - Math.cos(Math.PI * s1)) / 2, rising: ph < .5};
+      FS.shown = {x: cur[4] && cur[4].pow ? Math.pow(tri, cur[4].pow === 2 ? 2 : 3) : (1 - Math.cos(Math.PI * s1)) / 2, rising: ph < .5};
       if (was !== FS.shown.rising) fwSfx("tick");
       el.querySelector(".focus-mark").style.left = (FS.shown.x * 100).toFixed(1) + "%";
     }
