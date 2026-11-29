@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit dcf7879 -->
+<!-- 18 Down test build: branch test-combined, commit 08cf25f -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1655,6 +1655,16 @@ html, body { margin: 0; }
 .fw-stamp.good { color: var(--band); } .fw-stamp.bad { color: #ff8a7a; }
 .fw-stamp.on { animation: fwstamp 1.4s ease-out forwards; }
 @keyframes fwstamp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8) rotate(-6deg); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-6deg); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1) rotate(-6deg); } }
+
+/* Fieldwork and the Putting Green on one screen: the view takes whatever height is left */
+.wrap.fw-page { height: 100vh; height: 100dvh; padding-block: 10px 14px; gap: 8px; grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.fw-page.no-tabs { grid-template-rows: auto auto minmax(0, 1fr); }
+.fw-page .shop-tabs { margin-top: 0; }
+.fw-page .fw-card { margin: 0; }
+.fw-page .fw-game { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.fw-page .fw-stage { flex: 1 1 auto; min-height: 120px; }
+.fw-page .fw-stage canvas { position: absolute; inset: 0; height: 100%; }
+.fw-page .fw-go { flex: none; min-height: 52px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -7813,7 +7823,8 @@ function viewField(){
     : g === "scr" ? seg("fieldGap", "gap", Object.entries(FIELD_GAPS).map(([v, x]) => [v, x.name]), ui.scrGap || "mid")
     : `<p class="fw-line">C1 putt · <b id="fw-run">${FS.run}</b> in a row</p>`;
   setTimeout(fieldStart, 0);
-  return `<div class="wrap">
+  // one screen, no scrolling; tap anywhere under the header to stop the marker (Kade, 2026-11-28)
+  return `<div class="wrap fw-page${g === "putt" ? " no-tabs" : ""}" id="fw-page">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${g === "putt" ? "Putting Green" : "Fieldwork"}</b>Practice for skill points</span></div>
     ${g === "putt" ? "" : `<div class="tabs shop-tabs" role="tablist">${FIELD_GAMES.map(([v, l]) => `<button role="tab" class="chip" aria-selected="${v === tab}" aria-pressed="${v === tab}" data-act="fieldGame" data-game="${v}">${l}</button>`).join("")}</div>`}
     ${fieldCardHTML(k)}
@@ -7821,11 +7832,9 @@ function viewField(){
       ${fw2dBoxHTML()}
       ${opts}
       ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3])).join("")}
-      <p class="fw-out" id="fw-out" role="status" aria-live="polite">&nbsp;</p>
+      <p class="fw-out" id="fw-out" role="status" aria-live="polite">Tap anywhere</p>
       <button class="btn primary fw-go" id="fw-go">${S.btn[0]}</button>
     </section>
-    <details class="rules"><summary>How it works</summary><ul><li>Stop the marker in the green. Perfect 3 pts, Good 2, a little off 1.</li>${g === "scr" ? "<li>Wide pays 2 / 1, Middle 3 / 2 / 1, Tight 4 / 3.</li>" : ""}<li>Up to ${FIELD_CAP} pts a day per skill. A full bar is +1 tier for good.</li><li>Better skill: a wider green and a slower marker.</li></ul></details>
-    <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
   </div>`;
 }
 
@@ -7839,8 +7848,12 @@ function fieldStart(){
   if (btn){ btn.disabled = false; btn.textContent = S.btn[0];
     if (!btn.dataset.bound){ btn.dataset.bound = "1";
       // judge the moment the finger goes down (phones deliver the click later); keyboard presses come as clicks
-      btn.addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); fieldTap(); });
       btn.addEventListener("click", e => { if (e.detail === 0) fieldTap(); }); }
+  }
+  const page = document.getElementById("fw-page");
+  if (page && !page.dataset.bound){ page.dataset.bound = "1";
+    // the whole page under the header is the button, except the tabs and gap choices; judged at finger-down
+    page.addEventListener("pointerdown", e => { if (e.button > 0) return; const t = e.target; if (t.closest(".bar") || (t.closest("button, a, summary, input, select") && !t.closest("#fw-go"))) return; e.preventDefault(); fieldTap(); });
   }
   const loop = () => {
     if (state.screen !== "field"){ return; }
@@ -7953,7 +7966,7 @@ function fw2dState(){
     FW2.st = {cv, ctx: cv.getContext("2d"), W: 0, H: 0, col: {}, look: lookFull(me.look), name: meName(me), fh: 60, fx: null, d: {x: 0, y: 4, z: 1.8, bank: 0}, cam: {x: 0, z: -16}, phase: "ready", pops: []};
     for (const k of ["sky-top", "sky-low", "mtn-far", "mtn-near", "grass", "tree", "chalk", "ink", "band", "ob", "tang", "shade", "mute"]) FW2.st.col[k] = cssVar("--" + k);
   }
-  const S = FW2.st, W = cv.parentElement.clientWidth || 340, H = Math.round(Math.min(360, Math.max(230, W * .78)));
+  const S = FW2.st, W = cv.parentElement.clientWidth || 340, H = Math.max(120, cv.parentElement.clientHeight || Math.round(W * .7));
   if (W !== S.W || H !== S.H){ const dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; S.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); S.W = W; S.H = H; S.f = W * .9; S.hz = H * .36; }
   return S;
 }
