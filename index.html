@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 090d123 -->
+<!-- 18 Down test build: branch test-combined, commit 4c3c48c -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3035,9 +3035,19 @@ function chooseDraw(draws, rng){
   const sponsor = pick(sponsors, rng);
   return Object.assign({}, pick(draws.filter(d => d.sponsor === sponsor), rng), {cut: Math.floor(rng() * 1e9)});
 }
+/* A spin that leaves no one to pick spins again (Kade, 2026-11-29). A big sponsor-year shows only MAX_POOL of its pros, picked
+   by the spin's cut, so it can come up with everyone shown already on your team even though others from that year are free:
+   keep spinning until there are at least MIN_POOL to choose from (or, failing that, anyone at all). */
 function drawSpin(seasons, usedNames, rng, keep){
   const draws = filterDraws(validDraws(seasons, usedNames), keep);
-  return draws.length ? chooseDraw(draws, rng) : null;
+  if (!draws.length) return null;
+  let one = null;
+  for (let i = 0; i < 40; i++){
+    const d = chooseDraw(draws, rng), n = availablePool(seasons, d.sponsor, d.year, usedNames, d.cut).length;
+    if (n >= MIN_POOL) return d;
+    if (n && !one) one = d;
+  }
+  return one || chooseDraw(draws, rng);
 }
 /* Everyone gets the same reels each day, with a different sponsor on each pick. A draw
    changes only if a player has already used every pro in it. */
@@ -4390,6 +4400,11 @@ function runSpin(draw, which){
   Promise.all(jobs).then(() => {
     if (token !== playToken) return;
     state.spinning = false;
+    // nobody left to pick on that roster: say so and spin again (Kade, 2026-11-29: "if there's no players on a roster available, spin again")
+    if (!draw.me && state.screen === "draft" && !availablePool(poolSeasons(), draw.sponsor, draw.year, usedNames(), draw.cut).length){
+      const next = drawSpin(poolSeasons(), usedNames(), Math.random);
+      if (next){ ui.notice = "No one left on that roster. Spinning again."; showToast(); setTimeout(() => { if (token === playToken) runSpin(next, "both"); }, 700); return; }
+    }
     render();
     const pool = document.getElementById("pool");
     const reels = document.querySelector(".reels");
