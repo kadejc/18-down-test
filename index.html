@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 7950cf6 -->
+<!-- 18 Down test build: branch test-combined, commit 21236cc -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6092,11 +6092,11 @@ app.addEventListener("click", ev => {
     state = fresh(); state.screen = "field"; if (el.dataset.game) ui.fieldGame = el.dataset.game; FS.putt = 0; FS.run = 0;
     render(); window.scrollTo(0, 0);
   } else if (act === "fieldGame"){
-    ui.fieldGame = el.dataset.game; FS.putt = 0; render();
+    ui.fieldGame = el.dataset.game; FS.putt = 0; render(); fwSfx("tab");
   } else if (act === "fieldHand"){
     ui.driveHand = el.dataset.hand; render();
   } else if (act === "fieldGap"){
-    ui.scrGap = el.dataset.gap; render();
+    ui.scrGap = el.dataset.gap; render(); fwSfx("tab");
   } else if (act === "comp"){
     state = fresh();
     state.screen = "comp";
@@ -7809,6 +7809,28 @@ function holeCx(h, z){
   const m1 = (p2 - p0) / 2, m2 = (p3 - p1) / 2, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * p1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2 + (t3 - t2) * m2;
 }
+/* Sounds for Fieldwork and the Putting Green (Kade, 2026-11-28: "give sounds to everything"). Built from sound.js's tones,
+   bells and filtered noise, so they match the rest of the game, and silent when the game is muted. */
+function fwSfx(name, a){
+  if (typeof SFX === "undefined" || SFX.muted || !SFX.ctx || SFX.ctx.state !== "running") return;
+  try {
+    if (name === "tick") sfxTone(1500, 0, .025, .018, "sine", 1200, .002);                                   // the marker turning at the end of the bar
+    else if (name === "tab") { sfxTone(660, 0, .07, .06, "triangle", 760, .004); }                            // a tab or gap choice
+    else if (name === "stop3") { sfxBell(1319, 0, .07, .7); sfxBell(1976, .07, .05, .9); }                   // Perfect
+    else if (name === "stop2") sfxBell(1047, 0, .06, .55);                                                    // Good
+    else if (name === "stop1") sfxTone(392, 0, .16, .07, "triangle", 330, .004);                              // a little off
+    else if (name === "stop0") { sfxTone(196, 0, .22, .09, "triangle", 150, .004); sfxNoise(0, .08, .03, "lowpass", 500); }   // way off
+    else if (name === "wind") sfxNoise(0, .32, .035, "bandpass", 500, .8, 1100, .2);                          // the wind-up
+    else if (name === "release") sfxNoise(0, .22, .07, "bandpass", 1400, .9, 2600, .02);                      // the disc leaving the hand
+    else if (name === "flight"){ const d = Math.max(.4, a || 1); sfxNoise(0, d, .028, "bandpass", 900, 2.5, 420, .08); sfxTone(180, 0, d, .012, "sine", 120, .1); }   // the disc humming through the air
+    else if (name === "grass") { sfxTone(140, 0, .14, .1, "sine", 90, .004); sfxNoise(0, .25, .04, "lowpass", 700, .7, 300, .01); }   // landing in the grass
+    else if (name === "skip") { sfxTone(170, 0, .08, .07, "sine", 120, .003); sfxNoise(0, .12, .03, "lowpass", 900); }               // a bounce off the ground
+    else if (name === "rattle") { for (let i = 0; i < 5; i++) sfxBell(2200 + Math.random() * 900, .05 + i * .05, .015, .3); }        // the chains settling
+    else if (name === "points"){ const n = Math.min(4, a || 1); for (let i = 0; i < n; i++) sfxBell(1568 * Math.pow(1.122, i), .1 + i * .07, .045, .5); }   // a coin per point
+    else if (name === "capped") sfxTone(330, 0, .2, .05, "sine", 294, .01);                                   // today's points are done
+    else if (name === "next") sfxNoise(0, .35, .02, "highpass", 1800, .7, 900, .15);                          // a new hole, lie or putt
+  } catch (e) {}
+}
 function fieldSkill(){ const g = fieldG(); return g === "putt" ? "c1" : g === "scr" ? "ap" : fieldHandK(); }
 function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
 /* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
@@ -7899,7 +7921,8 @@ function fieldStart(){
     const cur = FS.S && FS.S.bars[FS.i], el = cur && document.getElementById(cur[0]);
     if (el && !FS.busy){
       const H = cur[2], ph = ((performance.now() - FS.t0) % H.period) / H.period;
-      FS.shown = {x: (1 - Math.cos(2 * Math.PI * ph)) / 2, rising: ph < .5};
+      const was = FS.shown.rising; FS.shown = {x: (1 - Math.cos(2 * Math.PI * ph)) / 2, rising: ph < .5};
+      if (was !== FS.shown.rising) fwSfx("tick");
       el.querySelector(".focus-mark").style.left = (FS.shown.x * 100).toFixed(1) + "%";
     }
     FS.raf = requestAnimationFrame(loop);
@@ -7914,7 +7937,7 @@ function fieldTap(){
   const early = FS.shown.rising ? x < center : x > center, q = fieldQ(off, H.band);
   FS.res.push({x, off, q, early, H, center});
   const el = document.getElementById(id); if (el){ el.classList.remove("live"); el.classList.add(q >= 2 ? "hit" : "miss"); }
-  sfx("pick");
+  fwSfx("stop" + q);
   if (FS.i + 1 < S.bars.length){
     FS.i++; FS.t0 = performance.now();
     const nx = document.getElementById(S.bars[FS.i][0]); if (nx) nx.classList.add("live");
@@ -7924,7 +7947,7 @@ function fieldTap(){
   }
   FS.busy = true;
   const btn = document.getElementById("fw-go"); if (btn) btn.disabled = true;
-  const R = fieldResult(S), next = () => { if (state.screen === "field"){ if (fieldG() === "putt" || fieldG() === "scr" || fieldG() === "drive"){ FS.putt = 0; FS.lie = null; FS.hole = null; render(); } else fieldStart(); } };
+  const R = fieldResult(S), next = () => { if (state.screen === "field"){ if (fieldG() === "putt" || fieldG() === "scr" || fieldG() === "drive"){ FS.putt = 0; FS.lie = null; FS.hole = null; render(); fwSfx("next"); } else fieldStart(); } };
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.word; out.className = "fw-out"; }
   fw2dPlay(R).then(shown => { if (fieldG() !== R.g || state.screen !== "field") return; fieldShow(R, !shown); setTimeout(next, shown ? 900 : 1300); });
 }
@@ -7957,10 +7980,11 @@ function fieldResult(S){
 }
 function fieldShow(R, sound){
   if (sound) sfx(R.sfx);
+  if (R.A.got) fwSfx("points", R.A.got); else if (R.pts && R.A.capped) fwSfx("capped");
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.text; out.className = "fw-out " + (R.good ? "good" : "bad"); }
   const card = document.getElementById("fw-card"); if (card) card.outerHTML = fieldCardHTML(R.k);
   const run = document.getElementById("fw-run"); if (run) run.textContent = FS.run;
-  if (R.A.up && typeof careerToast === "function"){ careerToast(`${SLOT_NAME[R.k]} tier ${meLoad().levels[R.k]}! Rating ${meRating(meLoad())}`); sfx("birdie"); }
+  if (R.A.up && typeof careerToast === "function"){ careerToast(`${SLOT_NAME[R.k]} tier ${meLoad().levels[R.k]}! Rating ${meRating(meLoad())}`); setTimeout(() => sfx("eagle"), 350); }
   if (typeof refreshMoney === "function") refreshMoney();
 }
 
@@ -8072,7 +8096,8 @@ function fw2dFH(){ const g = fieldG(); return g === "drive" ? fieldHandK() === "
 /* Each frame: the flight, and the camera chasing the disc. */
 function fw2dStep(now){
   const S = FW2.st, F = S.fly; if (!S) return;
-  if (F && S.phase === "throw" && now - S.t0 >= fw2dRelease()){ S.phase = "fly"; F.t0 = now; F.from = {x: S.d.x, y: S.d.y, z: S.d.z}; sfx(fieldG() === "putt" ? "pick" : "throw"); }
+  if (F && S.phase === "throw" && !F.wound){ F.wound = true; fwSfx("wind"); }
+  if (F && S.phase === "throw" && now - S.t0 >= fw2dRelease()){ S.phase = "fly"; F.t0 = now; F.from = {x: S.d.x, y: S.d.y, z: S.d.z}; fwSfx("release"); if (fieldG() !== "putt") sfx("throw"); fwSfx("flight", F.ms / 1000); }
   if (F && S.phase === "fly"){
     const k = Math.min(1, (now - F.t0) / F.ms), e = F.putt ? (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2) : 1 - Math.pow(1 - k, 1.6), s = Math.sin(Math.PI * e), A = F.from, B = F.to;
     const L = Math.hypot(B.x - A.x, B.z - A.z) || 1, nx = (B.z - A.z) / L;
@@ -8144,14 +8169,14 @@ function fw2dPlay(R){
     S.phase = "throw"; S.t0 = performance.now();
     S.fly = {to, peak, ms, fade, path, putt: R.g === "putt", via: R.g === "scr" && R.q >= 1 ? {x: Wd.gap.x, z: Wd.gap.z} : null, done: () => {
       const g = R.g;
-      if (hit){ sfx("tree"); S.puff = {x: to.x, y: to.y, z: to.z, t: performance.now(), leaf: true}; S.d.y = .3; hit.hitT = performance.now(); }
+      if (hit){ sfx("tree"); setTimeout(() => fwSfx("skip"), 300); S.puff = {x: to.x, y: to.y, z: to.z, t: performance.now(), leaf: true}; S.d.y = .3; hit.hitT = performance.now(); }
       else if (g === "putt"){
         const now = performance.now(), d = {x: S.d.x, y: S.d.y, z: S.d.z};
-        if (R.good){ sfx("chains"); S.shakeT = now; S.post = {a: d, b: {x: 0, y: 3.05, z: Wd.basket}, t0: now, ms: 220, fall: true}; }
-        else if (R.q === 1){ sfx("clank"); S.shakeT = now; S.post = {a: d, b: {x: d.x * 3, y: .1, z: Wd.basket - 3 - Math.random() * 2}, t0: now, ms: 420, fall: true, hop: .8}; }
-        else { sfx("clank"); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
+        if (R.good){ sfx("chains"); setTimeout(() => fwSfx("rattle"), 220); S.shakeT = now; S.post = {a: d, b: {x: 0, y: 3.05, z: Wd.basket}, t0: now, ms: 220, fall: true}; }
+        else if (R.q === 1){ sfx("clank"); setTimeout(() => fwSfx("skip"), 380); S.shakeT = now; S.post = {a: d, b: {x: d.x * 3, y: .1, z: Wd.basket - 3 - Math.random() * 2}, t0: now, ms: 420, fall: true, hop: .8}; }
+        else { fwSfx("grass"); setTimeout(() => fwSfx("skip"), 160); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
-      else { sfx("land"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
+      else { fwSfx("grass"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
       fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.q === 1 ? R.ft + " FT OUT" : R.ft + " FT", R.good ? "good" : "bad");
       setTimeout(() => res(true), 650);
     }};
