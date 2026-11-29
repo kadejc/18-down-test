@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit 9e4303b -->
+<!-- 18 Down test build: branch test-combined, commit 0b28b33 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3601,6 +3601,7 @@ function viewManager(){
     ${homeAreaHTML()}
     ${sponsorHTML()}
     ${teachHTML()}</div>
+    ${typeof careerExtrasHTML === "function" ? careerExtrasHTML() : ""}
     <div class="row"><button class="btn small" data-act="go" data-screen="ladder">Career events</button></div>
   </div>`;
 }
@@ -3876,286 +3877,7 @@ const SPINNER_SVG = `<svg class="spinner" viewBox="0 0 170 250" aria-hidden="tru
     <g class="whoosh" fill="none" stroke="var(--chalk)" stroke-width="2" stroke-linecap="round" stroke-opacity=".7"><path d="M90 20 Q86 30 92 40"/><path d="M166 20 Q170 30 164 40"/></g>
   </g>
 </svg>`;
-const SCENE_SVG = `<svg class="scene-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-top)"/><stop offset="1" style="stop-color:var(--sky-low)"/></linearGradient></defs>
-  <rect width="400" height="320" fill="url(#sky)"/>
-  <circle cx="318" cy="70" r="28" fill="var(--band)" fill-opacity=".85"/>
-  <path d="M-10 230 L60 120 L104 170 L170 80 L236 168 L282 118 L352 196 L410 150 L410 320 L-10 320 Z" fill="var(--mtn-far)"/>
-  <path d="M60 120 L76 145 L66 140 L56 150 L44 146 Z M170 80 L192 112 L178 106 L168 118 L154 108 Z M282 118 L298 140 L286 136 L276 146 L266 140 Z" fill="var(--chalk)" fill-opacity=".8"/>
-  <path d="M-10 250 L40 196 L96 236 L150 190 L214 240 L262 206 L330 248 L410 214 L410 320 L-10 320 Z" fill="var(--mtn-near)"/>
-  <g fill="var(--tree)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round">${[[14,250,20],[34,246,26],[118,246,22],[232,250,20],[256,244,28],[368,248,24],[388,252,18]].map(([x,y,h]) => `<path d="M${x} ${y - h} L${x + h * .34} ${y} L${x - h * .34} ${y} Z"/><path d="M${x} ${y - h} L${x + h * .34} ${y} L${x} ${y} Z" fill="rgba(16,39,42,.22)" stroke="none"/>`).join("")}</g>
-  <path d="M-10 262 Q120 244 230 258 T410 254 L410 320 L-10 320 Z" fill="var(--grass)"/>
-</svg>`;
-/* The home-screen golfer in a putting stance, pumping. Drawn facing right and flipped to face the basket.
-   One timer drives both the motion and the scoring, so what you see when you tap is what is judged. */
-const PUMP_SVG = `<svg class="spinner pumper left" viewBox="0 0 170 250" overflow="visible" aria-hidden="true">
-  <ellipse cx="82" cy="243" rx="50" ry="6" fill="var(--shade)"/>
-  <g class="bodyall">
-    <g class="leg leg-a"><path d="M66 160 L50 232" stroke="var(--ink)" stroke-width="15" stroke-linecap="round"/><path d="M66 160 L50 232" stroke="var(--me-skin, var(--skin))" stroke-width="10.5" stroke-linecap="round"/><path d="M53.2 217.6 L50 232" stroke="#17191c" stroke-width="11" stroke-linecap="round"/><path d="M66 160 L58.3 194.6" stroke="var(--ink)" stroke-width="21" stroke-linecap="round"/><path d="M66 160 L58.3 194.6" stroke="var(--me-pants, var(--pants))" stroke-width="17" stroke-linecap="round"/><path d="M38 236 h22 a6 6 0 0 1 -6 8 h-18 z" fill="#8a8d8f" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/></g>
-    <g class="leg leg-b"><path d="M96 160 L112 232" stroke="var(--ink)" stroke-width="15" stroke-linecap="round"/><path d="M96 160 L112 232" stroke="var(--me-skin, var(--skin))" stroke-width="10.5" stroke-linecap="round"/><path d="M108.8 217.6 L112 232" stroke="#17191c" stroke-width="11" stroke-linecap="round"/><path d="M96 160 L103.7 194.6" stroke="var(--ink)" stroke-width="21" stroke-linecap="round"/><path d="M96 160 L103.7 194.6" stroke="var(--me-pants, var(--pants))" stroke-width="17" stroke-linecap="round"/><path d="M104 236 h24 a6 6 0 0 1 -6 8 h-20 z" fill="#8a8d8f" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/></g>
-    <g id="pump-upper">
-      <path d="M58 104 Q44 128 54 148" fill="none" stroke="var(--ink)" stroke-width="15" stroke-linecap="round"/>
-      <path d="M58 104 Q44 128 54 148" fill="none" stroke="var(--me-skin, var(--skin))" stroke-width="10" stroke-linecap="round"/>
-      <path d="M56 96 Q81 86 106 96 L110 166 Q81 172 52 166 Z" fill="var(--me-shirt, var(--tang))" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M90 91 Q100 92 106 96 L110 166 Q100 169 92 170 Q96 130 90 91Z" fill="rgba(16,39,42,.2)"/>
-      
-      <text class="jersey" x="81" y="140" text-anchor="middle" font-family="var(--display)" font-size="20" fill="var(--ink)">18</text>
-      <g class="head">
-        <circle cx="81" cy="66" r="24" fill="var(--me-skin, var(--skin))" stroke="var(--ink)" stroke-width="3"/><path d="M92 45 A24 24 0 0 1 90 88.3 Q103 66 92 45Z" fill="rgba(16,39,42,.14)"/>
-        <path d="M57 62 Q60 38 82 38 Q104 38 106 60 Z" fill="var(--me-cap, var(--band))" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><path class="cap-shade" d="M88 38.5 Q104 40 106 60 L94 61 Q94 47 88 38.5Z" fill="rgba(16,39,42,.16)"/>
-        <path d="M100 58 Q114 56 120 62 L104 64 Z" fill="var(--me-cap, var(--band))" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="96" cy="70" r="2.8" fill="var(--ink)"/>
-        <path d="M90 82 Q96 85 101 81" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
-        
-      </g>
-      <path id="pump-arm-o" d="M104 104 L93 128 L93 154" fill="none" stroke="var(--ink)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-      <path id="pump-arm" d="M104 104 L93 128 L93 154" fill="none" stroke="var(--me-skin, var(--skin))" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <path id="pump-sleeve" d="M104 104 L98 118" fill="none" stroke="var(--me-shirt, var(--tang))" stroke-width="13" stroke-linecap="round"/>
-      <g class="held" id="pump-disc"><rect x="-13" y="-4.5" width="26" height="9" rx="4" fill="var(--me-disc, var(--band))" stroke="var(--ink)" stroke-width="2"/><path d="M-11.5 1.5 H11.5" stroke="var(--ink)" stroke-opacity=".45" stroke-width="1"/></g>
-      <circle id="egg-hand" cx="93" cy="154" r="2" fill="none"/>
-    </g>
-  </g>
-</svg>`;
-const PUMP_MS = 1300;                 // one full pump; the release point is halfway through
-let pumpT0 = performance.now(), pumpRAF = 0, pumpTap = null;
-/* Timing error in ms to make chance: 50% when perfect, 2% when way off, about 10% at 65 ms. */
-const PUTT_ODDS = [[0, .50], [12, .50], [25, .36], [35, .26], [50, .15], [65, .10], [100, .04], [150, .02]];
-function puttOdds(err){
-  const e = Math.abs(err);
-  if (e >= PUTT_ODDS[PUTT_ODDS.length - 1][0]) return .02;
-  for (let i = 1; i < PUTT_ODDS.length; i++){
-    const [x1, y1] = PUTT_ODDS[i];
-    if (e <= x1){ const [x0, y0] = PUTT_ODDS[i - 1]; const f = (e - x0) / (x1 - x0); return Math.exp(Math.log(y0) + (Math.log(y1) - Math.log(y0)) * f); }
-  }
-  return .02;
-}
-function pumpPhase(t){ return (((t - pumpT0) % PUMP_MS) + PUMP_MS) % PUMP_MS / PUMP_MS; }
-function pumpError(t){ return (pumpPhase(t) - .5) * PUMP_MS; }   // negative is early, positive is late
-function setPump(phase){
-  const upper = document.getElementById("pump-upper");
-  if (!upper) return false;
-  const e = (1 - Math.cos(2 * Math.PI * phase)) / 2;            // 0 loaded back, 1 full extension
-  const dx = -6 + 13 * e, dy = 3 - 4 * e, lean = -5 + 11 * e;
-  upper.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${lean.toFixed(2)} 81 165)`);
-  const rad = d => d * Math.PI / 180;
-  const a1 = rad(115 - 123 * e), a2 = a1 + rad(25 * (1 - e) * (1 - e));
-  const S = {x: 104, y: 104}, E = {x: S.x + 26 * Math.cos(a1), y: S.y + 26 * Math.sin(a1)}, H = {x: E.x + 26 * Math.cos(a2), y: E.y + 26 * Math.sin(a2)};
-  const d = `M${S.x} ${S.y} L${E.x.toFixed(1)} ${E.y.toFixed(1)} L${H.x.toFixed(1)} ${H.y.toFixed(1)}`;
-  document.getElementById("pump-arm").setAttribute("d", d);
-  document.getElementById("pump-arm-o").setAttribute("d", d);
-  const sl = document.getElementById("pump-sleeve");
-  if (sl) sl.setAttribute("d", `M${S.x} ${S.y} L${(S.x + (E.x - S.x) * .5).toFixed(1)} ${(S.y + (E.y - S.y) * .5).toFixed(1)}`);
-  document.getElementById("pump-disc").setAttribute("transform", `translate(${(H.x + 4).toFixed(1)} ${H.y.toFixed(1)}) rotate(${(a2 * 180 / Math.PI * .25).toFixed(1)})`);
-  const hand = document.getElementById("egg-hand");
-  hand.setAttribute("cx", (H.x + 8).toFixed(1)); hand.setAttribute("cy", H.y.toFixed(1));
-  return true;
-}
-function startPump(){
-  if (pumpRAF) return;
-  const frame = now => {
-    pumpRAF = 0;
-    if (!document.getElementById("pump-upper")) return;
-    if (!eggBusy) setPump(pumpPhase(now));
-    pumpRAF = requestAnimationFrame(frame);
-  };
-  pumpRAF = requestAnimationFrame(frame);
-}
-app.addEventListener("pointerdown", ev => { if (ev.target.closest && ev.target.closest("#egg")) pumpTap = {t: ev.timeStamp || performance.now(), at: performance.now()}; });
-/* Easter egg: tap the golfer to release a putt. Timing sets the odds. */
-let eggBusy = false;
-function eggSleep(ms){ return new Promise(r => setTimeout(r, REDUCED ? Math.min(ms, 80) : ms)); }
-function flyDisc(el, a, b, arc, ms){
-  return new Promise(res => {
-    const t0 = performance.now();
-    const place = t => {
-      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - arc * 4 * t * (1 - t);
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-    };
-    if (REDUCED){ place(1); return res(); }
-    const step = now => { const t = Math.min(1, (now - t0) / ms); place(t); if (t < 1) requestAnimationFrame(step); else res(); };
-    place(0); requestAnimationFrame(step);
-  });
-}
-async function moveGuy(guy, dx, ms){
-  guy.style.transition = REDUCED ? "none" : `transform ${ms}ms linear`;
-  guy.style.transform = `translateX(${dx.toFixed(1)}px)`;
-  await eggSleep(ms);
-}
-/* A stack of five putters sits by his feet. Each tap putts one; when they are all out he
-   runs to the basket, gathers them, and comes back to a full stack. */
-const EGG_STACK = 5;
-let eggStack = EGG_STACK, eggCollecting = false;
-function stackHTML(){ return Array.from({length: EGG_STACK}, (_, i) => `<i class="${i < eggStack ? "" : "gone"}"></i>`).join(""); }
-function drawStack(){
-  const el = document.getElementById("egg-stack");
-  if (el) el.innerHTML = stackHTML();
-  const svg = document.querySelector("#egg .spinner");
-  if (svg) svg.classList.toggle("empty-hand", eggStack <= 0);
-}
-function eggRel(scene){ const S = scene.getBoundingClientRect(); return r => ({x: r.left - S.left, y: r.top - S.top, w: r.width, h: r.height}); }
-function placeBubble(scene, bubble, svg){
-  const S = scene.getBoundingClientRect(), g = eggRel(scene)(svg.getBoundingClientRect());
-  const bw = bubble.offsetWidth || 160;
-  bubble.style.left = Math.max(bw / 2 + 8, Math.min(S.width - bw / 2 - 8, g.x + g.w * .5)) + "px";
-  bubble.style.top = (g.y + 4) + "px";
-}
-/* The sign over his head: what the next make pays. It grows and changes color with every make in a row. */
-const PUTT_SIGN = [
-  {bg: "var(--card)", fs: 18},
-  {bg: "#7fd0f2", fs: 21}, {bg: "#5ac46a", fs: 24}, {bg: "#ff6b2c", fs: 27, glow: "rgba(255,107,44,.6)"},
-  {bg: "#f2417f", fs: 30, glow: "rgba(242,65,127,.6)"}, {bg: "linear-gradient(135deg, #fff6c2, #ffc93c 45%, #e8b94a)", fs: 33, glow: "rgba(255,226,140,.9)", rays: true},
-];
-function puttSignHTML(run, lost){
-  const s = PUTT_SIGN[Math.min(run, PUTT_SIGN.length - 1)];
-  const me = meLoad(), reputt = !lost && me.bonus && me.bonus.reputt;
-  if (reputt){ const t = PUTT_SIGN[PUTT_SIGN.length - 1]; return `<div class="putt-sign rays" style="--ps-bg:#8e5bd6;--ps-fs:${t.fs}px;--ps-glow:#c9a6ff"><small>Reputt</small><b>For the wheel</b></div>`; }
-  return `<div class="putt-sign${s.rays ? " rays" : ""}" style="--ps-bg:${s.bg};--ps-fs:${s.fs}px;${s.glow ? `--ps-glow:${s.glow}` : ""}">
-    <small>${run ? `${run} in a row · ` : ""}Next putt</small><b class="tnum">${run + 1 >= PUTT_WHEEL_AT ? "Wheel spin" : fmtMoney(puttPayFor(run + 1))}</b>${lost ? `<em>${lost} in a row gone</em>` : ""}</div>`;
-}
-/* Six in a row (or a made reputt): pick a wheel and spin. Makes go back to 0 afterwards; a Reputt slice means the next putt is for the wheel. */
-async function puttWheel(kind){
-  if (kind === "choose") kind = await wheelChoose(PUTT_WHEEL_AT + " in a row!");
-  const slice = await wheelSpin(kind, {sub: kind === "risk" ? "Two $3.5Ks, two −$1.5Ks and two reputts on here." : "", describe: s => {
-    const me = meLoad(), amt = wheelAmount(s);
-    me.bonusTotal = (me.bonusTotal || 0) + amt; if (me.bonus) me.bonus.paid = (me.bonus.paid || 0) + amt;
-    me.bonus.run = 0; me.bonus.reputt = s === "Reputt"; meSave(me); refreshMoney();
-    return Object.assign(wheelResultText(s, amt), s === "Reputt" ? {} : {line: wheelResultText(s, amt).line + " Makes back to 0."});
-  }});
-  if (typeof puttStatsRefresh === "function") puttStatsRefresh();
-  puttSign(0);
-  return slice;
-}
-function puttSign(run, lost){
-  const el = document.getElementById("putt-next"); if (!el) return;
-  el.innerHTML = puttSignHTML(run, lost);
-  if (!REDUCED){ const s = el.firstElementChild; s.classList.add("pop"); }
-  clearTimeout(puttSign.t);
-  if (lost) puttSign.t = setTimeout(() => { const e = document.getElementById("putt-next"); if (e) e.innerHTML = puttSignHTML(0); }, 2600);
-}
-/* A perfect release that still misses: one of these, in turn, and the disc does what the line says. */
-const PUTT_QUIPS = ["Spit out!", "Prodigy Basket :)", "Sooooo Unluckyyyy", "Cut Through :/", "Helllllll Nooooo"];
-let puttQuipN = 0; try { puttQuipN = +(localStorage.getItem("18down.quip") || 0) || 0; } catch (e) {}
-function puttFlash(scene, x, y, text, cls){
-  const f = document.createElement("div"); f.className = "egg-flash" + (cls ? " " + cls : ""); f.innerHTML = text;
-  f.style.left = x + "px"; f.style.top = y + "px"; scene.appendChild(f);
-  setTimeout(() => f.remove(), cls === "quip" ? 2200 : 1100);
-}
-async function runEgg(){
-  const scene = document.querySelector(".scene"), guy = document.getElementById("egg");
-  const basket = document.getElementById("egg-basket"), bubble = document.getElementById("egg-bubble");
-  const svg = guy && guy.querySelector(".spinner");
-  if (eggBusy || eggCollecting || eggStack <= 0 || !scene || !svg || !basket) return;
-  const ct = typeof ctFor === "function" ? ctFor("putting") : null;   // a friends contest: the putt is used as it leaves his hand, and pays nothing
-  if (ct && !ctBegin()){ bubble.textContent = ctWhyNot(); bubble.className = "egg-bubble"; bubble.hidden = false; placeBubble(scene, bubble, svg); return; }
-  eggBusy = true;
-  const alive = () => document.body.contains(svg);
-  let made = false;
-  try {
-    const rel = eggRel(scene);
-    const tapAt = pumpTap && performance.now() - pumpTap.at < 400 ? pumpTap.t : performance.now();
-    pumpTap = null;
-    const err = Math.round(pumpError(tapAt));
-    const odds = puttOdds(err);
-    setPump(pumpPhase(tapAt));
-    const tag = Math.abs(err) <= 12 ? "Perfect" : err < 0 ? `Early by ${-err} ms` : `Late by ${err} ms`;
-    bubble.textContent = `${tag} · ${Math.round(odds * 100)}%`;
-    bubble.className = "egg-bubble timing" + (Math.abs(err) <= 12 ? " perfect" : "");
-    bubble.hidden = false;
-    placeBubble(scene, bubble, svg);
-    const hand = rel(document.getElementById("egg-hand").getBoundingClientRect());
-    const bk = rel(basket.getBoundingClientRect());
-    made = (ct ? ctRoll(ct.used - 1) : Math.random()) < odds;
-    if (ct) ctScore(made ? 1 : 0);
-    const from = {x: hand.x + hand.w / 2, y: hand.y + hand.h / 2};
-    const chains = {x: bk.x + bk.w / 2, y: bk.y + bk.h * .3};
-    const ground = bk.y + bk.h - 2;
-    const side = Math.random() < .5 ? -1 : 1;
-    const perfect = Math.abs(err) <= 12, quip = !made && perfect ? puttQuipN++ % PUTT_QUIPS.length : -1;
-    if (quip >= 0) try { localStorage.setItem("18down.quip", String(puttQuipN % PUTT_QUIPS.length)); } catch (e) {}
-    const lip = {x: chains.x + 3, y: bk.y + 1}, pole = {x: chains.x, y: bk.y + bk.h * .72};
-    const hit = made ? chains : quip === 2 ? lip : quip === 4 ? pole : quip >= 0 ? chains : {x: chains.x + side * (9 + Math.random() * 9), y: chains.y + (Math.random() - .5) * 10};
-    eggStack--;
-    drawStack();
-    const disc = document.createElement("div");
-    disc.className = "egg-disc out";
-    disc.setAttribute("style", lookStyle(meLoad()));
-    scene.appendChild(disc); eggSpin(disc);
-    svg.classList.add("released");
-    await flyDisc(disc, from, hit, 22, 600); if (!alive()) return;
-    if (made) disc._slow = true; else setTimeout(() => { disc._slow = true; }, 700);
-    if (made){
-      basket.classList.remove("rattle"); void basket.getBBox(); basket.classList.add("rattle");
-      const bonus = ct ? 0 : eggBonus();
-      const lb = ct ? {run: 1} : eggBonus.last || {};
-      bubble.hidden = true;
-      puttFlash(scene, Math.max(chains.x, 36), bk.y - 6, ct ? "Chains!" : lb.wheel ? "Wheel!" : "+" + fmtMoney(bonus));   // what you just hit: a quick flash
-      if (!ct){ puttSign(lb.run || 1); coinFly(basket, bonus); }
-      if ((lb.run || 1) >= 5){ const bb = basket.getBoundingClientRect(); confetti({gold: lb.run >= 6, count: lb.run >= 6 ? 200 : 90, x: bb.left + bb.width / 2, y: bb.top, power: lb.run >= 6 ? 1.4 : 1}); }
-      const inBasket = scene.querySelectorAll(".egg-disc.out.in").length;
-      disc.classList.add("in");
-      await flyDisc(disc, hit, {x: chains.x + (inBasket % 2 ? 2 : -2), y: bk.y + bk.h * .55 - inBasket * 1.5}, 0, 180);
-      if (!ct && lb.wheel){ await eggSleep(500); if (!alive()) return; await puttWheel(lb.wheel); if (!alive()) return; }
-    } else {
-      let lost = 0;
-      if (!ct){ const me0 = meLoad(), day = dailyKey(new Date()); lost = me0.bonus && me0.bonus.day === day ? me0.bonus.run || 0 : 0; eggBonus(false); if (lost) puttSign(0, lost); }
-      if (quip >= 0) puttFlash(scene, Math.max(8, bk.x - 4), bk.y - 22, `<small>Perfect release</small><span>${esc(PUTT_QUIPS[quip])}</span>`, "quip");
-      if (quip === 0){ const rest = {x: chains.x + 34 + Math.random() * 14, y: ground - 2}; disc.dataset.x = rest.x; await flyDisc(disc, hit, rest, 26, 520); }       // spit out of the chains
-      else if (quip === 1){ const rest = {x: chains.x + 2, y: ground}; disc.dataset.x = rest.x; await flyDisc(disc, hit, rest, 0, 300); }                            // straight through the bottom
-      else if (quip === 2){ disc.dataset.x = lip.x; disc.classList.add("perch"); }                                                                                // sits on the rim
-      else if (quip === 3){ const rest = {x: Math.max(6, chains.x - 26), y: ground - 1}; disc.dataset.x = rest.x; await flyDisc(disc, hit, rest, 6, 360); }      // through the chains and out the back
-      else if (quip === 4){ const rest = {x: chains.x + 90 + Math.random() * 30, y: ground}; disc.dataset.x = rest.x; disc.classList.add("roll"); await flyDisc(disc, hit, rest, 3, 900); }   // off the pole and rolling away
-      else {
-        const rest = {x: Math.max(14, hit.x + side * (18 + Math.random() * 26)), y: ground - Math.random() * 4};
-        disc.dataset.x = rest.x;
-        await flyDisc(disc, hit, rest, 12, 420);
-      }
-    }
-    await eggSleep(220);
-  } finally {
-    eggBusy = false;
-    if (alive()){ svg.classList.remove("released"); pumpT0 = performance.now() - PUMP_MS * .05; drawStack(); }
-  }
-  if (alive() && eggStack <= 0) collectPutters();
-}
-async function collectPutters(){
-  const scene = document.querySelector(".scene"), guy = document.getElementById("egg");
-  const basket = document.getElementById("egg-basket"), bubble = document.getElementById("egg-bubble");
-  const svg = guy && guy.querySelector(".spinner");
-  if (!scene || !svg || eggCollecting) return;
-  eggCollecting = true;
-  const alive = () => document.body.contains(svg);
-  try {
-    await eggSleep(650); if (!alive()) return;
-    bubble.hidden = true;
-    const rel = eggRel(scene);
-    const bk = rel(basket.getBoundingClientRect());
-    const outs = [...scene.querySelectorAll(".egg-disc.out")];
-    const xs = outs.map(d => d.dataset.x ? +d.dataset.x : bk.x + bk.w / 2).concat([bk.x + bk.w / 2]);
-    const g = rel(svg.getBoundingClientRect());
-    const feet = g.x + g.w * 82 / 170;
-    const far = Math.min(...xs);
-    const dx = far + 12 - feet;
-    svg.classList.add("left", "running");
-    const ms = Math.max(190, Math.abs(dx) * 4.5);
-    await moveGuy(guy, dx, ms); if (!alive()) return;
-    svg.classList.remove("running"); svg.classList.add("pickup");
-    await eggSleep(240);
-    outs.forEach(d => d.remove());
-    basket.classList.remove("rattle");
-    svg.classList.remove("pickup", "left");
-    svg.classList.add("running");
-    await moveGuy(guy, 0, ms); if (!alive()) return;
-  } finally {
-    eggCollecting = false;
-    if (alive()){
-      svg.classList.remove("running", "pickup", "released");
-      svg.classList.add("left");
-      eggStack = EGG_STACK;
-      drawStack();
-      pumpT0 = performance.now() - PUMP_MS * .05;
-    }
-  }
-}
+function eggSleep(ms){ return new Promise(r => setTimeout(r, REDUCED ? Math.min(ms, 80) : ms)); }   // a pause that reduced motion shortens (Disc Runner uses it)
 
 /* ---------- Course ---------- */
 function dots(n){ return `<span class="dots" role="img" aria-label="${n} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`; }
@@ -5487,7 +5209,6 @@ function finishTourney(){
   else if (me.place === 1 && atPlace > 1){ t.place = 1; t.tied = false; t.pay = ctx.pay[0]; }
   else { t.place = me.place; t.tied = atPlace > 1; t.pay = me.place === 1 ? ctx.pay[0] : payoutFor(ctx.t, me.place, atPlace); }
   const firstFinish = !t.done, cardBefore = typeof cardNow === "function" ? cardNow() : null;
-  if (firstFinish && typeof cardBonusPay === "function") t.pay = cardBonusPay(t.pay);   // tour card bonus, from the card you held going in
   t.done = true;
   tSave();
   if (t.pay > 0) setTimeout(() => sfx("cash"), 500);
@@ -5560,11 +5281,6 @@ function viewEarnings(){
 const ME_TIERS = 50;   // each skill has tiers 0 to 50, one point per tier
 /* Tier 0 to 50: BH and FH go 50 to 100, C1X 50% to 100%, C2 10% to 40%. */
 const ME_SCALE = {bh: [50, 100], fh: [50, 100], ap: [50, 100], c1: [50, 100], c2: [10, 40]};   // c2: My Player's C2 make rate, from his putting tiers
-/* Putting pays by how many in a row: 1st $5, 2nd $15, 3rd $75, 4th $150, 5th $350, then the 6th spins the wheel. No daily limit.
-   (A third of what it was until 2026-11-28, when Pro Shop tiers dropped to a third: career purses are the main way up.) */
-const PUTT_LADDER = [5, 15, 75, 150, 350, 3500];
-const PUTT_WHEEL_AT = 6;   // the 6th make in a row spins a wheel instead of paying
-function puttPayFor(run){ return run >= PUTT_WHEEL_AT ? 0 : PUTT_LADDER[Math.min(run, PUTT_LADDER.length) - 1]; }
 /* The disc wall. Yellow is free; the rest are bought once and kept. `c` is the disc's main color, used wherever the disc is
    drawn small; `pat` adds the artwork where it is drawn big enough to see. */
 const DISCS = [
@@ -5927,30 +5643,6 @@ function getSeason(id){
   return SEASON_BY_ID.get(id);
 }
 function lookStyle(me){ const L = lookFull(me.look); return `--me-cap:${L.cap};--me-shirt:${L.shirt};--me-pants:${L.pants};--me-skin:${L.skin};--me-disc:${L.disc}`; }
-/* Home-screen putting: pays by the run (PUTT_LADDER). A miss resets the run. */
-function eggBonus(made){
-  if (made === undefined) made = true;
-  const me = meLoad();
-  const day = dailyKey(new Date());
-  if (me.bonus.day !== day || typeof me.bonus.paid !== "number") me.bonus = {day, makes: me.bonus.day === day ? me.bonus.makes || 0 : 0, paid: 0, run: 0};
-  if (!made){ me.bonus.run = 0; me.bonus.reputt = false; meSave(me); if (typeof puttStatsRefresh === "function") puttStatsRefresh(); return 0; }
-  if (me.bonus.reputt){   // the reputt for the wheel went in: spin Risk It again
-    me.bonus.reputt = false; meSave(me); eggBonus.last = {pay: 0, run: PUTT_WHEEL_AT, wheel: "risk"}; return 0;
-  }
-  me.bonus.run = (me.bonus.run || 0) + 1;
-  me.bonus.best = Math.max(me.bonus.best || 0, me.bonus.run);
-  me.puttBest = Math.max(me.puttBest || 0, me.bonus.run);   // all-time, for the friends card
-  const pay = puttPayFor(me.bonus.run);
-  me.bonus.makes++;
-  me.bonus.paid += pay;
-  me.bonusTotal = (me.bonusTotal || 0) + pay;
-  meSave(me);
-  refreshMoney();
-  if (typeof puttStatsRefresh === "function") puttStatsRefresh();
-  eggBonus.last = {pay, run: me.bonus.run, wheel: me.bonus.run >= PUTT_WHEEL_AT ? "choose" : ""};
-  meTrain("c1", me.bonus.run >= 3 ? .2 : .1);
-  return pay;
-}
 function historyHTML(){
   const car = career();
   const wins = car.events.filter(e => e.place === 1).length;
@@ -6113,7 +5805,7 @@ async function saveRatings(){
 /* ---------- Render ---------- */
 let rendering = false;
 function render(focusId){
-  const views = {field:viewField, settings:viewSettings, ladder:viewLadder, manager:viewManager, swap:viewSwap, collection:viewCollection, ctround:viewCtRound, friends:viewFriends, votes:viewVotes, putt:viewPutt, bulletin:viewBulletin, runner:viewRunner, comp:viewComp, me:viewMe, home:viewHome, course:viewCourse, draft:viewDraft, round:viewRound, result:viewResult, ratings:viewRatings, tour:viewTour, board:viewBoard, playoff:viewPlayoff, tfinal:viewTFinal, earnings:viewEarnings};
+  const views = {field:viewField, settings:viewSettings, ladder:viewLadder, manager:viewManager, swap:viewSwap, collection:viewCollection, ctround:viewCtRound, friends:viewFriends, votes:viewVotes, bulletin:viewBulletin, runner:viewRunner, comp:viewComp, me:viewMe, home:viewHome, course:viewCourse, draft:viewDraft, round:viewRound, result:viewResult, ratings:viewRatings, tour:viewTour, board:viewBoard, playoff:viewPlayoff, tfinal:viewTFinal, earnings:viewEarnings};
   if (state.mode === "ctc" && typeof CT !== "undefined" && CT && !CT.team) ctDraftSave();
   rendering = true;
   if (typeof CT !== "undefined" && CT && !(CT_GAMES[CT.game].screens || [CT_GAMES[CT.game].screen]).includes(state.screen)) CT = null;   // walking away from a contest's game ends that sitting
@@ -6123,7 +5815,6 @@ function render(focusId){
   paintDiscs();
   if (focusId){ const el = document.getElementById(focusId); if (el) el.focus({preventScroll:true}); }
   if (ui.notice) showToast();
-  if (document.getElementById("pump-upper")) startPump();
   if (document.getElementById("comp-canvas")) startComp();
   if (document.getElementById("run-canvas")) startRunner();
   if (document.getElementById("shop-canvas")) drawShop();
@@ -6333,8 +6024,6 @@ app.addEventListener("click", ev => {
     ui.hard = !ui.hard;
     storeSet("18down.hard", ui.hard ? "1" : "0");
     el.setAttribute("aria-pressed", String(ui.hard));
-  } else if (act === "egg"){
-    runEgg();
   } else if (act === "classicAgain"){
     // another Classic round: fresh spins and a random course; the prize ladder still pays once a day
     playToken++;
@@ -7998,11 +7687,11 @@ function fieldSetup(){
     const pow = Object.assign({}, fieldHard(k, 2.6 * (.55 + .8 * fieldSf(k))), {band: aim.band});
     return {k, bars: [["fw-scr", `Aim · ${L.pos} gap`, aim, .5 + L.x / 52],
       ["fw-spow", `Power · ${L.dist} ft`, pow, Math.min(1 - aim.band, L.dist / SCR_MAX), {pow: 2}]], btn: ["Aim", "Throw"]}; }
-  const d = fieldDist();
-  if (!FS.putt){ FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
-  const ft = FS.putt, H = fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
+  const d = fieldDist(), ct = typeof ctFor === "function" ? ctFor("putting") : null, roll = j => ct ? ctRoll(ct.used * 3 + j) : Math.random();
+  if (!FS.putt){ FS.putt = ct ? 15 + Math.floor(roll(0) * 16) : d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
+  const ft = FS.putt, H = ct ? {band: .09, period: 1500 / .7} : fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
   // the green sits somewhere new on the bar every putt (Kade, 2026-11-28: "randomize the green every putt")
-  if (FS.puttC == null){ const m = H.band + .04; FS.puttC = m + Math.random() * Math.max(0, 1 - 2 * m); }
+  if (FS.puttC == null){ const m = H.band + .04; FS.puttC = m + roll(1) * Math.max(0, 1 - 2 * m); }
   return {k, ft, bars: [["fw-putt", ft + " ft", H, FS.puttC]], btn: ["Putt"]};
 }
 
@@ -8066,6 +7755,9 @@ function fieldStart(){
 /* A tap stops the live bar where it was last drawn. */
 function fieldTap(){
   if (FS.busy || !FS.S || state.screen !== "field") return;
+  // a friends Putting contest: each putt uses one of the contest's attempts
+  const ct = fieldG() === "putt" && typeof ctFor === "function" ? ctFor("putting") : null;
+  if (ct && FS.i === 0 && !FS.ctOn){ if (!ctBegin()){ const out = document.getElementById("fw-out"); if (out) out.textContent = ctWhyNot(); return; } FS.ctOn = true; }
   const S = FS.S, [id, , H, center] = S.bars[FS.i], x = FS.shown.x, off = Math.abs(x - center);
   const early = FS.shown.rising ? x < center : x > center, q = fieldQ(off, H.band);
   FS.res.push({x, off, q, early, H, center});
@@ -8134,6 +7826,8 @@ function fieldResult(S){
     R.sfx = R.good ? "chains" : "clank";
   }
   R.pts = Math.round(R.pts * fieldDist().m);
+  const ct = g === "putt" && typeof ctFor === "function" ? ctFor("putting") : null;
+  if (ct){ ctScore(R.good ? 1 : 0); FS.ctOn = false; R.A = {got: 0, up: 0, capped: false}; R.pts = 0; return R; }   // contest putts count makes and earn no skill points
   R.A = fieldAward(k, R.pts);
   R.text += R.A.got ? ` · +${R.A.got} pt${R.A.got === 1 ? "" : "s"}` : R.pts && R.A.capped ? " · Today's points done" : "";
   return R;
@@ -9613,7 +9307,7 @@ app.addEventListener("input", ev => {
    Disc Runner). Not finishing forfeits your buy-in. Best score takes the pot; ties split it, rounded down. */
 const CT_GAMES = {
   distance: {name: "Distance", screen: "comp", unit: "throw", min: 1, max: 10, def: 3, grace: 5, rule: "Longest single throw wins.", fmt: v => v + " ft", score: s => Math.max(0, ...s)},
-  putting:  {name: "Putting", screen: "putt", unit: "putt", min: 5, max: 50, def: 10, grace: 5, rule: "Most makes wins.", fmt: v => v + (v === 1 ? " make" : " makes"), score: s => s.reduce((a, b) => a + b, 0)},
+  putting:  {name: "Putting", screen: "field", unit: "putt", min: 5, max: 50, def: 10, grace: 5, rule: "Most makes wins.", fmt: v => v + (v === 1 ? " make" : " makes"), score: s => s.reduce((a, b) => a + b, 0)},
   /* Classic contests: one random draft per player (no re-spins, ratings hidden; leaving mid-draft doesn't re-roll); that team plays every round,
      each with its own luck. Scores add up across the rounds. */
   classic:  {name: "Classic: Low Score", classic: true, low: true, screen: "course", screens: ["course", "draft", "round", "ctround"], unit: "round", min: 1, max: 5, def: 3, grace: 5, rule: "Lowest total across the rounds wins.", fmt: v => fmtTotal(v), score: s => s.reduce((a, b) => a + b, 0)},
@@ -10090,7 +9784,7 @@ app.addEventListener("click", ev => {
     CT = {id: c.id, entryId: e.id, game: c.game, attempts: c.attempts, seed: c.seed, used: e.used, scores: (e.scores || []).map(Number), endsAt: t.end, closesAt: t.close, startedAt: e.started_at || null, finishedAt: null, team: e.team || null};
     fr.note = ""; fr.won = null;
     if (CT_GAMES[c.game].classic){ ctClassicOpen(); return; }
-    state = fresh(); state.screen = CT_GAMES[c.game].screen; render(); window.scrollTo(0, 0);
+    state = fresh(); state.screen = CT_GAMES[c.game].screen; if (c.game === "putting" && typeof FS !== "undefined"){ ui.fieldGame = "putt"; FS.putt = 0; FS.run = 0; } render(); window.scrollTo(0, 0);
   }
 });
 app.addEventListener("change", ev => {
@@ -10571,7 +10265,6 @@ function viewHome(){
       ${spot("area-board", "go", "s-board" + (n.tourneyOpen ? " live" : ""), "Tournaments", n.board, ' data-screen="bulletin"')}
       ${n.tourneyOpen ? `<span class="pin-pulse" aria-hidden="true" style="${SP.pin}"></span>` : ""}
       ${spot("me", "me", "s-shop", "Pro Shop", n.shop)}
-      ${CLASSIC_BACK_DAYS.includes(dailyKey(new Date())) ? `<button class="classic-back" id="classic-back" data-act="daily"><b>Classic Mode is Back!</b><small>Up to $7,000 for 18 down</small></button>` : ""}
       ${spot("friends", "go", "s-friends" + (ui.ctLive ? " live" : ""), "Friends", n.friends, ' data-screen="friends"')}
       ${ui.ctLive ? `<button class="ct-live" id="ct-live" style="${SP.live}" data-act="go" data-screen="friends" aria-label="A friends contest is live. Open Friends."><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><b>Contest live</b></button>` : ""}
     </section></div>
@@ -10600,60 +10293,6 @@ function viewSettings(){
   </div>`;
 }
 
-/* ---------- Putting green ---------- */
-function viewPutt(){
-  const me = meLoad(), key = dailyKey(new Date());
-  const b = me.bonus && me.bonus.day === key ? me.bonus : {paid: 0, makes: 0, run: 0};
-  return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Putting Green</b>C1 practice</span></div>
-    <section class="scene putt-scene" aria-label="Putting green">
-      ${SCENE_SVG}
-      <svg class="scene-basket" viewBox="-2 -4 24 52" aria-hidden="true"><g id="egg-basket" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round">
-        <ellipse cx="10" cy="47" rx="9" ry="1.6" fill="rgba(0,0,0,.25)" stroke="none"/>
-        <rect x="8.8" y="0" width="2.4" height="47" fill="#c4cacd"/><rect x="10" y="0" width="1.2" height="47" fill="rgba(16,39,42,.22)" stroke="none"/>
-        <path d="M1 22.6 Q10 21 19 22.6" fill="none" stroke="#7d868a" stroke-width="1.4"/>
-        <path d="M1.5 2.8 Q2.5 14 4.6 25 M5.5 3.2 Q6 14 7.2 25.5 M9 3.4 L9.4 25.8 M11 3.4 L10.6 25.8 M14.5 3.2 Q14 14 12.8 25.5 M18.5 2.8 Q17.5 14 15.4 25" fill="none" stroke="#aeb5b9" stroke-width=".9"/>
-        <path d="M0 -1.2 Q10 -3.2 20 -1.2 L20 2.4 Q10 4.4 0 2.4Z" fill="var(--band)"/><path d="M13.5 -2.4 Q17 -2 20 -1.2 L20 2.4 Q17 3.4 13.5 3.8Z" fill="rgba(16,39,42,.18)" stroke="none"/>
-        <path d="M0.4 22.6 Q10 24.4 19.6 22.6 L16.6 30.4 Q10 31.6 3.4 30.4Z" fill="#d8dde0"/>
-        <path d="M13 23.9 Q17 23.4 19.6 22.6 L16.6 30.4 Q14.6 30.9 12.6 31.1Z" fill="rgba(16,39,42,.2)" stroke="none"/>
-        <path d="M4 24 L5.2 30.6 M7.3 24.3 L7.9 30.9 M10 24.4 V31 M12.7 24.3 L12.1 30.9 M16 24 L14.8 30.6" stroke="rgba(16,39,42,.35)" stroke-width=".6"/>
-      </g></svg>
-      <button class="scene-guy" id="egg" data-act="egg" style="${lookStyle(me)}" aria-label="${esc(meName(me))} pumping a putt. Tap him at full arm extension to let it go.">${PUMP_SVG}</button>
-      <div class="egg-stack" id="egg-stack" style="${lookStyle(me)}" aria-label="Putters left">${(eggStack = EGG_STACK, eggCollecting = false, stackHTML())}</div>
-      <div class="egg-bubble" id="egg-bubble" hidden>Chains!</div>
-      ${typeof CT !== "undefined" && CT ? "" : `<div class="putt-next" id="putt-next" aria-live="polite">${puttSignHTML(b.run || 0)}</div>`}
-    </section>
-    <div class="statline comp-stats">
-      <div><b class="tnum" id="pg-paid">${fmtMoney(b.paid || 0)}</b><span>Won today</span></div>
-      <div><b class="tnum" id="pg-next">${fmtMoney(puttPayFor((b.run || 0) + 1))}</b><span>Next make</span></div>
-      <div><b class="tnum" id="pg-makes">${b.makes || 0}</b><span>Makes today</span></div>
-      <div><b class="tnum" id="pg-run">${b.run || 0}</b><span>In a row</span></div>
-    </div>
-    <section class="ladder" aria-label="Streak pay">
-      <h2 class="section-h">Makes in a row</h2>
-      <div class="ladder-head" aria-hidden="true"><span>Streak</span><span>Pays</span><span>Chance</span></div>
-      <ol class="ladder-steps" id="pg-ladder">${puttLadderHTML(b.run || 0)}</ol>
-      <p class="fine">Chance assumes perfect releases.</p>
-    </section>
-    <p class="fine">Tap at full arm extension to putt.</p><details class="rules"><summary>How it works</summary><ul><li>Perfect release: 1 in 2. Sloppy: 1 in 50. The bubble shows early or late.</li><li>Streak pays $5, $15, $75, $150, $350, then the 6th make spins the wheel.</li><li>A miss resets to $5. No daily limit.</li></ul></details>
-    <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
-  </div>`;
-}
-function puttLadderHTML(run){
-  return PUTT_LADDER.map((pay, i) => {
-    const n = i + 1, chance = Math.pow(0.5, n) * 100, next = Math.min(run + 1, PUTT_LADDER.length) === n, done = run >= n;
-    const pct = parseFloat(chance.toPrecision(3));
-    return `<li class="${next ? "next" : ""}${done ? " done" : ""}"><span class="lad-n">${n + " in a row"}</span><b class="tnum">${n >= PUTT_WHEEL_AT ? "Wheel spin" : fmtMoney(pay)}</b><span class="lad-p tnum">${pct}%</span></li>`;
-  }).join("");
-}
-function puttStatsRefresh(){
-  const me = meLoad(), key = dailyKey(new Date()), b = me.bonus && me.bonus.day === key ? me.bonus : {paid: 0, makes: 0, run: 0};
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set("pg-paid", fmtMoney(b.paid || 0)); set("pg-makes", b.makes || 0); set("pg-run", b.run || 0); set("pg-next", fmtMoney(puttPayFor((b.run || 0) + 1)));
-  const lad = document.getElementById("pg-ladder"); if (lad) lad.innerHTML = puttLadderHTML(b.run || 0);
-}
-
-/* ---------- Bulletin board ---------- */
 function viewBulletin(){
   const key = dailyKey(new Date()), tc = tourneyCtx(key), ts = tSaved(key), t = tc.t;
   const status = ts && ts.done ? `${ico("trophy", "Finished")} <em class="tnum">${esc(fmtPlace(ts.place, ts.tied))}</em> · ${esc(fmtMoney(ts.pay))}`
@@ -10677,7 +10316,7 @@ function viewBulletin(){
       </button>
       <button class="flyer f-classic" id="classic" data-act="daily">
         <i class="tack" aria-hidden="true"></i>
-        <span class="flyer-kicker">${CLASSIC_BACK_DAYS.includes(key) ? "It’s back!" : "Once a day"}</span>
+        <span class="flyer-kicker">Once a day</span>
         <b class="flyer-title">Classic</b>
         <span class="flyer-status">${(() => { const d = dailySaved(key); return d ? `${ico("trophy", "Played today")} <span class="tnum">${esc(fmtTotal(d.total))}</span>${classicPrize(d.total) ? " · " + fmtMoney(classicPrize(d.total)) : ""}` : `${ico("same", "Same spins for everyone today")} ${ico("hidden", "Ratings hidden")} <span class="tnum" title="10 down pays $500, up to $20,000 for 18 down">−10 $500 · −18 $20,000</span>`; })()}</span>
       </button>
@@ -10687,12 +10326,6 @@ function viewBulletin(){
         <b class="flyer-title">Distance Comp</b>
         <span class="flyer-status">${esc(parkNotes().comp)}</span>
       </button>
-      <button class="flyer f-mini" id="teeoff" data-act="teeoff" data-mode="free">
-        <i class="tack" aria-hidden="true"></i>
-        <span class="flyer-kicker">Pickup round</span>
-        <b class="flyer-title">Mini</b>
-        <span class="flyer-status">${ico("hidden", "Ratings hidden")} <span class="tnum" title="Pays by strokes under par, up to $700 for 18 down">−18 $700</span></span>
-      </button>
       <button class="flyer f-picker" id="pickerplay" data-act="teeoff" data-mode="picker">
         <i class="tack" aria-hidden="true"></i>
         <span class="flyer-kicker">Just for fun</span>
@@ -10701,7 +10334,6 @@ function viewBulletin(){
       </button>
     </section>
     ${typeof weekPanelHTML === "function" ? weekPanelHTML() : ""}
-    ${typeof careerPanelHTML === "function" ? careerPanelHTML() : ""}
     <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
   </div>`;
 }
@@ -11191,6 +10823,7 @@ function cardBonusPay(pay){
   return pay + extra;
 }
 function cardCheck(before){
+  return;   // the tour card is gone (Kade, 2026-11-29); its prize bonus and news with it
   const after = cardNow();
   if (after.name !== before.name){ habitNews(`You earned the ${after.name}! Tournament prizes now pay +${Math.round(after.bonus * 100)}%.`); achieve(after.name === "Tour Card" ? "tourcard" : after.name === "Elite Card" ? "elitecard" : "legend"); }
 }
@@ -11258,17 +10891,12 @@ function careerTourney(place, tierName){
   if (place === 1) achieve("win");
   if (place === 1 && /Major|World/.test(tierName || "")) achieve("major");
 }
-function careerPanelHTML(){
-  const pts = careerPoints(), card = cardFor(pts), next = CARDS.find(c => c.at > pts), a = achvLoad(), got = ACHIEVEMENTS.filter(x => a[x[0]]).length, coll = collLoad().length;
-  return `<section class="week-panel career-panel" aria-label="Career">
-    <h2 class="section-h">Career</h2>
-    <div class="card-line"><b>${card.name}</b><span class="tnum">${pts} tour points</span></div>
-    ${next ? `<div class="card-bar" role="img" aria-label="${pts} of ${next.at} points to the ${next.name}"><i style="width:${Math.min(100, (pts - card.at) / (next.at - card.at) * 100).toFixed(0)}%"></i></div>
-      <p class="fine" title="Points: 100 for a win, 70 for 2nd, 50 for 3rd, down to 1 for playing">${next.at - pts} → ${next.name} · +${Math.round(next.bonus * 100)}% ${ico("prize", "tournament prizes")}</p>` : `<p class="fine">+${Math.round(card.bonus * 100)}% ${ico("prize", "tournament prizes")}</p>`}
-    <div class="row"><button class="btn small" id="coll-open" data-act="go" data-screen="collection">Collection: ${coll} of ${SEASONS.length}</button></div>
+/* Collection and Achievements, for the Career Manager (the old tour card panel is gone, Kade 2026-11-29). */
+function careerExtrasHTML(){
+  const a = achvLoad(), got = ACHIEVEMENTS.filter(x => a[x[0]]).length, coll = collLoad().length;
+  return `<div class="cm-extras"><button class="btn small" id="coll-open" data-act="go" data-screen="collection">Collection: ${coll} of ${SEASONS.length}</button>
     <details class="achv"><summary>Achievements: ${got} of ${ACHIEVEMENTS.length}</summary>
-      <ul class="challenges">${ACHIEVEMENTS.map(x => `<li class="${a[x[0]] ? "done" : ""}"><span>${a[x[0]] ? "★" : "☆"}</span><span><b>${esc(x[1])}</b> ${esc(x[2])}</span><small>${a[x[0]] ? esc(fmtDate(a[x[0]])) : ""}</small></li>`).join("")}</ul>
-    </details>
-  </section>`;
+      <ul class="challenges">${ACHIEVEMENTS.map(x => `<li class="${a[x[0]] ? "done" : ""}"><span>${a[x[0]] ? "★" : "☆"}</span><span><b>${esc(x[1])}</b> ${esc(x[2])}</span></li>`).join("")}</ul>
+    </details></div>`;
 }
 </script>
