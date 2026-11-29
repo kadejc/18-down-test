@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit f091b28 -->
+<!-- 18 Down test build: branch test-combined, commit 5031661 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1729,10 +1729,16 @@ function sfxLoadClips(){
     });
   }
 }
-/* Browsers start audio suspended until a user gesture. */
-["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => {
-  const c = sfxInit(); if (c && c.state === "suspended") c.resume();
-}, {capture: true, passive: true}));
+/* Browsers start audio suspended until a user gesture. Phones (iOS Safari above all) only count the end of a tap or a click,
+   not its start, and only unlock once a sound actually plays inside that gesture. So every tap tries to wake it and plays
+   one silent sample, and it wakes again after the phone was locked or the app was in the background ("interrupted").
+   (Kade, 2026-11-28: "I have to click on the pop up to get sound".) */
+function sfxWake(){
+  const c = sfxInit(); if (!c) return;
+  if (c.state !== "running"){ const p = c.resume(); if (p && p.catch) p.catch(() => {}); }
+  if (!SFX.unlocked || c.state !== "running"){ try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); SFX.unlocked = true; } catch (e) {} }
+}
+["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, sfxWake, {capture: true, passive: true}));
 
 /* Building blocks. t is seconds from now. A tone fades in over `attack` seconds (soft by default) and dies away. */
 function sfxTone(freq, t, dur, vol, type, glideTo, attack){
