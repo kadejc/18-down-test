@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit fa17247 -->
+<!-- 18 Down test build: branch test-combined, commit 090d123 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7915,6 +7915,10 @@ function fieldDrivePath(h, th, ft, power, hand){
 }
 /* Close to the basket (Kade, 2026-11-28): Parked inside 11 ft, On the green inside 33 ft (circle 1), "" otherwise. */
 function fieldNear(ft){ return ft <= 11 ? "Parked" : ft <= 33 ? "On the green" : ""; }
+/* Scramble power (Kade, 2026-11-28: "for scramble have aim and power. Make the power green portion correlate to power needed
+   on the hole"): the power marker's spot is how far the shot carries, 0 at the left to SCR_MAX ft at the right, so the green
+   sits at the hole's distance: farther along the bar for a longer shot. */
+const SCR_MAX = 160;
 function fieldSkill(){ const g = fieldG(); return g === "putt" ? "c1" : g === "scr" ? "ap" : fieldHandK(); }
 function fieldDay(me){ const day = dailyKey(new Date()); return me.spDay && me.spDay.day === day ? me.spDay : {day}; }
 /* How hard the bar is for skill k: a wider green and a slower marker as the skill climbs. mult narrows or widens it. */
@@ -7956,7 +7960,9 @@ function fieldBar(id, label, H, center, o){
 function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
   if (g === "drive"){ const f = Math.sqrt(330 / fieldHole().len), A = fieldDriveAims(k); return {k, bars: [["fw-aim", "Aim", fieldHard(k, f), A.aim], ["fw-pow", "Power", fieldHard(k, .85 * f), A.far ? 1 : A.pow, {pow: true, hide: A.far}]], btn: ["Aim", "Throw"]}; }
-  if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(); return {k, bars: [["fw-scr", `${L.pos} gap · ${L.dist} ft`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k))), .5 + L.x / 52]], btn: ["Throw"]}; }
+  if (g === "scr"){ const gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
+    return {k, bars: [["fw-scr", `Aim · ${L.pos} gap`, fieldHard(k, gap.band * Math.sqrt(85 / L.dist) * (.5 + fieldSf(k))), .5 + L.x / 52],
+      ["fw-spow", `Power · ${L.dist} ft`, fieldHard(k, .9 * (.5 + fieldSf(k))), L.dist / SCR_MAX, {pow: true}]], btn: ["Aim", "Throw"]}; }
   const d = fieldDist();
   if (!FS.putt){ FS.putt = d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
   const ft = FS.putt, H = fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
@@ -8067,13 +8073,25 @@ function fieldResult(S){
     if (h.len > fieldMaxFt(k) && !hit) R.text += ` · Not enough power yet (max ${fieldMaxFt(k)} ft)`;
     R.sfx = hit ? "tree" : "land";
   } else if (g === "scr"){
-    const s = r[0], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
-    R.pts = gap.pts[3 - s.q]; R.good = s.q >= 2;
-    // Kade, 2026-11-28: a Perfect lands anywhere inside 11 ft, any other green anywhere else inside circle 1 (11 to 33 ft); even over the area, so any spot is as likely as any other
-    R.ft = s.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : s.q === 2 ? Math.round(Math.sqrt(121 + Math.random() * (1089 - 121))) : s.q === 1 ? Math.round(L.dist * .6) : 0;
+    const s = r[0], pw = r[1], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(), carry = Math.round(pw.x * SCR_MAX);
+    R.aimQ = s.q; R.powQ = pw.q;
+    R.pts = s.q === 0 ? 0 : gap.pts[3 - Math.round((s.q + pw.q) / 2)];   // a tree hit earns nothing
     R.ang = Math.random() * Math.PI * 2;
-    R.text = s.q >= 2 ? `${fieldWord(s.q)} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket` : s.q === 1 ? `${fieldWord(1, s.early)} · clipped a branch, ${R.ft} ft out` : `${fieldWord(0, s.early)} · tree, still in the rough`;
-    R.sfx = s.q === 0 ? "tree" : "land";   // only a tree hit sounds like a tree
+    if (s.q === 0){ R.kind = "tree"; R.ft = 0; R.text = `${fieldWord(0, s.early)} · Tree · still in the rough`; }
+    else if (s.q === 1){ R.kind = "branch"; R.ft = Math.round(L.dist * .6); R.text = `${fieldWord(1, s.early)} · clipped a branch · ${R.ft} ft out`; }
+    else if (pw.q >= 2){
+      // through the gap at the right speed. Kade, 2026-11-28: a Perfect lands anywhere inside 11 ft, any other green anywhere else
+      // inside circle 1 (11 to 33 ft); even over the area, so any spot is as likely as any other
+      R.kind = "near";
+      R.ft = s.q === 3 && pw.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : Math.round(Math.sqrt(121 + Math.random() * (1089 - 121)));
+      R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket`;
+    } else {
+      // through the gap, but the power was off: it comes up short or runs long by what it carried past or short of the basket
+      R.kind = "off"; R.long = carry > L.dist; R.ft = Math.max(34, Math.abs(carry - L.dist));
+      R.text = `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
+    }
+    R.good = R.kind === "near";
+    R.sfx = R.kind === "tree" ? "tree" : "land";   // only a tree hit sounds like a tree
   } else {
     const s = r[0]; R.good = s.q >= 2; R.pts = s.q; R.ft = S.ft;
     FS.run = R.good ? FS.run + 1 : 0;
@@ -8242,10 +8260,13 @@ function fw2dPlay(R){
     peak = 3 + 8 * R.power * Math.min(1, R.uEnd * 1.4); ms = Math.max(500, R.ft / speed * 1000 * 1.35);
   } else if (R.g === "scr"){
     const G = Wd.gap;
-    if (R.q === 0){ const gt = Wd.trees.filter(t => t.gapTree).sort(() => Math.random() - .5)[0]; hit = gt; to = gt ? {x: gt.x - Math.sign(gt.x - G.x) * gt.r, y: 6, z: gt.z - 1} : {x: G.x, y: 0, z: G.z}; }
-    else if (R.q === 1) to = {x: G.x * .5 + (Math.random() < .5 ? -1 : 1) * 10, y: .3, z: Wd.basket - R.ft};
+    if (R.kind === "tree"){ const gt = Wd.trees.filter(t => t.gapTree).sort(() => Math.random() - .5)[0]; hit = gt; to = gt ? {x: gt.x - Math.sign(gt.x - G.x) * gt.r, y: 6, z: gt.z - 1} : {x: G.x, y: 0, z: G.z}; }
+    else if (R.kind === "branch") to = {x: G.x * .5 + (Math.random() < .5 ? -1 : 1) * 10, y: .3, z: Wd.basket - R.ft};
+    else if (R.kind === "off") to = {x: (Math.random() - .5) * 8, y: .3, z: Math.max(G.z + 6, Wd.basket + (R.long ? R.ft : -R.ft))};
     else to = {x: Math.cos(R.ang) * R.ft, y: .3, z: Wd.basket + Math.sin(R.ang) * R.ft};   // anywhere round the basket, short, long or to the side
-    peak = R.q >= 1 ? 4 : 2; ms = R.q >= 1 ? 1200 + Wd.basket * 6 : 700; fade = 0;
+    // the more power, the quicker it gets there
+    const sp = 45 + 75 * (FS.res[1] ? FS.res[1].x : .5);
+    peak = R.kind === "tree" ? 2 : 4; ms = R.kind === "tree" ? 700 : Math.max(700, Math.hypot(to.x, to.z) / sp * 1000 * 1.35); fade = 0;
   } else {
     const B = Wd.basket, side = (Math.random() - .5) * 3.4;
     to = R.good ? {x: 0, y: 4.2, z: B} : R.q === 1 ? {x: (Math.random() < .5 ? -1 : 1) * .7, y: 3.1, z: B - .4} : {x: side, y: .1, z: B + 4 + Math.random() * 5};
@@ -8253,7 +8274,7 @@ function fw2dPlay(R){
   }
   return new Promise(res => {
     S.phase = "throw"; S.t0 = performance.now();
-    S.fly = {to, peak, ms, fade, path, putt: R.g === "putt", via: R.g === "scr" && R.q >= 1 ? {x: Wd.gap.x, z: Wd.gap.z} : null, done: () => {
+    S.fly = {to, peak, ms, fade, path, putt: R.g === "putt", via: R.g === "scr" && R.kind !== "tree" ? {x: Wd.gap.x, z: Wd.gap.z} : null, done: () => {
       const g = R.g;
       if (hit){ sfx("tree"); setTimeout(() => fwSfx("skip"), 300); S.puff = {x: to.x, y: to.y, z: to.z, t: performance.now(), leaf: true}; S.d.y = .3; hit.hitT = performance.now(); }
       else if (g === "putt"){
@@ -8263,7 +8284,7 @@ function fw2dPlay(R){
         else { fwSfx("grass"); setTimeout(() => fwSfx("skip"), 160); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
       else { fwSfx("grass"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
-      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.q === 1 ? R.ft + " FT OUT" : g === "drive" ? (R.where === "Parked" ? "PARKED!" : R.where.toUpperCase()) : (fieldNear(R.ft) === "Parked" ? "PARKED!" : fieldNear(R.ft) || R.ft + " FT").toUpperCase(), R.good ? "good" : "bad");
+      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.kind === "branch" ? R.ft + " FT OUT" : g === "scr" && R.kind === "off" ? R.ft + (R.long ? " FT LONG" : " FT SHORT") : g === "drive" ? (R.where === "Parked" ? "PARKED!" : R.where.toUpperCase()) : (fieldNear(R.ft) === "Parked" ? "PARKED!" : fieldNear(R.ft) || R.ft + " FT").toUpperCase(), R.good ? "good" : "bad");
       setTimeout(() => res(true), 650);
     }};
   });
