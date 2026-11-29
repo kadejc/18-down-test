@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch test-combined, commit b333fd5 -->
+<!-- 18 Down test build: branch graphics, commit b99ac81 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1669,6 +1669,8 @@ html, body { margin: 0; }
 .fw-seg small { font-size: 10px; font-weight: 700; opacity: .75; margin-left: 2px; }
 .fw-page .fw-seg button { min-height: 30px; padding: 2px 4px; font-size: 12px; }
 .fw-reach { display: block; font-style: normal; font-size: 12px; color: #ffb27a; margin-top: 2px; }
+
+.fw-scene { display: block; font-style: normal; font-size: 11px; font-weight: 600; opacity: .8; margin-top: 1px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -7880,6 +7882,8 @@ function fw2dWorld(){
   const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
   const clear = t => t.gapTree || (gap ? Math.min(segD(t.x, t.z, 0, 0, gap.x, gap.z), segD(t.x, t.z, gap.x, gap.z, 0, basket)) > gap.half + 3 : !(g !== "drive" && Math.abs(t.x) < 6 && t.z > -4 && t.z < basket));
   FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => Math.hypot(t.x - bx, t.z - basket) > 32 && Math.abs(t.x - cx(t.z)) > (g === "drive" ? fieldHole().half + 2 : 0) && clear(t))};
+  // the look for this hole (graphics branch: see GRAPHICS_PLAN.md and scenes.js)
+  if (typeof fwPickScene === "function"){ const r2 = mulberry32(hashStr("scene|" + key)); FW2.world.scene = (ui.fwScene && FW_SCENES[ui.fwScene]) || fwPickScene(r2); fwDress(FW2.world, r2); }
   return FW2.world;
 }
 function fw2dState(){
@@ -7905,6 +7909,7 @@ function fw2dReady(){
   if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
   // a hole longer than your arm (Kade, 2026-11-28): say so up front, with how far you can throw now
   if (cap && g === "drive" && fieldHole().len > fieldMaxFt(fieldHandK())) cap.insertAdjacentHTML("beforeend", `<em class="fw-reach">Not enough power yet · your max ${fieldMaxFt(fieldHandK())} ft</em>`);
+  if (cap && FW2.world && FW2.world.scene) cap.insertAdjacentHTML("beforeend", `<em class="fw-scene">${FW2.world.scene.name}</em>`);
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
   cancelAnimationFrame(FW2.raf);
   const loop = now => { if (state.screen !== "field" || !document.getElementById("fw-canvas")) return; fw2dStep(now); fw2dDraw(now); FW2.raf = requestAnimationFrame(loop); };
@@ -7939,14 +7944,14 @@ function fw2dPose(t){
     return Object.assign(q(P.back, P.finish, k), {disc: k < M.rel});
   }
   if (fw2dFH()) return fhPose(t);
-  // backhand: reach back, then elbow, hit and follow through (the disc leaves at the hit)
-  if (t <= 0) return Object.assign(reachPose(0), {disc: true});
-  if (t < 340) return Object.assign(reachPose(e(t / 340)), {disc: true});
-  if (t < 440) return Object.assign(lerpPose(reachPose(1), POSE.elbow, (t - 340) / 100), {disc: true});
-  if (t < 520) return Object.assign(lerpPose(POSE.elbow, POSE.hit, (t - 440) / 80), {disc: true});
-  return Object.assign(lerpPose(POSE.hit, POSE.follow, e((t - 520) / 420)), {disc: false});
+  // backhand (graphics branch): Distance Comp's full x-step run-up (step, cross-step behind, plant, reach back, elbow, hit),
+  // played over FW_BH_RUN ms, then its follow-through with the back foot pivoting, held a beat at the finish
+  const f = Math.max(0, t) / FW_BH_RUN;
+  if (f <= 1) return Object.assign(holdPose(COMP_RISE * (f < .86 ? f * (.86 / .86) : f)), {disc: true});
+  return Object.assign(holdPose(COMP_RISE + Math.min(FOLLOW_MS * 1.6, (t - FW_BH_RUN) * 1.1)), {disc: false});
 }
-function fw2dRelease(){ const g = fieldG(), M = FW_PUTT_MS; return g === "putt" ? M.drop + M.load + M.back + M.swing * M.rel : fw2dFH() ? FH_MS.hit : 520; }
+function fw2dRelease(){ const g = fieldG(), M = FW_PUTT_MS; return g === "putt" ? M.drop + M.load + M.back + M.swing * M.rel : fw2dFH() ? FH_MS.hit : FW_BH_RUN; }
+const FW_BH_RUN = 980;   // ms from the first step to the hit on a backhand
 /* A forehand: the forehand drive, and scramble shots through a left gap (Kade, 2026-11-28: "for left gaps on scramble make it a fh"). */
 function fw2dFH(){ const g = fieldG(); return g === "drive" ? fieldHandK() === "fh" : g === "scr" && fieldScrLie().pos === "Left"; }
 /* Each frame: the flight, and the camera chasing the disc. */
@@ -8023,7 +8028,8 @@ function fw2dStamp(text, cls){ const el = document.getElementById("fw-stamp"); i
 function fw2dP(x, y, z){ const S = FW2.st, dz = z - S.cam.z; if (dz < .8) return null; const s = S.f / dz; return {x: S.W / 2 + (x - S.cam.x) * s, y: S.hz + (RUN_CAM.up - y) * s, s, dz}; }
 function fw2dDraw(now){
   const S = FW2.st, Wd = FW2.world; if (!S || !Wd) return;
-  const g = S.ctx, W = S.W, H = S.H, col = S.col, X0 = -W, X1 = 2 * W;
+  const g = S.ctx, W = S.W, H = S.H, X0 = -W, X1 = 2 * W, sc = Wd.scene || FW_SCENES.parkland;
+  const col = {"sky-top": sc.sky[0], "sky-low": sc.sky[1], "mtn-far": sc.mtn[0], "mtn-near": sc.mtn[1], tree: sc.line, grass: sc.grass};
   g.clearRect(0, 0, W, H);
   // sky, mountains, the tree line on the horizon and the grass (as in Disc Runner)
   const sky = g.createLinearGradient(0, S.hz - H * .5, 0, S.hz); sky.addColorStop(0, col["sky-top"]); sky.addColorStop(1, col["sky-low"]);
@@ -8037,21 +8043,22 @@ function fw2dDraw(now){
   g.fillStyle = col.tree; g.fillRect(X0, S.hz - H * .015, X1 - X0, H * .02);
   g.fillStyle = col.grass; g.fillRect(X0, S.hz, X1 - X0, H * 2);
   const band = 40, z0 = Math.floor((S.cam.z + 1) / band) * band;
-  g.fillStyle = "rgba(255,255,255,.05)";
+  g.fillStyle = sc.stripe;
   for (let z = z0; z < S.cam.z + 560; z += band){ if (Math.round(z / band) % 2) continue; const a = fw2dP(0, 0, Math.max(z, S.cam.z + .9)), b = fw2dP(0, 0, z + band); if (!a || !b) continue; g.fillRect(X0, b.y, X1 - X0, Math.min(H * 2, a.y) - b.y); }
   // the fairway (drive) or the worn lane (scramble), then the green and circle 1
   const strip = (half, z1, z2, fill, cx) => { cx = cx || (() => 0); const pts = []; for (let z = Math.max(z1, S.cam.z + 1); z <= z2; z += 10) pts.push(z); if (pts.length < 2) return; g.fillStyle = fill; g.beginPath(); pts.forEach((z, i) => { const p = fw2dP(cx(z) - half, 0, z); if (p) g[i ? "lineTo" : "moveTo"](p.x, p.y); }); pts.slice().reverse().forEach(z => { const p = fw2dP(cx(z) + half, 0, z); if (p) g.lineTo(p.x, p.y); }); g.closePath(); g.fill(); };
-  if (Wd.g === "drive") strip(fieldHole().half - 4, -6, Wd.basket - 25, "rgba(120,200,140,.16)", Wd.cx);
-  if (Wd.g === "scr"){ const G = Wd.gap; strip(G.half * .6, -4, Wd.basket - 25, "rgba(226,200,140,.22)", z => z <= G.z ? G.x * Math.max(0, z) / G.z : G.x * (1 - (z - G.z) / (Wd.basket - G.z))); }
+  if (Wd.g === "drive") strip(fieldHole().half - 4, -6, Wd.basket - 25, sc.fair, Wd.cx);
+  if (Wd.g === "scr"){ const G = Wd.gap; strip(G.half * .6, -4, Wd.basket - 25, sc.lane, z => z <= G.z ? G.x * Math.max(0, z) / G.z : G.x * (1 - (z - G.z) / (Wd.basket - G.z))); }
   const ring = (rad, fill, stroke) => { g.beginPath(); let ok = false; for (let i = 0; i <= 36; i++){ const a = i / 36 * Math.PI * 2, p = fw2dP(Wd.bx + Math.cos(a) * rad, 0, Wd.basket + Math.sin(a) * rad); if (!p){ continue; } g[ok ? "lineTo" : "moveTo"](p.x, p.y); ok = true; } if (!ok) return; g.closePath(); if (fill){ g.fillStyle = fill; g.fill(); } if (stroke){ g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } };
-  if (Wd.basket - S.cam.z > 3){ ring(36, "rgba(140,220,150,.22)"); ring(33, null, "rgba(244,241,220,.45)"); }
+  if (Wd.basket - S.cam.z > 3){ ring(36, sc.green); ring(33, null, sc.ring); }
+  if (Wd.marks) fwGround(S, Wd, now);
   const fog = g.createLinearGradient(0, S.hz, 0, S.hz + H * .12); fog.addColorStop(0, col["sky-low"]); fog.addColorStop(1, "rgba(0,0,0,0)");
   g.globalAlpha = .5; g.fillStyle = fog; g.fillRect(X0, S.hz, X1 - X0, H * .12); g.globalAlpha = 1;
   // things, far to near, drawn by Disc Runner's own code
   const keep = run; run = S;
   try {
     const items = [];
-    for (const t of Wd.trees) items.push({z: t.z, draw: () => runTree(t, now)});
+    for (const t of Wd.trees) items.push({z: t.z, draw: () => t.sp ? fwTree(S, Wd, t, now) : runTree(t, now)});
     const sway = S.shakeT && now - S.shakeT < 800 ? Math.sin((now - S.shakeT) / 28) * .12 * (1 - (now - S.shakeT) / 800) : 0;
     items.push({z: Wd.basket, draw: () => runBasket({x: Wd.bx + sway, z: Wd.basket}, now)});
     if (S.cam.z < -3) items.push({z: 0, draw: () => fw2dGolfer(now)});
@@ -8059,7 +8066,7 @@ function fw2dDraw(now){
     items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
     // a puff of dust, or leaves off a tree
     const P = S.puff;
-    if (P){ const age = (now - P.t) / 600; if (age < 1){ const q = fw2dP(P.x, P.y + age * 3, P.z); if (q){ g.globalAlpha = 1 - age; g.fillStyle = P.leaf ? "#2c6b45" : "#d9cfb0"; for (let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; g.beginPath(); g.arc(q.x + Math.cos(a) * q.s * (1 + age * 3), q.y + Math.sin(a) * q.s * (.4 + age), Math.max(1.5, q.s * .5 * (1 - age * .5)), 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1; } } }
+    if (P){ const age = (now - P.t) / 600; if (age < 1){ const q = fw2dP(P.x, P.y + age * 3, P.z); if (q){ g.globalAlpha = 1 - age; g.fillStyle = P.leaf ? sc.leaf[0] : sc.ground === "snow" ? "#ffffff" : sc.ground === "sand" ? "#e8d4a8" : "#d9cfb0"; for (let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; g.beginPath(); g.arc(q.x + Math.cos(a) * q.s * (1 + age * 3), q.y + Math.sin(a) * q.s * (.4 + age), Math.max(1.5, q.s * .5 * (1 - age * .5)), 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1; } } }
   } finally { run = keep; }
 }
 /* My Player on the tee, drawn like Disc Runner's golfer, in the pose for this game. */
@@ -8071,6 +8078,126 @@ function fw2dGolfer(now){
     compThrower(now, null, P);
     if (P.disc && FIGV.discHand){ const h = FIGV.discHand, g = S.ctx, rx = 9 * FIGV.fk * 1.6; g.fillStyle = S.look.disc; g.strokeStyle = S.col.ink; g.lineWidth = 1.5; g.beginPath(); g.ellipse(h.x + rx * .4, h.y, rx, rx * .3, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
   } finally { FIGV = null; }
+}
+
+/* ---------- Scenes for the 2D practice views (graphics branch prototype) ----------
+   See GRAPHICS_PLAN.md. A scene is a look: sky and light, the mountains, the grass and fairway, which tree species grow and
+   in what colors, and what lies on the ground. fw2dWorld picks one per hole, lie or putt; fw2dDraw paints with it.
+   Trees are drawn by fwTree (several species, a lit side and a shade side from the scene's light, a cast shadow, an ink
+   outline, and haze with distance). */
+const FW_SCENES = {
+  parkland: {name: "Parkland", sky: ["#0f4950", "#2c7c79"], mtn: ["#1d5e66", "#154a50"], line: "#0c4632", grass: "#1f6a4a", stripe: "rgba(255,255,255,.05)",
+    fair: "rgba(120,200,140,.16)", lane: "rgba(226,200,140,.22)", green: "rgba(140,220,150,.22)", ring: "rgba(244,241,220,.45)",
+    trees: {oak: 7, pine: 2, shrub: 1}, leaf: ["#1f5a3c", "#2c6b45", "#24633f"], trunk: "#5a3d2b", ground: "tufts", light: -1},
+  pine: {name: "Pine woods", sky: ["#2a4a6b", "#8fb3c9"], mtn: ["#5d7f99", "#45657d"], line: "#1c3b33", grass: "#2f5d45", stripe: "rgba(255,255,255,.04)",
+    fair: "rgba(150,200,160,.14)", lane: "rgba(170,140,100,.25)", green: "rgba(160,220,170,.22)", ring: "rgba(244,241,220,.45)",
+    trees: {pine: 17, birch: 2, snag: 1}, leaf: ["#1d4a36", "#24563f", "#2e6447"], trunk: "#4a3324", ground: "needles", light: 1},
+  autumn: {name: "Autumn hardwoods", sky: ["#3b5a7a", "#e8b07a"], mtn: ["#7a6a7a", "#5e5060"], line: "#6b3a22", grass: "#5a7a3a", stripe: "rgba(255,240,200,.06)",
+    fair: "rgba(200,210,120,.16)", lane: "rgba(150,100,60,.25)", green: "rgba(170,220,120,.24)", ring: "rgba(255,245,220,.5)",
+    trees: {oak: 6, birch: 3, pine: 1}, leaf: ["#c8521c", "#e08a1e", "#d9a514", "#a83a1c"], trunk: "#4f3423", ground: "leaves", light: -1},
+  desert: {name: "Desert scrub", sky: ["#5a8fc0", "#f1d8a8"], mtn: ["#c29a74", "#a5805e"], line: "#8a7a4a", grass: "#b59a62", stripe: "rgba(255,240,210,.07)",
+    fair: "rgba(230,210,150,.28)", lane: "rgba(240,220,170,.3)", green: "rgba(120,170,90,.55)", ring: "rgba(255,250,235,.55)",
+    trees: {palm: 7, shrub: 9, snag: 4}, leaf: ["#6f8a3a", "#7f9a45", "#5d7a33"], trunk: "#8a6a44", ground: "sand", light: 1},
+  snow: {name: "Snow", sky: ["#8a9fb0", "#dfe7ee"], mtn: ["#b8c6d2", "#9fb0bf"], line: "#4a5f5a", grass: "#e6edf2", stripe: "rgba(120,150,175,.07)",
+    fair: "rgba(160,185,205,.28)", lane: "rgba(150,175,195,.35)", green: "rgba(160,195,210,.35)", ring: "rgba(90,120,140,.5)",
+    trees: {pine: 9, snag: 1}, leaf: ["#2c4f45", "#365c50"], trunk: "#4a3a30", ground: "snow", light: -1, snowy: true},
+  golden: {name: "Golden hour", sky: ["#3a2f5a", "#f2a65a"], mtn: ["#6b4a6a", "#4f3550"], line: "#3a2a2a", grass: "#4f7a3a", stripe: "rgba(255,220,150,.06)",
+    fair: "rgba(240,200,120,.16)", lane: "rgba(200,150,90,.25)", green: "rgba(170,220,120,.24)", ring: "rgba(255,235,200,.55)",
+    trees: {oak: 6, birch: 3, pine: 2}, leaf: ["#5a7a2a", "#6a8a30", "#4a6a28"], trunk: "#4a3020", ground: "tufts", light: 1, long: true},
+};
+const FW_SCENE_IDS = Object.keys(FW_SCENES);
+function fwPickScene(rng){ return FW_SCENES[FW_SCENE_IDS[Math.floor(rng() * FW_SCENE_IDS.length)]]; }
+function fwPickSpecies(sc, rng){
+  const e = Object.entries(sc.trees), tot = e.reduce((a, [, w]) => a + w, 0); let u = rng() * tot;
+  for (const [k, w] of e){ if ((u -= w) < 0) return k; }
+  return e[0][0];
+}
+/* Dress a world: a species and color for every tree, and the marks on the ground. */
+function fwDress(Wd, rng){
+  const sc = Wd.scene;
+  for (const t of Wd.trees){
+    t.sp = t.gapTree ? (sc.trees.oak ? "oak" : sc.trees.pine ? "pine" : "palm") : fwPickSpecies(sc, rng);
+    t.leaf = sc.leaf[Math.floor(rng() * sc.leaf.length)]; t.lean = (rng() - .5) * .12; t.seed = rng();
+    if (t.sp === "shrub"){ t.h = 5 + rng() * 4; t.cr = 4 + rng() * 3; }
+    else if (t.sp === "palm"){ t.h = 26 + rng() * 14; t.cr = 7 + rng() * 3; }
+    else if (t.sp === "pine"){ t.h = Math.max(t.h, 28 + rng() * 16); t.cr = 7 + rng() * 3; }
+    else if (t.sp === "snag"){ t.h = 18 + rng() * 12; }
+  }
+  const marks = [], n = sc.ground === "snow" ? 160 : 320, zMax = Wd.basket + 140;
+  for (let i = 0; i < n; i++) marks.push({x: (rng() - .5) * 260, z: -12 + rng() * (zMax + 12), k: rng(), s: .6 + rng() * .8});
+  Wd.marks = marks.sort((a, b) => b.z - a.z);
+}
+function fwMix(a, b, t){ return mix(a, b, Math.max(0, Math.min(1, t))); }
+/* Ground marks: grass tufts, pine needles, fallen leaves, sand specks or snow drifts, by scene. */
+function fwGround(S, Wd, now){
+  const g = S.ctx, sc = Wd.scene, kind = sc.ground;
+  for (const m of Wd.marks){
+    const q = fw2dP(m.x, 0, m.z); if (!q || q.dz > 280 || q.y < S.hz) continue;
+    const h = Math.max(1, q.s * m.s), fade = Math.max(0, 1 - q.dz / 280);
+    g.globalAlpha = .35 + .5 * fade;
+    if (kind === "tufts" || kind === "needles"){
+      g.strokeStyle = kind === "needles" ? "rgba(120,80,40,.7)" : "rgba(10,40,25,.55)"; g.lineWidth = Math.max(1, h * .22); g.lineCap = "round";
+      g.beginPath(); g.moveTo(q.x - h * .5, q.y); g.lineTo(q.x - h * .2, q.y - h); g.moveTo(q.x, q.y); g.lineTo(q.x + h * .1, q.y - h * 1.1); g.moveTo(q.x + h * .5, q.y); g.lineTo(q.x + h * .3, q.y - h * .9); g.stroke();
+    } else if (kind === "leaves"){
+      g.fillStyle = sc.leaf[Math.floor(m.k * sc.leaf.length)]; g.beginPath(); g.ellipse(q.x, q.y, h * .9, h * .35, m.k * 3, 0, Math.PI * 2); g.fill();
+    } else if (kind === "sand"){
+      g.fillStyle = m.k < .5 ? "rgba(120,90,50,.45)" : "rgba(255,240,210,.5)"; g.beginPath(); g.ellipse(q.x, q.y, h * .7, h * .25, 0, 0, Math.PI * 2); g.fill();
+      if (m.k > .85){ g.strokeStyle = "rgba(120,110,60,.7)"; g.lineWidth = Math.max(1, h * .2); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - h * .4, q.y - h * 1.1); g.moveTo(q.x, q.y); g.lineTo(q.x + h * .5, q.y - h); g.stroke(); }
+    } else if (kind === "snow"){
+      g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.ellipse(q.x, q.y, h * 2.2, h * .45, 0, Math.PI, 0); g.fill();
+      g.fillStyle = "rgba(120,150,175,.25)"; g.beginPath(); g.ellipse(q.x + h * .4, q.y + h * .1, h * 1.8, h * .25, 0, 0, Math.PI); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+}
+/* A tree, by species: the trunk, the crown with a lit side away from the light, a cast shadow along the ground, an ink
+   outline, and haze with distance. t: {x, z, r, h, cr, sp, leaf, lean, seed, hitT}. */
+function fwTree(S, Wd, t, now){
+  const g = S.ctx, sc = Wd.scene, base = fw2dP(t.x, 0, t.z); if (!base || base.dz > 560) return;
+  const s = base.s, fog = Math.max(0, Math.min(1, (base.dz - 110) / 420)) * .85, sky = sc.sky[1], ink = fwMix(S.col.ink, sky, fog);
+  const shake = t.hitT ? Math.sin((now - t.hitT) / 30) * Math.max(0, 1 - (now - t.hitT) / 500) * .6 : 0;
+  const P = (dx, y) => fw2dP(t.x + dx + shake * y / Math.max(1, t.h) + t.lean * y, y, t.z);
+  const L = sc.light, lw = Math.max(1, .1 * s), leafC = fwMix(t.leaf, sky, fog), leafD = fwMix(mix(t.leaf, "#0b1f18", .35), sky, fog), leafL = fwMix(mix(t.leaf, "#fff6d0", .22), sky, fog);
+  // cast shadow on the ground, away from the light (longer at golden hour)
+  if (base.dz < 300){ const len = (sc.long ? 2.6 : 1.2) * (t.sp === "shrub" ? .5 : 1); g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(base.x - L * t.cr * s * len * .5, base.y + s * .2, Math.max(2, t.cr * s * len * .6), Math.max(1, t.cr * s * .18), 0, 0, Math.PI * 2); g.fill(); }
+  const trunk = (w0, w1, y1, color) => { const a = P(0, 0), b = P(0, y1); if (!a || !b) return; g.fillStyle = fwMix(color, sky, fog); g.strokeStyle = ink; g.lineWidth = lw;
+    g.beginPath(); g.moveTo(a.x - w0 * s, a.y); g.lineTo(b.x - w1 * s, b.y); g.lineTo(b.x + w1 * s, b.y); g.lineTo(a.x + w0 * s, a.y); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.moveTo(a.x - L * w0 * s * .1, a.y); g.lineTo(b.x - L * w1 * s * .1, b.y); g.lineTo(b.x - L * w1 * s, b.y); g.lineTo(a.x - L * w0 * s, a.y); g.closePath(); g.fill(); };
+  const blob = (cx, cy, r) => { g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, Math.PI * 2); };
+  if (t.sp === "pine"){
+    trunk(t.r * .7, t.r * .3, t.h * .35, sc.trunk);
+    const tiers = 4;
+    for (let i = 0; i < tiers; i++){
+      const y0 = t.h * (.22 + i * .19), y1 = y0 + t.h * .34, w = t.cr * (1 - i * .2), a = P(0, y0), b = P(0, y1); if (!a || !b) continue;
+      g.fillStyle = leafC; g.strokeStyle = ink; g.lineWidth = lw; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(a.x + w * s, a.y); g.quadraticCurveTo(a.x, a.y + w * s * .25, a.x - w * s, a.y); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = leafD; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(a.x - L * w * s, a.y); g.quadraticCurveTo(a.x - L * w * s * .5, a.y + w * s * .15, a.x, a.y + w * s * .1); g.closePath(); g.fill();
+      if (sc.snowy){ g.fillStyle = fwMix("#ffffff", sky, fog * .5); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(a.x + w * s * .45, a.y - (a.y - b.y) * .45); g.lineTo(a.x - w * s * .45, a.y - (a.y - b.y) * .45); g.closePath(); g.fill(); }
+    }
+  } else if (t.sp === "palm"){
+    const a = P(0, 0), top = P(t.h * .12 * (t.seed - .5) * 4, t.h); if (!a || !top) return;
+    g.strokeStyle = ink; g.lineWidth = Math.max(2, t.r * 1.4 * s) + lw * 2; g.lineCap = "round"; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(a.x + L * t.h * .08 * s, (a.y + top.y) / 2, top.x, top.y); g.stroke();
+    g.strokeStyle = fwMix(sc.trunk, sky, fog); g.lineWidth = Math.max(1.5, t.r * 1.4 * s); g.stroke();
+    for (let i = 0; i < 7; i++){ const ang = -Math.PI / 2 + (i - 3) * .55, len = t.cr * s * (1.1 + .2 * Math.sin(i * 2.3)), ex = top.x + Math.cos(ang) * len, ey = top.y + Math.sin(ang) * len * .55 + len * .45;
+      g.fillStyle = i % 2 ? leafC : leafD; g.strokeStyle = ink; g.lineWidth = lw; g.beginPath(); g.moveTo(top.x, top.y); g.quadraticCurveTo((top.x + ex) / 2 + Math.sin(ang) * len * .15, top.y - len * .35, ex, ey); g.quadraticCurveTo((top.x + ex) / 2, top.y - len * .1, top.x, top.y); g.fill(); g.stroke(); }
+  } else if (t.sp === "snag"){
+    trunk(t.r * .8, t.r * .25, t.h, "#6b5a4a");
+    g.strokeStyle = fwMix("#5a4a3c", sky, fog); g.lineWidth = Math.max(1, t.r * .5 * s); g.lineCap = "round";
+    for (const [y, dx, dy] of [[.55, .3, .18], [.7, -.25, .15], [.85, .2, .1]]){ const a = P(0, t.h * y), b = P(dx * t.h, t.h * (y + dy)); if (a && b){ g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } }
+  } else {
+    // oak, birch and shrubs: a crown of lobes
+    const shrub = t.sp === "shrub", birch = t.sp === "birch", trunkTop = shrub ? 0 : t.h - t.cr * (birch ? .9 : .7);
+    if (!shrub) trunk(t.r * (birch ? .55 : .8), t.r * (birch ? .35 : .5), trunkTop, birch ? "#e9e4d8" : sc.trunk);
+    if (birch && base.dz < 220){ const a = P(0, 0); g.fillStyle = fwMix("#2a2420", sky, fog); for (let i = 1; i < 6; i++){ const p = P(0, trunkTop * i / 6); if (p) g.fillRect(p.x - t.r * .4 * s, p.y, t.r * .6 * s, Math.max(1, s * .5)); } }
+    const c = P(0, shrub ? t.cr * .6 : t.h - t.cr * .35); if (!c) return;
+    const cr = t.cr * s * (birch ? .8 : 1), lobes = shrub ? [[0, 0, 1], [-.7, .25, .7], [.7, .25, .72]] : [[0, 0, 1], [-.62, .38, .72], [.62, .32, .74], [-.25, -.45, .62], [.3, -.4, .58]];
+    g.beginPath(); lobes.forEach(([ox, oy, rr]) => blob(c.x + ox * cr, c.y + oy * cr, rr * cr + lw * 1.4)); g.fillStyle = ink; g.fill();
+    g.beginPath(); lobes.forEach(([ox, oy, rr]) => blob(c.x + ox * cr, c.y + oy * cr, rr * cr)); g.fillStyle = leafC; g.fill();
+    // the shade side, then a highlight toward the light
+    g.save(); g.beginPath(); lobes.forEach(([ox, oy, rr]) => blob(c.x + ox * cr, c.y + oy * cr, rr * cr)); g.clip();
+    g.fillStyle = leafD; g.beginPath(); g.arc(c.x - L * cr * 1.15, c.y + cr * .45, cr * 1.25, 0, Math.PI * 2); g.fill();
+    g.fillStyle = leafL; g.globalAlpha = .55; g.beginPath(); g.arc(c.x + L * cr * .35, c.y - cr * .45, cr * .55, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    g.restore();
+  }
 }
 
 /* ---------- Disc Runner ----------
