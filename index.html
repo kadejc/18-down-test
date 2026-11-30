@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 801c1be -->
+<!-- 18 Down test build: branch graphics, commit 1a13d55 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7543,10 +7543,11 @@ function compWindBadge(){
    - Drive (BH or FH): an aim bar, then a power bar.
    - Scramble: pick a gap through the trees (wide, middle or tight), then one timing bar.
    - Putting: the old Classic focus bar. A marker swings across; tap in the green.
-   Every attempt earns 0 to 4 skill points for that skill, up to FIELD_CAP a day per skill. Points fill a bar; a full bar
+   Every attempt earns 0 to 4 skill points for that skill, with no daily limit: grinding always pays (Kade, 2026-11-29). The first FIELD_BONUS points of
+   each skill every day count double, so coming back daily still pays extra. Points fill a bar; a full bar
    is +1 tier for good (FIELD_NEED points, more at higher tiers). Better skill (tiers plus form) means a wider green and
    a slower marker. No cash here. */
-const FIELD_CAP = 30;
+const FIELD_BONUS = 30;
 function fieldNeed(lv){ return 20 + 2 * lv; }
 const FIELD_GAMES = [["bh", "Backhand"], ["fh", "Forehand"], ["scr", "Scramble"]];   // Putting has its own screen (the Putting Green)
 function fieldG(){ const g = ui.fieldGame; return g === "putt" || g === "scr" ? g : "drive"; }
@@ -7678,25 +7679,25 @@ function fieldWord(q, early){
   const w = early ? "early" : "late";
   return q === 1 ? "A little " + w : "Way " + w;
 }
-/* Adds skill points for k (up to the day's cap), turning full bars into tiers. */
+/* Adds skill points for k (no limit; the day's first FIELD_BONUS count double), turning full bars into tiers. */
 function fieldAward(k, pts){
-  const me = meLoad(), d = fieldDay(me), left = Math.max(0, FIELD_CAP - (d[k] || 0)), got = Math.min(left, pts);
+  const me = meLoad(), d = fieldDay(me), bonus = Math.min(Math.max(0, FIELD_BONUS - (d[k] || 0)), pts), got = pts + bonus;
   let up = 0;
   if (got > 0){
-    d[k] = (d[k] || 0) + got; me.spDay = d;
+    d[k] = (d[k] || 0) + pts; me.spDay = d;
     me.sp = Object.assign({}, me.sp); me.sp[k] = (me.sp[k] || 0) + got;
     while (me.levels[k] < ME_TIERS && me.sp[k] >= fieldNeed(me.levels[k])){ me.sp[k] -= fieldNeed(me.levels[k]); me.levels[k]++; up++; }
     if (me.levels[k] >= ME_TIERS) me.sp[k] = 0;
     meSave(me);
   }
-  return {got, up, capped: left - got <= 0};
+  return {got, up, bonus};
 }
 
 function fieldCardHTML(k){
   const me = meLoad(), lv = me.levels[k], need = fieldNeed(lv), have = (me.sp && me.sp[k]) || 0, today = fieldDay(me)[k] || 0, max = lv >= ME_TIERS;
   return `<div class="fw-card" id="fw-card"><span class="fw-sk"><b>${SLOT_NAME[k]}</b><small>Tier ${lv}</small></span>
     <span class="fw-pts"><i class="fw-fill" style="width:${max ? 100 : Math.round(100 * have / need)}%"></i><em class="tnum">${max ? "Max tier" : `${have} / ${need} pts`}</em></span>
-    <span class="fw-today${today >= FIELD_CAP ? " done" : ""}"><b class="tnum">${today}/${FIELD_CAP}</b><small>today</small></span></div>`;
+    ${today < FIELD_BONUS ? `<span class="fw-today"><b class="tnum">2×</b><small>${FIELD_BONUS - today} left</small></span>` : `<span class="fw-today done"><b class="tnum">${today}</b><small>today</small></span>`}</div>`;
 }
 function fieldBar(id, label, H, center, o){
   // o.reach < 1: a hole out of reach (Kade, 2026-11-29: "show it on the bar rather than a text warning"). The bar is the whole hole;
@@ -7853,14 +7854,14 @@ function fieldResult(S){
   }
   R.pts = Math.round(R.pts * fieldDist().m);
   const ct = g === "putt" && typeof ctFor === "function" ? ctFor("putting") : null;
-  if (ct){ ctScore(R.good ? 1 : 0); FS.ctOn = false; R.A = {got: 0, up: 0, capped: false}; R.pts = 0; return R; }   // contest putts count makes and earn no skill points
+  if (ct){ ctScore(R.good ? 1 : 0); FS.ctOn = false; R.A = {got: 0, up: 0, bonus: 0}; R.pts = 0; return R; }   // contest putts count makes and earn no skill points
   R.A = fieldAward(k, R.pts);
-  R.text += R.A.got ? ` · +${R.A.got} pt${R.A.got === 1 ? "" : "s"}` : R.pts && R.A.capped ? " · Today's points done" : "";
+  R.text += R.A.got ? ` · +${R.A.got} pt${R.A.got === 1 ? "" : "s"}${R.A.bonus ? " (2×)" : ""}` : "";
   return R;
 }
 function fieldShow(R, sound){
   if (sound) sfx(R.sfx);
-  if (R.A.got) fwSfx("points", R.A.got); else if (R.pts && R.A.capped) fwSfx("capped");
+  if (R.A.got) fwSfx("points", R.A.got);
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.text; out.className = "fw-out " + (R.good ? "good" : "bad"); }
   const card = document.getElementById("fw-card"); if (card) card.outerHTML = fieldCardHTML(R.k);
   const run = document.getElementById("fw-run"); if (run) run.textContent = FS.run;
