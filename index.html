@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 9faa0c0 -->
+<!-- 18 Down test build: branch graphics, commit 3777d10 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3270,7 +3270,16 @@ const LADDER_BY_ID = Object.fromEntries(LADDER.map((t, i) => [t.id, Object.assig
 /* Progress: highest tier earned, best finish per tier, titles, and the event in progress. */
 function ladderLoad(){
   try { const v = JSON.parse(storeGet("18down.ladder") || "null"); if (v && typeof v.level === "number") return v; } catch (e) {}
-  return {level: 0, played: 0, best: {}, wins: {}, current: null};
+  return {level: 0, played: ladderPlayedBefore(), best: {}, wins: {}, current: null};
+}
+/* Tester report, 2026-11-30: after a broken save the career started over at event 1, and "c:1:mini" opened the old,
+   finished event 1 (its payout, its "you earned your way into" line, and a Play button that did nothing). A fresh career
+   numbers its events after the highest one still saved here. */
+function ladderPlayedBefore(){
+  let n = 0;
+  try { for (let i = 0; i < localStorage.length; i++){ const m = /^18down\.(?:t|fx)\.c:(\d+):/.exec(localStorage.key(i) || ""); if (m) n = Math.max(n, +m[1]); } } catch (e) {}
+  if (typeof MEM_STORE !== "undefined") for (const k of MEM_STORE.keys()){ const m = /^18down\.(?:t|fx)\.c:(\d+):/.exec(k); if (m) n = Math.max(n, +m[1]); }
+  return n;
 }
 function ladderSave(v){ storeSet("18down.ladder", JSON.stringify(v)); }
 function ladderKey(n, id, venue){ return "c:" + n + ":" + id + (venue ? ":" + venue : ""); }   // venue: home state, or the tour course id
@@ -3326,6 +3335,15 @@ function ladderField(t, key){
   return localField(t, key, t.field);
 }
 
+/* What a finish here earns (tester, 2026-11-30: "finish top 3 to move up" read as a promise when the next tier also needs a
+   rating). Already earned: says so. Otherwise top N earns the next tier, plus the rating it takes to enter if you're short. */
+function careerUpText(t){
+  const L = ladderLoad(), nx = LADDER[t.level + 1];
+  if (!nx) return "Win it to be world champion";
+  const short = nx.rate && meRating(meLoad()) < nx.rate ? ` · entering it takes a ${nx.rate} rating (you're ${meRating(meLoad())})` : "";
+  if (L.level > t.level) return `${nx.name} already earned${short}`;
+  return `Top ${t.up} earns the ${nx.name}${short}`;
+}
 /* Start (or resume) a career event at tier id. */
 function openCareerEvent(id, venue){
   const L = ladderLoad(), t = LADDER_BY_ID[id];
@@ -3646,7 +3664,7 @@ function viewLadder(){
     ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
     <ol class="cl-ladder">${LADDER.map(t => {
       const open = t.level <= L.level, next = t.level === L.level, best = L.best[t.id], wins = (L.wins || {})[t.id] || 0;
-      const need = t.level === LADDER.length - 1 ? "Win it to be world champion" : `Top ${t.up} earns ${LADDER[t.level + 1].name}`;
+      const need = careerUpText(t);
       return `<li class="rung${open ? " open" : ""}${next ? " next" : ""}">
         <div class="rung-main"><b>${esc(t.name)}</b><small>${t.rounds} round${t.rounds > 1 ? "s" : ""}${t.cap ? ` · draft up to ${t.cap}` : ""}</small>${stakesHTML(t)}
           <small class="rung-need">${open && careerShort(t) && cur !== t ? `<span class="rung-rate">Needs ${t.rate} rating</span>` : open ? need : "Locked"}${best ? ` · best ${fmtPlace(best)}` : ""}${wins ? ` · ${wins} win${wins > 1 ? "s" : ""}` : ""}</small></div>
@@ -4450,21 +4468,23 @@ function proLook(season){
   const h = hashStr(season.name || "");
   return {cap: h % 6, shirt: (h >> 3) % 6, pants: (h >> 6) % 6, skin: (h >> 9) % 6, disc: 0};
 }
-function loadHole(h){
+function loadHole(h, quiet){
   const el = document.getElementById("lc-" + (h.n - 1)); if (!el) return;
   const cls = h.rel <= -2 ? "eagle" : h.rel === -1 ? "birdie" : h.rel === 0 ? "par" : h.rel === 1 ? "bogey" : "double";
   el.className = "lc " + cls + (REDUCED ? "" : " flip");
   el.innerHTML = `<small>${h.n}</small><b class="mk ${markClass(h.rel)}">${h.par + h.rel}</b>${typeof frAvatar === "function" ? frAvatar(proLook(h.thrower), 20) : ""}${h.call ? `<i class="lc-call ${h.call}">${h.call === "attack" ? "A" : "S"}</i>` : ""}`;
   el.title = `${h.thrower.name}: ${holeLabel(h)}`;
   sfxHole(h);
-  if (h.rel !== 0){
+  if (h.rel !== 0 && !quiet){
+    document.querySelectorAll(".lc .ld-pop").forEach(n => n.remove());   // tester, 2026-11-30: banners piled up on fast stretches
     const pop = document.createElement("span");
     pop.className = "ld-pop stamp-result " + (h.rel < 0 ? "good" : "bad");
     pop.textContent = h.flair === "ace" ? "ACE!" : h.rel <= -2 ? "EAGLE!" : h.rel === -1 ? "BIRDIE!" : h.rel === 1 ? "BOGEY" : "DOUBLE";
     el.appendChild(pop);
     setTimeout(() => pop.remove(), 900);
   }
-  document.getElementById("call").textContent = `Hole ${h.n}: ${holeLabel(h)} for ${h.thrower.short || h.thrower.name}.`;
+  const bo = h.clutch ? buildObj() : null, putter = bo && bo[h.clutch] ? (bo[h.clutch].me ? "My Player" : bo[h.clutch].short || bo[h.clutch].name) : "";
+  document.getElementById("call").textContent = `Hole ${h.n}: ${holeLabel(h)} for ${h.thrower.short || h.thrower.name}.${putter ? ` Clutch putt: ${putter}.` : ""}`;
 }
 async function playHole(h, token){
   const rng = mulberry32((state.round.seed ^ (h.n * 2654435761)) >>> 0);
@@ -4678,7 +4698,7 @@ function updateRoundCard(step){
 /* A one-line verdict for each pro, from how he's playing: five tiers, a few lines each. */
 const FORM_LINES = [
   ["Choked", "Got unlucky", "Needs better discs", "Couldn’t catch a break"],
-  ["A little off", "Not their best stuff", "Plenty of golf left"],
+  ["A little off", "Not their best stuff", "Off the pace"],
   ["Meh", "Fine", "Mid af"],
   ["Not bad", "Played good", "If not for the bad breaks, would’ve shot way better!", "Not shabby"],
   ["Locked in", "Tuff", "Dialed", "HIM"],
@@ -4721,7 +4741,7 @@ function careerLift(){
 /* The event intro says what your rating does to the team. */
 function teamLiftFact(){
   const r = meRating(meLoad()), l = Math.round((r - LIFT_MID) / 10 * LIFT_PER * 10) / 10;
-  return ["trophy", `${r} rating: ${l >= 0 ? "+" : "−"}${Math.abs(l)} team`, `Your ${r} rating ${l >= 0 ? "lifts" : "drags"} the whole team: ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill`];
+  return ["trophy", `Team ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill (your ${r} rating)`, `Your ${r} rating ${l >= 0 ? "lifts" : "drags"} the whole team: ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill`];
 }
 function roundPlay(seed, pressure){
   const r = playRound(course(), buildObj(), seed, {pressure, lift: careerLift()});
@@ -4794,7 +4814,7 @@ function bigMomentText(n){
 }
 async function playFrom(step){
   const token = ++playToken;
-  for (let i = 0; i < step; i++) loadHole(state.round.holes[i]);
+  for (let i = 0; i < step; i++) loadHole(state.round.holes[i], true);
   updateRoundCard.was = undefined;
   updateRoundCard(step);
   for (let i = step; i < 18; i++){
@@ -4806,6 +4826,7 @@ async function playFrom(step){
     loadHole(state.round.holes[i]);
     updateRoundCard(i + 1);
     state.step = i + 1;
+    if (state.mode === "tourney" && state.tour && !state.tour.done){ state.tour.at = {r: state.tour.scores.length, step: i + 1}; tSave(); }
   }
   if (!(await wait(450, token))) return;
   if (token === playToken) finishRound();
@@ -4894,10 +4915,11 @@ function startRound(){
   }
   state.breakdown = null;
   state.screen = "round";
-  state.step = 0;
+  const at = state.mode === "tourney" && state.tour && state.tour.at, from = at && at.r === state.tour.scores.length ? Math.min(18, at.step) : 0;
+  state.step = from;
   render();
   window.scrollTo(0, 0);
-  playFrom(0);
+  playFrom(from);
 }
 
 /* ---------- Result ---------- */
@@ -5035,7 +5057,7 @@ function tSaved(key){
 }
 function tSave(){
   const t = state.tour;
-  storeSet("18down.t." + state.dateKey, JSON.stringify({up: t.up || null, cr: t.cr || null, clutch: t.clutch || null, seed: t.seed, meAt: state.meAt || null, spin: state.spin, used: state.skips, ranked: !!t.ranked, swapUsed: !!t.swapUsed, me: t.me || null, picks: state.picks, history: state.history, scores: t.scores, playoff: t.playoff, done: t.done, place: t.place, tied: t.tied, pay: t.pay}));
+  storeSet("18down.t." + state.dateKey, JSON.stringify({up: t.up || null, cr: t.cr || null, clutch: t.clutch || null, seed: t.seed, meAt: state.meAt || null, spin: state.spin, used: state.skips, ranked: !!t.ranked, swapUsed: !!t.swapUsed, me: t.me || null, picks: state.picks, history: state.history, scores: t.scores, playoff: t.playoff, done: t.done, place: t.place, tied: t.tied, pay: t.pay, at: t.at || null}));
 }
 function career(){
   try { const v = JSON.parse(storeGet("18down.career") || "null"); if (v && Array.isArray(v.events)) return v; } catch (e) {}
@@ -5069,7 +5091,9 @@ function openTourney(forKey){
     if (saved.spin) state.spin = saved.spin;
     if (saved.meAt) state.meAt = fixSlot(saved.meAt);
     state.skips = saved.used || {sponsor: 0, year: 0};
-    Object.assign(state.tour, {up: saved.up || null, cr: saved.cr || null, clutch: saved.clutch || null, seed: saved.seed || state.tour.seed, ranked: !!saved.ranked, swapUsed: !!saved.swapUsed, me: saved.me || null, scores: saved.scores || [], playoff: saved.playoff || null, done: !!saved.done, place: saved.place || 0, tied: !!saved.tied, pay: saved.pay || 0});
+    Object.assign(state.tour, {up: saved.up || null, cr: saved.cr || null, clutch: saved.clutch || null, seed: saved.seed || state.tour.seed, ranked: !!saved.ranked, swapUsed: !!saved.swapUsed, me: saved.me || null, scores: saved.scores || [], playoff: saved.playoff || null, done: !!saved.done, place: saved.place || 0, tied: !!saved.tied, pay: saved.pay || 0, at: saved.at || null});
+    const midRound = !state.tour.done && !state.tour.playoff && state.tour.at && state.tour.at.r === state.tour.scores.length && state.tour.at.step > 0 && Object.keys(state.picks).length === 4;
+    if (midRound){ startRound(); window.scrollTo(0, 0); return; }
     state.screen = state.tour.done ? "tfinal" : state.tour.playoff ? "playoff" : state.tour.scores.length ? "board" : Object.keys(state.picks).length === 4 ? "draft" : "draft";
     render();
   } else {
@@ -5110,11 +5134,12 @@ function viewTour(){
         <div><b>${t.field + 1}</b><span>Players</span></div>
         <div><b>${fmtMoney(t.first)}</b><span>1st place</span></div>
         <div><b>${ctx.pay.length}</b><span>Places paid</span></div>
+        ${ladderTierOf(state.dateKey) ? `<div><b>${fmtMoney(tripCost(t, keyVenue(state.dateKey)).total)}</b><span>Entry paid</span></div>` : ""}
       </div>
       <div class="paylist">${ctx.pay.slice(0, 5).map((p, i) => `<span><small>${fmtPlace(i + 1)}</small>${fmtMoney(p)}</span>`).join("")}</div>
       ${iconFacts([ladderTierOf(state.dateKey) ? null : ["same", "Same spins", "Everyone gets the same spins and the same luck today"], ["hidden", "Tiers only", "Hard mode: ratings hidden, tiers only"], ["once", "One team", t.rounds > 1 ? "Play all " + t.rounds + " rounds with one team" : "One round, one team"], ladderTierOf(state.dateKey) ? teamLiftFact() : null, ["nerves", "Nerves", "Lower-rated pros get nervous on the chase and lead cards"], ["playoff", "Playoff", "A tie for first goes to a sudden-death playoff"]])}
       <div class="tour-modes">
-        ${ladderTierOf(state.dateKey) ? `<button class="btn primary full" id="start-career" data-act="startDraft" data-ranked="0"><b>Start the draft</b><small>${t.cap ? `Pros rated up to ${t.cap}` : "Every pro is in play"} · finish top ${t.up} to move up</small></button>` : `<button class="btn primary full" id="start-draft" data-act="startDraft" data-ranked="1"><b>Ranked</b><small>${ico("same")} ${ico("dice")}×${DAILY_RESPINS}</small></button>
+        ${ladderTierOf(state.dateKey) ? `<button class="btn primary full" id="start-career" data-act="startDraft" data-ranked="0"><b>Start the draft</b><small>${t.cap ? `Pros rated up to ${t.cap}` : "Every pro is in play"} · ${esc(careerUpText(t))}</small></button>` : `<button class="btn primary full" id="start-draft" data-act="startDraft" data-ranked="1"><b>Ranked</b><small>${ico("same")} ${ico("dice")}×${DAILY_RESPINS}</small></button>
         <button class="btn full" id="start-career" data-act="startDraft" data-ranked="0"><b>Career</b><small>${ico("prize")} Your My Player</small></button>`}
       </div>
     </div>
@@ -10400,13 +10425,13 @@ function viewHome(){
   const lvl = L ? LADDER[L.level] : null, cur = L && L.current && ladderTierOf(L.current);
   // Play goes to the best tier you can enter right now (Kade, 2026-11-28: "only play tiers that I can play")
   const can = lvl ? (cur || [...LADDER].slice(0, lvl.level + 1).reverse().find(t => !careerShort(t)) || LADDER[0]) : null;
-  const need = !lvl ? "" : lvl.level === LADDER.length - 1 ? "Win Worlds to be world champion" : `Top ${lvl.up} earns the ${LADDER[lvl.level + 1].name}`;
+  const need = !lvl ? "" : careerUpText(lvl);
   const nextBuy = SLOTS.map(k => me.levels[k] < ME_TIERS ? meCost(me.levels[k] + 1) : Infinity).reduce((a, b) => Math.min(a, b), Infinity);
   return `<div class="wrap park-wrap hub">
     <header class="park-head">${moneyChip()}<h1>18 Down</h1><button class="gear-btn" id="settings" data-act="go" data-screen="settings" aria-label="Settings">${ico("gear")}</button></header>
     ${lvl ? `<section class="hub-hero slim" aria-label="Career">
       <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} fans</small><b>${esc(lvl.name)}</b>${cur ? `<span>${esc(cur.name)} in progress</span>` : ""}</button>
-      <div class="hub-btns"><button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${can.id}">${cur ? "Resume" : can.home ? `Play ${esc(can.name)}` : "Events"}</button><button class="btn hub-mgr" id="hub-manager" data-act="go" data-screen="manager">Manager</button></div>
+      <div class="hub-btns"><button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${can.id}">${cur ? "Resume" : can.home ? `Play ${esc(can.name)}${tripCost(can, me.home || "").total ? " · " + fmtMoney(tripCost(can, me.home || "").total) : ""}` : "Events"}</button><button class="btn hub-mgr" id="hub-manager" data-act="go" data-screen="manager">Manager</button></div>
       ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
       <ol class="hub-steps" aria-label="Rung ${lvl.level + 1} of ${LADDER.length}">${LADDER.map((t, i) => `<li class="${i < L.level ? "done" : i === L.level ? "now" : ""}" title="${esc(t.name)}"></li>`).join("")}</ol>
     </section>` : ""}
