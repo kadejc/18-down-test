@@ -41,6 +41,17 @@
       if (typeof render === "function") render();
     } catch (e) {}
   });
+  // 4. Today’s limit, cleared once (Kade, 2026-11-29: "reset today’s limit"): the Fieldwork and Putting Green daily cap starts
+  //    again from 0 today. Points already earned stay.
+  window.addEventListener("load", function(){
+    try {
+      var flag = "18down.testDaily.2026-11-29";
+      if (localStorage.getItem(flag) || typeof meLoad !== "function") return;
+      var me = meLoad(); delete me.spDay; meSave(me);
+      localStorage.setItem(flag, "1");
+      if (typeof render === "function") render();
+    } catch (e) {}
+  });
 })();
 </script>
 <title>18 Down</title>
