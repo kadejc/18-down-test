@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 749d8fa -->
+<!-- 18 Down test build: branch graphics, commit 4c1cf20 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8324,16 +8324,16 @@ function fieldHard(k, mult){
 function fieldQ(off, band){ return off < band * .5 ? 3 : off <= band ? 2 : off < band * 1.6 ? 1 : 0; }
 /* The luck zone (Kade, 2026-12-01: "a yellow luck zone when putting and throwing that gives a percentage from the center of
    the bar. This should encroach on the current green bar"). On the practice bars the green is now the middle 70% of what it
-   was, and the yellow runs from there out to 115%. A tap in the yellow is a coin flip weighted by how close to the center it
-   landed: 90% at the green's edge down to 30% at the yellow's outer edge. A win counts as Good, a loss as a little early or
-   late. About as many good taps as before, with some near misses saved and some edge taps lost. Friends contests keep the
+   was, and the yellow runs from there out to 160%. A tap in the yellow is a coin flip weighted by how close to the center it
+   landed: 90% at the green's edge down to 10% at the yellow's outer edge; the green always counts. A win counts as Good, a loss as a little early or
+   late. More good taps than before (about 72% of taps spread over the old bar, from 63%). Friends contests keep the
    plain green, so everyone plays the same bar. Clutch and playoff putts keep their own meter. */
-const FIELD_GREEN = .7, FIELD_LUCK = 1.15;
+const FIELD_GREEN = .7, FIELD_LUCK = 1.6;   // Kade, 2026-12-01: "make the luck zones larger": out to where a tap used to be "a little early"
 function fieldTapQ(off, band, noLuck){
   if (noLuck) return {q: fieldQ(off, band), luck: null};
   if (off < band * .5) return {q: 3, luck: null};
   if (off <= band * FIELD_GREEN) return {q: 2, luck: null};
-  if (off <= band * FIELD_LUCK){ const p = Math.round(90 - 60 * (off - band * FIELD_GREEN) / (band * (FIELD_LUCK - FIELD_GREEN))), won = Math.random() * 100 < p; return {q: won ? 2 : 1, luck: {p, won}}; }
+  if (off <= band * FIELD_LUCK){ const p = Math.round(90 - 80 * (off - band * FIELD_GREEN) / (band * (FIELD_LUCK - FIELD_GREEN))), won = Math.random() * 100 < p; return {q: won ? 2 : 1, luck: {p, won}}; }
   return {q: off < band * 1.6 ? 1 : 0, luck: null};
 }
 function fieldLuckWord(L, q, early){ return L ? (L.won ? `Lucky! (${L.p}%)` : `Unlucky (${L.p}%)`) : fieldWord(q, early); }
