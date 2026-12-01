@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 4a8bebc -->
+<!-- 18 Down test build: branch graphics, commit 58b72d0 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3070,8 +3070,10 @@ function validDraws(seasons, usedNames){
 }
 function filterDraws(draws, keep){
   if (keep && keep.sponsor) return draws.filter(d => d.sponsor === keep.sponsor && d.year !== keep.notYear);
-  if (keep && keep.year) return draws.filter(d => d.year === keep.year && d.sponsor !== keep.notSponsor);
-  return draws;
+  let out = keep && keep.year ? draws.filter(d => d.year === keep.year && d.sponsor !== keep.notSponsor) : draws;
+  // Kade, 2026-11-30: no third spin of the same sponsor in one draft (three Independents in a row)
+  if (keep && keep.full && keep.full.length){ const f = out.filter(d => !keep.full.includes(d.sponsor)); if (f.length) out = f; }
+  return out;
 }
 /* Era balance (Kade: "bias towards 2016 and later"): a spin first picks its era, 2016+ with RECENT_SHARE odds and earlier
    otherwise, then a sponsor and a year within that era. The share holds whatever the sponsors are, so older years and
@@ -3373,7 +3375,8 @@ function openCareerEvent(id, venue){
     if (meBalance(meLoad()) < cost.total) return false;
     L.played = (L.played || 0) + 1; key = ladderKey(L.played, id, v); L.current = key;
     // tester, 2026-11-30: a fresh career lost its first three Minis out of the money and never saw a clutch putt
-    if (id === "mini" && L.level === 0) L.easy = Object.assign({}, L.easy, {[key]: 1}); L.paidIn = {key, total: cost.total}; ladderSave(L);
+    // Kade, 2026-11-30: ease the first three Minis whatever the results (one win used to flip a new player straight to the full drag)
+    if (id === "mini"){ if (L.minis == null) L.minis = L.level > 0 || Object.keys(L.best || {}).length ? EASY_COUNT : 0; L.minis++; if (L.minis <= EASY_COUNT) L.easy = Object.assign({}, L.easy, {[key]: L.minis}); } L.paidIn = {key, total: cost.total}; ladderSave(L);
     careerMoney(-cost.total);
   }
   openTourney(key);
@@ -3453,7 +3456,8 @@ function sceneOf(st){
 function sceneStars(x){ return 1 + Math.round(x * 4); }
 function sceneMods(st){ const c = sceneOf(st), x = c == null ? .5 : c; return {cal: x, shift: Math.round((x - .5) * 20), fans: .7 + .7 * x, purse: .8 + .45 * x}; }
 /* The tier as played at a given event: home tiers take the home scene's locals and purse. */
-const EASY_MINI = 40;   // rating points off the locals at a new career's Minis, until the C-Tier is earned
+const EASY_COUNT = 3;   // a new career's first three Minis are eased in (see EASY_MINI and EASY_LIFT)
+const EASY_MINI = 40;   // rating points off the locals at a new career's Mini (the first one; then 30 and 20)
 function careerTier(lt, key){
   let t = lt;
   if (lt.home){
@@ -4171,16 +4175,22 @@ function meDrawHTML(){
   const s = meForMode(), k = state.meAt || currentSlot();
   return `<div class="pool" id="pool"><button class="cell me-cell" id="me-take" data-act="meTake" aria-label="${esc("Take " + s.name + " as your " + SLOT_NAME[k])}"><small>${SLOT_LABEL[k]}</small><b>${esc(meFmt(k, s[k]))}</b><span>${esc(s.name)} · ${s.pdga}</span></button></div>`;
 }
+const SPONSOR_MAX = 2;   // spins of one sponsor in a draft, where the spins are random
+function sponsorsFull(){
+  const n = {}; for (const h of state.history || []){ if (h.swap != null) continue; const s = SEASON_BY_ID.get(h.id); if (s) n[s.sponsor] = (n[s.sponsor] || 0) + 1; }
+  return Object.keys(n).filter(k => n[k] >= SPONSOR_MAX);
+}
 function nextDraw(kind){
   const used = usedNames();
   const keep = kind === "sponsor" ? {year: state.spin.year, notSponsor: state.spin.sponsor}
     : kind === "year" ? {sponsor: state.spin.sponsor, notYear: state.spin.year} : undefined;
+  const capped = k => Object.assign({}, k, {full: sponsorsFull()});
 
   if (state.mode === "ctc" && typeof CT !== "undefined" && CT) return ctDraw(kind, used, keep);
-  if (state.mode === "tourney" && typeof ladderTierOf === "function" && ladderTierOf(state.dateKey)) return drawSpin(poolSeasons(), used, Math.random, keep);
+  if (state.mode === "tourney" && typeof ladderTierOf === "function" && ladderTierOf(state.dateKey)) return drawSpin(poolSeasons(), used, Math.random, capped(keep));
   if (state.mode === "tourney") return dailyDraw(SEASONS, "t|" + state.dateKey, Object.keys(state.picks).length, kind === "main" ? kind : kind + ((state.skips && state.skips[kind]) || 0), used, keep);   // the day's spins, the same for everyone
   if (state.mode === "daily" && !state.replay) return dailyDraw(SEASONS, state.dateKey, Object.keys(state.picks).length, kind === "main" ? kind : kind + ((state.skips && state.skips[kind]) || 0), used, keep);   // a second re-spin of the same kind gets its own reel
-  return drawSpin(SEASONS, used, Math.random, keep);
+  return drawSpin(SEASONS, used, Math.random, capped(keep));
 }
 function animateReel(id, items, final, delay){
   return new Promise(resolve => {
@@ -4214,7 +4224,7 @@ function runSpin(draw, which){
     state.spinning = false;
     // nobody left to pick on that roster: say so and spin again (Kade, 2026-11-29: "if there's no players on a roster available, spin again")
     if (!draw.me && state.screen === "draft" && !availablePool(poolSeasons(), draw.sponsor, draw.year, usedNames(), draw.cut).length){
-      const next = drawSpin(poolSeasons(), usedNames(), Math.random);
+      const next = drawSpin(poolSeasons(), usedNames(), Math.random, {full: sponsorsFull()});
       if (next){ ui.notice = "No one left on that roster. Spinning again."; showToast(); setTimeout(() => { if (token === playToken) runSpin(next, "both"); }, 700); return; }
     }
     render();
@@ -4756,8 +4766,8 @@ function slotForm(holes){
 /* Career events: My Player's rating lifts (or drags) the whole team. LIFT_MID is neutral; every 10 rating points
    is LIFT_PER skill points for every pro on the team. Ranked and daily rounds don't use it. */
 const LIFT_MID = 985, LIFT_PER = 1;
-const EASY_LIFT = -3;   // the most a new career's Mini (see EASY_MINI) drags the team
-function liftFor(r, key){ const l = (r - LIFT_MID) / 10 * LIFT_PER; return key && (ladderLoad().easy || {})[key] ? Math.max(EASY_LIFT, l) : l; }
+const EASY_LIFT = [-3, -5, -7];   // the most a new career's first, second and third Mini (see EASY_COUNT) drag the team
+function liftFor(r, key){ const l = (r - LIFT_MID) / 10 * LIFT_PER, e = key && (ladderLoad().easy || {})[key]; return e ? Math.max(EASY_LIFT[Math.min(EASY_LIFT.length, e) - 1], l) : l; }
 function careerLift(){
   if (!(state.mode === "tourney" && typeof ladderTierOf === "function" && ladderTierOf(state.dateKey)) || isRanked()) return 0;
   const me = (state.tour && state.tour.me) || meForMode();
@@ -4979,7 +4989,7 @@ function fillBreakdown(){
   if (!state.breakdown){
     state.breakdown = strokeBreakdown(course(), buildObj(), state.history, SEASON_BY_ID);
     try { state.breakdown.grade = draftGrade(course(), buildObj(), state.history, state.breakdown.avg); } catch (e) {}
-    if (state.breakdown.grade && state.breakdown.grade.letter[0] === "A" && typeof achieve === "function") achieve("agrade");
+    if (state.breakdown.grade && state.breakdown.grade.letter[0] === "A" && typeof achieve === "function" && !(state.mode === "daily" && state.replay)) achieve("agrade");
   }
   const slot = document.getElementById("breakdown");
   if (slot) slot.innerHTML = breakdownHTML(true);
@@ -5132,7 +5142,7 @@ function tourneyCtx(key){
   const lt = typeof ladderTierOf === "function" && ladderTierOf(key);   // a career event: its own tier and field
   const t = lt ? careerTier(lt, key) : tourneyFor(key);   // home tiers: the home scene's locals and purse
   const c = lt ? careerCourse(lt, key) : dailyCourse(COURSES, key);   // career keys aren't dates
-  const easy = lt && lt.id === "mini" && (ladderLoad().easy || {})[key] ? EASY_MINI : 0;   // a new career's Minis (see EASY_MINI)
+  const e = lt && lt.id === "mini" ? (ladderLoad().easy || {})[key] : 0, easy = e ? EASY_MINI - 10 * (e - 1) : 0;   // a new career's first Minis (see EASY_MINI)
   const field = lt ? ladderField(Object.assign({}, lt, {field: t.field}, easy ? {local: [lt.local[0] - easy, lt.local[1] - easy]} : {}), key) : tourneyField(SEASONS, key, t);
   const rows = playField(c, field, key, t.rounds);
   const ctx = {key, t, c, field, rows, pay: payTable(t)};
@@ -11047,7 +11057,7 @@ function habitsRound(){
     if (c.def.count && c.def.count(x)){ v.counts[c.id] = (v.counts[c.id] || 0) + 1; if (v.counts[c.id] >= c.n) challengeDone(v, c); }
   }
   weekSave(v);
-  if (typeof careerRound === "function") careerRound(x);
+  if (typeof careerRound === "function" && !(state.mode === "daily" && state.replay)) careerRound(x);   // replays: no achievements
 }
 function habitsTourney(place, tierName){
   const wk = weekStart(todayKey()), v = weekLoad(wk);
