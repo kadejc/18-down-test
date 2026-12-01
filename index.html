@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 91fb82a -->
+<!-- 18 Down test build: branch graphics, commit 94d4adb -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1734,6 +1734,17 @@ html, body { margin: 0; }
 .achv-card em { font-style: normal; font-size: 11px; opacity: .7; }
 .achv-star { position: absolute; left: 10px; top: 9px; font-size: 17px; }
 .achv-card.got .achv-star { color: var(--band); }
+
+/* The near-achievement bar (2026-12-01): top of the screen, taps go straight through */
+.achv-near { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 60; width: min(340px, calc(100vw - 24px)); transform: translate(-50%, -140%); transition: transform .25s ease; pointer-events: none;
+  display: grid; gap: 4px; padding: 8px 12px 7px; border-radius: 12px; background: rgba(11,58,64,.94); color: var(--chalk); box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 0 1.5px var(--band); }
+.achv-near.on { transform: translate(-50%, 0); }
+.achv-near .an-top { display: flex; justify-content: space-between; gap: 10px; font-family: var(--label); font-size: 14px; }
+.achv-near .an-top b { color: var(--band); }
+.achv-near .an-bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+.achv-near .an-bar i { display: block; height: 100%; background: var(--band); border-radius: 4px; transition: width .3s ease; }
+.achv-near small { font-size: 11px; color: var(--mute); text-align: right; }
+@media (prefers-reduced-motion: reduce) { .achv-near { transition: none; } }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -8087,8 +8098,11 @@ function fieldResult(S){
     // where it ended up (Kade, 2026-11-28): Tree only when it hit one, Rough when it landed in the rough, Fairway on the fairway
     R.where = hit ? "Tree" : off <= h.half ? "Fairway" : "Rough";
     if (!hit && fieldNear(R.toB)){ R.where = fieldNear(R.toB); R.good = true; }
-    R.text = `${R.where} · ${R.toB} ft to the basket`;
-    R.sfx = hit ? "tree" : "land";
+    // Kade, 2026-12-01 ("throw-ins ... doing backhand or forehand"): a Parked drive off a Perfect on both bars can go in,
+    // about 1 in 6 on a 230 ft hole down to 1 in 20 at 450
+    if (!hit && R.where === "Parked" && a.q === 3 && p.q === 3 && Math.random() < Math.max(.05, .16 - (h.len - 230) * .0005)){ R.where = "Ace"; R.kind = "in"; R.toB = 0; }
+    R.text = R.kind === "in" ? "Ace! · In the basket" : `${R.where} · ${R.toB} ft to the basket`;
+    R.sfx = hit ? "tree" : R.kind === "in" ? "chains" : "land";
   } else if (g === "scr"){
     const s = r[0], pw = r[1], gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(), carry = Math.round(pw.x * SCR_MAX);
     R.aimQ = s.q; R.powQ = pw.q;
@@ -8104,19 +8118,18 @@ function fieldResult(S){
       R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket`;
       // Kade, 2026-12-01: "give perfect shots a chance of going in". A Perfect on both bars holes out about 1 in 4 from 40 ft,
       // 1 in 6 from 100 and 1 in 13 from 140
-      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In the basket!`;
-        R.achv = ["in40"].concat(L.dist >= 70 ? ["in70"] : [], L.dist >= 100 ? ["in100"] : []); }
+      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In the basket!`; }
     } else {
       // through the gap, but the power was off: it comes up short or runs long by what it carried past or short of the basket
       R.kind = "off"; R.long = carry > L.dist; R.ft = Math.max(34, Math.abs(carry - L.dist));
       R.text = `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
     }
-    R.good = R.kind === "near" || R.kind === "in";
+    R.good = R.kind === "near" || R.kind === "in"; R.dist = L.dist; R.gap = ui.scrGap || "mid";
     R.sfx = R.kind === "tree" ? "tree" : R.kind === "in" ? "chains" : "land";   // only a tree hit sounds like a tree
   } else {
     const s = r[0]; R.good = s.q >= 2; R.pts = s.q; R.ft = S.ft;
     FS.run = R.good ? FS.run + 1 : 0;
-    if (R.good && !(typeof ctFor === "function" && ctFor("putting"))) R.achv = [5, 10, 25].filter(n => FS.run >= n).map(n => "putt" + n).concat(S.ft >= 50 ? ["putt50ft"] : []);
+    R.band = fieldDist().id;
     R.text = R.good ? `${fieldWord(s.q)} · Chains from ${S.ft} ft` : `${fieldWord(s.q, s.early)} · ${s.q === 1 ? "Spit out" : "Missed"}`;
     R.sfx = R.good ? "chains" : "clank";
   }
@@ -8128,7 +8141,7 @@ function fieldResult(S){
   return R;
 }
 function fieldShow(R, sound){
-  if (R.achv && typeof achieve === "function") R.achv.forEach(achieve);   // after the throw has played, so the pop-up lands with the result
+  if (typeof achvPractice === "function") achvPractice(R);   // after the throw has played, so pop-ups land with the result
   if (sound) sfx(R.sfx);
   if (R.A.got) fwSfx("points", R.A.got);
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.text; out.className = "fw-out " + (R.good ? "good" : "bad"); }
@@ -8306,6 +8319,11 @@ function fw2dPlay(R){
   if (R.g === "drive"){
     hit = R.hit; to = {x: R.land.x, y: hit ? 6 : .3, z: R.land.z};
     path = u => R.path(u * R.uEnd);
+    if (R.kind === "in"){   // an ace: bend the line's last stretch into the cage
+      const end = R.path(R.uEnd), dx = Wd.bx - (S.gx || -1.5) - .3 - end.x, dz = Wd.basket - 1 - end.z;
+      path = u => { const q = R.path(u * R.uEnd), w = u * u; return Object.assign({}, q, {x: q.x + dx * w, z: q.z + dz * w}); };
+      to = {x: Wd.bx, y: 4.2, z: Wd.basket};
+    }
     // speed from power: 70 to 160 ft/s at release, slowing through the flight; higher with more power, still under the canopy
     const speed = 70 + 90 * R.power;
     peak = 3 + 8 * R.power * Math.min(1, R.uEnd * 1.4); ms = Math.max(500, R.ft / speed * 1000 * 1.35);
@@ -8335,9 +8353,9 @@ function fw2dPlay(R){
         else if (R.q === 1){ sfx("clank"); setTimeout(() => fwSfx("skip"), 380); S.shakeT = now; S.post = {a: d, b: {x: d.x * 3, y: .1, z: Wd.basket - 3 - Math.random() * 2}, t0: now, ms: 420, fall: true, hop: .8}; }
         else { fwSfx("grass"); setTimeout(() => fwSfx("skip"), 160); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
-      else if (g === "scr" && R.kind === "in"){ const now = performance.now(); sfx("chains"); setTimeout(() => fwSfx("rattle"), 220); S.shakeT = now; S.post = {a: {x: S.d.x, y: S.d.y, z: S.d.z}, b: {x: Wd.bx, y: 3.05, z: Wd.basket}, t0: now, ms: 220, fall: true}; }
+      else if (R.kind === "in"){ const now = performance.now(); sfx("chains"); setTimeout(() => fwSfx("rattle"), 220); S.shakeT = now; S.post = {a: {x: S.d.x, y: S.d.y, z: S.d.z}, b: {x: Wd.bx, y: 3.05, z: Wd.basket}, t0: now, ms: 220, fall: true}; }
       else { fwSfx("grass"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
-      fw2dStamp(g === "scr" && R.kind === "in" ? "IN THE CHAINS!" : g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.kind === "branch" ? R.ft + " FT OUT" : g === "scr" && R.kind === "off" ? R.ft + (R.long ? " FT LONG" : " FT SHORT") : g === "drive" ? (R.where === "Parked" ? "PARKED!" : R.where.toUpperCase()) : (fieldNear(R.ft) === "Parked" ? "PARKED!" : fieldNear(R.ft) || R.ft + " FT").toUpperCase(), R.good ? "good" : "bad");
+      fw2dStamp(R.kind === "in" ? (g === "drive" ? "ACE!" : "IN THE CHAINS!") : g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.kind === "branch" ? R.ft + " FT OUT" : g === "scr" && R.kind === "off" ? R.ft + (R.long ? " FT LONG" : " FT SHORT") : g === "drive" ? (R.where === "Parked" ? "PARKED!" : R.where.toUpperCase()) : (fieldNear(R.ft) === "Parked" ? "PARKED!" : fieldNear(R.ft) || R.ft + " FT").toUpperCase(), R.good ? "good" : "bad");
       setTimeout(() => res(true), 650);
     }};
   });
@@ -11454,7 +11472,7 @@ function viewCollection(){
 /* Kade, 2026-12-01: "Make some achievements. Eventually we'll attach them to items in the shop or cosmetics on leaderboards."
    Each is {id, name, how, group}. Ids are kept for good (they're saved on the phone), so rename freely but never reuse an id.
    A later reward (a shop item, a leaderboard cosmetic) can hang off the id. The old Tour Card ones are gone with the card. */
-const ACHV_GROUPS = ["Rounds", "Practice", "Career", "Rating", "Collection"];
+const ACHV_GROUPS = ["Rounds", "Putting", "Scramble", "Drives", "Practice", "Career", "Rating", "Collection"];
 const ACHIEVEMENTS = [
   {id: "under", name: "Under par", how: "Shoot under par", group: "Rounds"},
   {id: "ten", name: "Ten down", how: "Shoot −10 or better", group: "Rounds"},
@@ -11469,13 +11487,42 @@ const ACHIEVEMENTS = [
   {id: "rr1050", name: "Hot round", how: "Shoot a 1050-rated round", group: "Rounds"},
   {id: "rr1075", name: "Tour form", how: "Shoot a 1075-rated round", group: "Rounds"},
   {id: "rr1100", name: "Round of the year", how: "Shoot a 1100-rated round", group: "Rounds"},
-  {id: "in40", name: "Holed out", how: "Throw one in on Scramble", group: "Practice"},
-  {id: "in70", name: "Long make", how: "Throw one in from 70 ft or more", group: "Practice"},
-  {id: "in100", name: "Downtown", how: "Throw one in from 100 ft or more", group: "Practice"},
-  {id: "putt5", name: "Dialed in", how: "Make 5 putts in a row", group: "Practice"},
-  {id: "putt10", name: "Locked in", how: "Make 10 putts in a row", group: "Practice"},
-  {id: "putt25", name: "Automatic", how: "Make 25 putts in a row", group: "Practice"},
-  {id: "putt50ft", name: "Circle 2", how: "Make a putt from 50 ft or more", group: "Practice"},
+  /* Practice ladders (Kade, 2026-12-01: "a natural progression"). stat + n: earned when that stat reaches n. kind "run" is
+     in a row (a miss sets it back to 0), "count" adds up for good. Bands are the distance buttons: s, m, l. */
+  {id: "pm1", name: "First drop", how: "Make a putt on the Putting Green", group: "Putting", stat: "puttMade", n: 1, kind: "count"},
+  {id: "putt5", name: "Dialed in", how: "Make 5 putts in a row", group: "Putting", stat: "puttRun", n: 5, kind: "run"},
+  {id: "putt10", name: "Locked in", how: "Make 10 putts in a row", group: "Putting", stat: "puttRun", n: 10, kind: "run"},
+  {id: "putt25", name: "Automatic", how: "Make 25 putts in a row", group: "Putting", stat: "puttRun", n: 25, kind: "run"},
+  {id: "prs10", name: "Tap-in routine", how: "Make 10 in a row from 10–20 ft", group: "Putting", stat: "puttRun_s", n: 10, kind: "run"},
+  {id: "prs25", name: "Clockwork", how: "Make 25 in a row from 10–20 ft", group: "Putting", stat: "puttRun_s", n: 25, kind: "run"},
+  {id: "prm5", name: "Circle's edge", how: "Make 5 in a row from 20–33 ft", group: "Putting", stat: "puttRun_m", n: 5, kind: "run"},
+  {id: "prm10", name: "Edge master", how: "Make 10 in a row from 20–33 ft", group: "Putting", stat: "puttRun_m", n: 10, kind: "run"},
+  {id: "prm20", name: "Circle 1 king", how: "Make 20 in a row from 20–33 ft", group: "Putting", stat: "puttRun_m", n: 20, kind: "run"},
+  {id: "prl3", name: "Long range", how: "Make 3 in a row from 33–66 ft", group: "Putting", stat: "puttRun_l", n: 3, kind: "run"},
+  {id: "prl5", name: "Sniper", how: "Make 5 in a row from 33–66 ft", group: "Putting", stat: "puttRun_l", n: 5, kind: "run"},
+  {id: "prl10", name: "Unconscious", how: "Make 10 in a row from 33–66 ft", group: "Putting", stat: "puttRun_l", n: 10, kind: "run"},
+  {id: "putt50ft", name: "Circle 2", how: "Make a putt from 50 ft or more", group: "Putting"},
+  {id: "putt60ft", name: "Edge of range", how: "Make a putt from 60 ft or more", group: "Putting"},
+  {id: "pm100", name: "Hundred makes", how: "Make 100 putts", group: "Putting", stat: "puttMade", n: 100, kind: "count"},
+  {id: "pm500", name: "Practice green", how: "Make 500 putts", group: "Putting", stat: "puttMade", n: 500, kind: "count"},
+  {id: "pm1000", name: "Thousand makes", how: "Make 1,000 putts", group: "Putting", stat: "puttMade", n: 1000, kind: "count"},
+  {id: "in40", name: "Holed out", how: "Throw one in on Scramble", group: "Scramble"},
+  {id: "in70", name: "Long make", how: "Throw one in from 70 ft or more", group: "Scramble"},
+  {id: "in100", name: "Downtown", how: "Throw one in from 100 ft or more", group: "Scramble"},
+  {id: "intight", name: "Needle", how: "Throw one in through a Tight gap", group: "Scramble"},
+  {id: "si5", name: "Five in", how: "Throw in 5 times on Scramble", group: "Scramble", stat: "scrIn", n: 5, kind: "count"},
+  {id: "si25", name: "Throw-in artist", how: "Throw in 25 times on Scramble", group: "Scramble", stat: "scrIn", n: 25, kind: "count"},
+  {id: "sr5", name: "Escape artist", how: "Land 5 scrambles in a row inside the circle", group: "Scramble", stat: "scrRun", n: 5, kind: "run"},
+  {id: "sr10", name: "Houdini", how: "Land 10 scrambles in a row inside the circle", group: "Scramble", stat: "scrRun", n: 10, kind: "run"},
+  {id: "sp10", name: "Up and down", how: "Park 10 scrambles inside 11 ft", group: "Scramble", stat: "scrPark", n: 10, kind: "count"},
+  ...[["bh", "Backhand"], ["fh", "Forehand"]].flatMap(([h, H]) => [
+    {id: "dp1_" + h, name: H + " parked", how: "Park a " + H.toLowerCase() + " drive inside 11 ft", group: "Drives", stat: "drvPark_" + h, n: 1, kind: "count"},
+    {id: "df5_" + h, name: H + " on line", how: "5 " + H.toLowerCase() + " drives in a row in the fairway", group: "Drives", stat: "drvRun_" + h, n: 5, kind: "run"},
+    {id: "df10_" + h, name: H + " fairway finder", how: "10 " + H.toLowerCase() + " drives in a row in the fairway", group: "Drives", stat: "drvRun_" + h, n: 10, kind: "run"},
+    {id: "df20_" + h, name: H + " machine", how: "20 " + H.toLowerCase() + " drives in a row in the fairway", group: "Drives", stat: "drvRun_" + h, n: 20, kind: "run"},
+    {id: "dp10_" + h, name: H + " dart", how: "Park 10 " + H.toLowerCase() + " drives", group: "Drives", stat: "drvPark_" + h, n: 10, kind: "count"},
+    {id: "ace_" + h, name: H + " ace", how: "Throw in a " + H.toLowerCase() + " drive", group: "Drives"},
+  ]),
   {id: "comp500", name: "Big arm", how: "Throw 500 ft in Distance Comp", group: "Practice"},
   {id: "comp600", name: "Cannon", how: "Throw 600 ft in Distance Comp", group: "Practice"},
   {id: "comp700", name: "Out of sight", how: "Throw 700 ft in Distance Comp", group: "Practice"},
@@ -11494,6 +11541,50 @@ const ACHIEVEMENTS = [
   {id: "coll250", name: "Historian", how: "Collect 250 pro seasons", group: "Collection"},
 ];
 const ACHV_BY_ID = new Map(ACHIEVEMENTS.map(a => [a.id, a]));
+/* Practice stats for the ladders, kept on the phone: runs (in a row) and counts. */
+function achvStats(){ try { return JSON.parse(storeGet("18down.achvs") || "null") || {}; } catch (e) { return {}; } }
+/* One practice attempt: ups (or resets) its stats, earns what they reach, then shows how close the nearest one is. */
+function achvPractice(R){
+  if (!R || (R.g === "putt" && typeof ctFor === "function" && ctFor("putting"))) return;   // contest putts don't count
+  const st = achvStats(), touched = [], ev = [];
+  const run = (k, ok) => { st[k] = ok ? (st[k] || 0) + 1 : 0; touched.push(k); }, add = k => { st[k] = (st[k] || 0) + 1; touched.push(k); };
+  if (R.g === "putt"){
+    const band = R.band || "m"; run("puttRun", R.good); run("puttRun_" + band, R.good);
+    if (R.good){ add("puttMade"); if (R.ft >= 50) ev.push("putt50ft"); if (R.ft >= 60) ev.push("putt60ft"); }
+  } else if (R.g === "scr"){
+    run("scrRun", R.good);
+    if (R.kind === "in"){ add("scrIn"); ev.push("in40"); if (R.dist >= 70) ev.push("in70"); if (R.dist >= 100) ev.push("in100"); if (R.gap === "tight") ev.push("intight"); }
+    if (R.kind === "in" || (R.kind === "near" && R.ft <= 11)) add("scrPark");
+  } else if (R.g === "drive"){
+    const h = R.k === "fh" ? "fh" : "bh";
+    run("drvRun_" + h, R.good);
+    if (R.kind === "in" || R.where === "Parked") add("drvPark_" + h);
+    if (R.kind === "in") ev.push("ace_" + h);
+  }
+  storeSet("18down.achvs", JSON.stringify(st));
+  ev.forEach(achieve);
+  const got = achvLoad();
+  for (const d of ACHIEVEMENTS) if (d.stat && touched.includes(d.stat) && (st[d.stat] || 0) >= d.n) achieve(d.id);
+  // the nearest one still to get, among the stats this attempt moved
+  const a2 = achvLoad(), near = ACHIEVEMENTS.filter(d => d.stat && touched.includes(d.stat) && !a2[d.id] && !got[d.id])
+    .map(d => ({d, v: st[d.stat] || 0})).filter(x => x.v < x.d.n && x.v >= Math.max(2, Math.ceil(x.d.n * (x.d.kind === "count" ? .9 : x.d.n <= 5 ? .6 : .7))))
+    .sort((x, y) => y.v / y.d.n - x.v / x.d.n)[0];
+  achvNearShow(near);
+}
+/* The pressure bar (Kade, 2026-12-01: "if they're at 8 in a row, have the progress bar pop up"): a strip at the top of the
+   screen that blocks nothing (no taps), showing how close the next one is. It stays while you're on track, and goes when
+   the run breaks, the achievement comes, or you leave practice. */
+let ACHV_NEAR_T = 0;
+function achvNearShow(x){
+  let el = document.getElementById("achv-near");
+  if (!x){ if (el) el.classList.remove("on"); return; }
+  if (!el){ el = document.createElement("div"); el.id = "achv-near"; el.className = "achv-near"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+  const left = x.d.n - x.v;
+  el.innerHTML = `<span class="an-top"><b>${esc(x.d.name)}</b><span class="tnum">${x.v} / ${x.d.n}${x.d.kind === "run" ? " in a row" : ""}</span></span><span class="an-bar"><i style="width:${Math.round(100 * x.v / x.d.n)}%"></i></span><small>${left === 1 ? "One more!" : left + " to go"}</small>`;
+  el.classList.add("on");
+  clearInterval(ACHV_NEAR_T);
+  ACHV_NEAR_T = setInterval(() => { if (state.screen !== "field"){ el.classList.remove("on"); clearInterval(ACHV_NEAR_T); } }, 500);
+}
 function achvLoad(){ try { return JSON.parse(storeGet("18down.achv") || "null") || {}; } catch (e) { return {}; } }
 function achieve(id){
   const a = achvLoad(); if (a[id]) return;
