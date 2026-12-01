@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit bda307f -->
+<!-- 18 Down test build: branch graphics, commit 91fb82a -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3223,6 +3223,21 @@ function playField(course, field, key, rounds){
   }
   return field.map((f, i) => ({name: f.name, season: f.season, scores: scores[i], total: totals[i]}));
 }
+/* Round rating (Kade, 2026-12-01: "let's do round ratings"). Like a PDGA round rating, it says what rating that score
+   is worth on that course: a team whose four pros average R shoots, on average, a round rated R. Each course's yardstick
+   comes from RR_N rounds by random teams of 2016-and-later pros (fixed seeds, so it never changes), worked out the first
+   time that course is rated. RR_PER is how many strokes a rating point is worth, measured over every course (about 5.5
+   points a stroke). Random teams average about 1025; one in ten rounds rates 1050 or better. */
+const RR_PER = 0.18, RR_N = 400, RR_CACHE = new Map();
+function rrYard(c){
+  const key = c.id + "|" + c.par + "|" + c.diff; if (RR_CACHE.has(key)) return RR_CACHE.get(key);
+  const pool = SEASONS.filter(s => s.year >= 2016 && s.pdga), r = mulberry32(hashStr("rr|" + key)), pk = () => pool[Math.floor(r() * pool.length)];
+  let sx = 0, sy = 0;
+  for (let i = 0; i < RR_N; i++){ const b = {bh: pk(), fh: pk(), ap: pk(), c1: pk()}; sx += (b.bh.pdga + b.fh.pdga + b.ap.pdga + b.c1.pdga) / 4 - 1000; sy += playRound(c, b, hashStr("rr|" + key + "|" + i)).total; }
+  const at = sy / RR_N + RR_PER * sx / RR_N;   // the score a 1000-rated team shoots here on average
+  RR_CACHE.set(key, at); return at;
+}
+function roundRating(c, total){ return c && total != null ? Math.round(1000 + (rrYard(c) - total) / RR_PER) : null; }
 function standings(fieldRows, you, upTo){
   const rows = fieldRows.map(f => ({name: f.name, total: f.scores.slice(0, upTo).reduce((a, b) => a + b, 0), scores: f.scores.slice(0, upTo), you: false}));
   if (you) rows.push({name: "You", total: you.scores.slice(0, upTo).reduce((a, b) => a + b, 0), scores: you.scores.slice(0, upTo), you: true});
@@ -5172,7 +5187,7 @@ function viewResult(){
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(c.name)}</b>Par ${c.par}</span></div>
     <section class="loader recap fin" aria-label="Round recap">
       <div class="fin-hero">
-        <div class="fin-score"><b class="total tnum ${r.total < 0 ? "under" : r.total > 0 ? "over" : ""}">${fmtTotal(r.total)}</b><span class="thru">${esc(title)}${best !== null ? " · Best " + fmtTotal(+best) : ""}</span></div>
+        <div class="fin-score"><b class="total tnum ${r.total < 0 ? "under" : r.total > 0 ? "over" : ""}">${fmtTotal(r.total)}</b><span class="thru">${esc(title)} · Rated ${roundRating(c, r.total)}${best !== null ? " · Best " + fmtTotal(+best) : ""}</span></div>
         <div class="fin-side"><h1 class="verdict">${esc(v.name)}</h1>${pay ? `<p class="fin-pay"><span>${pay.label}</span><b class="tnum">${fmtMoney(pay.amt)}</b></p>` : ""}</div>
       </div>
       <div class="fin-actions">${daily ? `<button class="btn small primary" id="classic-again" data-act="classicAgain">Play again</button>` : ""}<button class="btn small${daily ? "" : " primary"}" id="again" data-act="go" data-screen="bulletin">Tournaments</button></div>
@@ -5338,7 +5353,7 @@ function viewBoard(){
         <p class="eyebrow">After round ${done} of ${t.rounds}${last ? "" : " " + infoTip(esc(pressureText(nextPressure)), "Next round")}</p>
         <div class="result-top"><div style="min-width:0"><h1 class="verdict">${fmtPlace(me.place, me.tied)}</h1>
           <p class="verdict-line">You’re ${fmtTotal(me.total)} through ${done}. ${me.place === 1 ? (me.tied ? "Tied for the lead." : "You lead by " + (rows.find(r => !r.you).total - me.total) + ".") : (me.total - rows[0].total) + " back of the lead."}</p></div></div>
-        ${state.round && state.round.holes && state.round.holes.length === 18 ? `<div class="rc-team"><p class="ld-nine">Round ${done}: your team</p>${teamRowsHTML(state.round.holes, false)}</div>` : ""}
+        ${state.round && state.round.holes && state.round.holes.length === 18 ? `<div class="rc-team"><p class="ld-nine">Round ${done}: your team · rated ${roundRating(c, state.tour.scores[done - 1])}</p>${teamRowsHTML(state.round.holes, false)}</div>` : ""}
         ${typeof habitNewsHTML === "function" ? habitNewsHTML() : ""}
         <div class="actions">
           ${playoff ? `<button class="btn primary full" id="to-playoff" data-act="toPlayoff">Go to the playoff</button>`
@@ -11450,6 +11465,10 @@ const ACHIEVEMENTS = [
   {id: "agrade", name: "Straight A", how: "Get an A or A+ draft grade", group: "Rounds"},
   {id: "streak7", name: "Every day", how: "A 7-day Classic streak", group: "Rounds"},
   {id: "week", name: "Clean sweep", how: "Finish all three weekly challenges", group: "Rounds"},
+  {id: "rr1000", name: "Thousand", how: "Shoot a 1000-rated round", group: "Rounds"},
+  {id: "rr1050", name: "Hot round", how: "Shoot a 1050-rated round", group: "Rounds"},
+  {id: "rr1075", name: "Tour form", how: "Shoot a 1075-rated round", group: "Rounds"},
+  {id: "rr1100", name: "Round of the year", how: "Shoot a 1100-rated round", group: "Rounds"},
   {id: "in40", name: "Holed out", how: "Throw one in on Scramble", group: "Practice"},
   {id: "in70", name: "Long make", how: "Throw one in from 70 ft or more", group: "Practice"},
   {id: "in100", name: "Downtown", how: "Throw one in from 100 ft or more", group: "Practice"},
@@ -11504,6 +11523,8 @@ function careerRound(x){
   if (x.holes.some(h => h.flair === "ace")) achieve("ace");
   if (x.holes.some((h, i) => i >= 2 && h.rel < 0 && x.holes[i - 1].rel < 0 && x.holes[i - 2].rel < 0)) achieve("birdies3");
   if (x.holes.every(h => h.rel <= 0)) achieve("clean");
+  const rc = state.mode === "tourney" ? tourneyCtx(state.dateKey).c : course(), rated = roundRating(rc, x.total);
+  for (const n of [1000, 1050, 1075, 1100]) if (rated >= n) achieve("rr" + n);
   if (state.mode !== "ctc") collAdd(SLOTS.map(k => state.picks[k]));
 }
 function careerTourney(place, tierName){
