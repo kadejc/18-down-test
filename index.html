@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit b6b26f1 -->
+<!-- 18 Down test build: branch graphics, commit 749d8fa -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1783,6 +1783,7 @@ html, body { margin: 0; }
 .sk-msg { margin: 4px 0 2px; font-size: 15px; line-height: 1.3; }
 .sk-msg:empty, .wh-ov.skill .wh-res:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .sk-bob, .sk-bob2, .sk-doing { animation: none; } .sk-say, .sk-pop { animation-duration: .01s; } }
+.focus-luck { position: absolute; top: 0; bottom: 0; background: #ffd23f; opacity: .85; }   /* the luck zone round the green (2026-12-01) */
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -8321,6 +8322,21 @@ function fieldHard(k, mult){
   return {band: Math.min(.3, (.03 + .14 * p) * m), period: (700 + 900 * p) * Math.min(1.3, Math.max(.7, m)) * (REDUCED ? 1.7 : 1) / .7}   // / .7: 30% slower (Kade, 2026-11-29);
 }
 function fieldQ(off, band){ return off < band * .5 ? 3 : off <= band ? 2 : off < band * 1.6 ? 1 : 0; }
+/* The luck zone (Kade, 2026-12-01: "a yellow luck zone when putting and throwing that gives a percentage from the center of
+   the bar. This should encroach on the current green bar"). On the practice bars the green is now the middle 70% of what it
+   was, and the yellow runs from there out to 115%. A tap in the yellow is a coin flip weighted by how close to the center it
+   landed: 90% at the green's edge down to 30% at the yellow's outer edge. A win counts as Good, a loss as a little early or
+   late. About as many good taps as before, with some near misses saved and some edge taps lost. Friends contests keep the
+   plain green, so everyone plays the same bar. Clutch and playoff putts keep their own meter. */
+const FIELD_GREEN = .7, FIELD_LUCK = 1.15;
+function fieldTapQ(off, band, noLuck){
+  if (noLuck) return {q: fieldQ(off, band), luck: null};
+  if (off < band * .5) return {q: 3, luck: null};
+  if (off <= band * FIELD_GREEN) return {q: 2, luck: null};
+  if (off <= band * FIELD_LUCK){ const p = Math.round(90 - 60 * (off - band * FIELD_GREEN) / (band * (FIELD_LUCK - FIELD_GREEN))), won = Math.random() * 100 < p; return {q: won ? 2 : 1, luck: {p, won}}; }
+  return {q: off < band * 1.6 ? 1 : 0, luck: null};
+}
+function fieldLuckWord(L, q, early){ return L ? (L.won ? `Lucky! (${L.p}%)` : `Unlucky (${L.p}%)`) : fieldWord(q, early); }
 function fieldWord(q, early){
   if (q === 3) return "Perfect!";
   if (q === 2) return "Good";
@@ -8351,7 +8367,8 @@ function fieldBar(id, label, H, center, o){
   // o.reach < 1: a hole out of reach (Kade, 2026-11-29: "show it on the bar rather than a text warning"). The bar is the whole hole;
   // the marker only runs over the part your arm reaches, the rest is locked, and the green sits out in the locked part where you can't get to it
   const reach = o && o.reach < 1 ? o.reach : 1, pc = v => (v * 100).toFixed(1) + "%";
-  const sweet = c => `<i class="focus-sweet${reach < 1 ? " fw-ghost" : ""}" style="left:${pc(c - H.band)};width:${pc(H.band * 2)}"></i>`;
+  const sweet = c => reach < 1 || H.noLuck ? `<i class="focus-sweet${reach < 1 ? " fw-ghost" : ""}" style="left:${pc(c - H.band)};width:${pc(H.band * 2)}"></i>`
+    : `<i class="focus-luck" style="left:${pc(c - H.band * FIELD_LUCK)};width:${pc(H.band * FIELD_LUCK * 2)}"></i><i class="focus-sweet" style="left:${pc(c - H.band * FIELD_GREEN)};width:${pc(H.band * FIELD_GREEN * 2)}"></i>`;
   return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>Hole ${o.need} ft</b></i>` : sweet(center)}<i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
@@ -8365,7 +8382,7 @@ function fieldSetup(){
       ["fw-spow", `Power · ${L.dist} ft`, pow, Math.min(1 - aim.band, L.dist / SCR_MAX), {pow: 2}]], btn: ["Aim", "Throw"]}; }
   const d = fieldDist(), ct = typeof ctFor === "function" ? ctFor("putting") : null, roll = j => ct ? ctRoll(ct.used * 3 + j) : Math.random();
   if (!FS.putt){ FS.putt = ct ? 15 + Math.floor(roll(0) * 16) : d.lo + Math.floor(Math.random() * (d.hi - d.lo + 1)); FS.puttC = null; }
-  const ft = FS.putt, H = ct ? {band: .09, period: 1500 / .7} : fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
+  const ft = FS.putt, H = ct ? {band: .09, period: 1500 / .7, noLuck: true} : fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
   // the green sits somewhere new on the bar every putt (Kade, 2026-11-28: "randomize the green every putt")
   if (FS.puttC == null){ const m = H.band + .04; FS.puttC = m + roll(1) * Math.max(0, 1 - 2 * m); }
   return {k, ft, bars: [["fw-putt", ft + " ft", H, FS.puttC]], btn: ["Putt"]};
@@ -8436,21 +8453,21 @@ function fieldTap(){
   const ct = fieldG() === "putt" && typeof ctFor === "function" ? ctFor("putting") : null;
   if (ct && FS.i === 0 && !FS.ctOn){ if (!ctBegin()){ const out = document.getElementById("fw-out"); if (out) out.textContent = ctWhyNot(); return; } FS.ctOn = true; }
   const S = FS.S, [id, , H, center] = S.bars[FS.i], x = FS.shown.x, off = Math.abs(x - center);
-  const early = FS.shown.rising ? x < center : x > center, q = fieldQ(off, H.band);
-  FS.res.push({x, off, q, early, H, center});
+  const early = FS.shown.rising ? x < center : x > center, T = fieldTapQ(off, H.band, H.noLuck), q = T.q;
+  FS.res.push({x, off, q, early, H, center, luck: T.luck});
   const el = document.getElementById(id); if (el){ el.classList.remove("live"); el.classList.add(q >= 2 ? "hit" : "miss"); }
   fwSfx("stop" + q);
   if (FS.i + 1 < S.bars.length){
     FS.i++; FS.t0 = performance.now();
     const nx = document.getElementById(S.bars[FS.i][0]); if (nx) nx.classList.add("live");
     const btn = document.getElementById("fw-go"); if (btn) btn.textContent = S.btn[FS.i] || S.btn[0];
-    const out = document.getElementById("fw-out"); if (out) out.textContent = fieldWord(q, early);
+    const out = document.getElementById("fw-out"); if (out) out.textContent = fieldLuckWord(T.luck, q, early);
     return;
   }
   FS.busy = true;
   const btn = document.getElementById("fw-go"); if (btn) btn.disabled = true;
   const R = fieldResult(S), next = () => { if (state.screen === "field"){ if (fieldG() === "putt" || fieldG() === "scr" || fieldG() === "drive"){ FS.putt = 0; FS.lie = null; FS.hole = null; render(); fwSfx("next"); } else fieldStart(); } };
-  const out = document.getElementById("fw-out"); if (out){ out.textContent = R.word; out.className = "fw-out"; }
+  const out = document.getElementById("fw-out"); if (out){ out.textContent = T.luck ? fieldLuckWord(T.luck) : R.word; out.className = "fw-out"; }
   fw2dPlay(R).then(shown => { if (fieldG() !== R.g || state.screen !== "field") return; fieldShow(R, !shown); setTimeout(next, shown ? 900 : 1300); });
 }
 /* Works out the attempt and awards its points; fieldShow tells you after the 3D view has played it. */
