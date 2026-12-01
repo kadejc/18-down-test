@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit c91d110 -->
+<!-- 18 Down test build: branch graphics, commit 6a0fade -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1747,6 +1747,19 @@ html, body { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .achv-near { transition: none; } }
 .achv-card em.achv-rw { color: var(--band); opacity: .9; }
 .pr-star { color: var(--band); font-family: var(--label); font-size: .85em; font-weight: 700; white-space: nowrap; }
+
+/* Gear tabs and the unlock i on special gear (2026-12-01) */
+.gear-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.gear-tabs .chip { font-size: 13px; padding: 6px 10px; }
+.gear-tabs .gt-gold[aria-selected="true"] { background: linear-gradient(135deg, #fff1a8, #d4af37); color: #3a2a00; }
+.gear-tabs .gt-hof[aria-selected="true"] { background: #141414; color: #e6c34a; box-shadow: inset 0 0 0 2px #d4af37; }
+.gear-tabs .gt-plat[aria-selected="true"] { background: linear-gradient(135deg, #f7f8fa, #9aa1aa); color: #1d1d1f; }
+.gear-tabs .gt-dia[aria-selected="true"] { background: linear-gradient(135deg, #b9f2ff, #6d36d6); color: #fff; }
+.gear-tabs .gt-legend[aria-selected="true"] { background: linear-gradient(135deg, #141414 40%, #ff9a1f); color: #ffe066; }
+.it-wrap { position: relative; display: inline-block; }
+.it-wrap > .itip { position: absolute; top: 0; right: 0; }
+.it-wrap .dw-disc.locked .disc-art, .it-wrap .cl-item.locked .cl-art { opacity: 1; filter: none; }   /* special gear shows off even before it opens */
+.it-wrap .dw-disc { width: 80px; } .it-wrap .dw-disc .disc-art { width: 60px; height: 60px; } .it-wrap .cl-item .cl-art { width: 74px; height: 62px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -5600,7 +5613,8 @@ const DISCS = [
   {name: "Backhand Ace", c: "#ff8a3d", price: 25000, pat: "glow", ach: "ace_bh"}, {name: "Forehand Ace", c: "#5ec8ff", price: 25000, pat: "glow", ach: "ace_fh"},
   {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace"},
   // prestige 4 and 5 discs (2026-12-01)
-  {name: "Diamond Cut", c: "#8fe9ff", price: 120000, pat: "halo", pr: 4}, {name: "Legend", c: "#1d1d1f", price: 150000, pat: "star", pr: 5}
+  {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 4, ach: "w_worlds"}, {name: "Black Hole", c: "#000000", price: 150000, pat: "blackhole", pr: 5, ach: "in100"},
+  {name: "Vinyl", c: "#121212", price: 45000, pat: "record", pr: 2, ach: "rr1075"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 3, ach: "intight"}
 ];
 const LEAVES = [[-14, -16, 0.5, "#c8421c"], [12, -18, -0.7, "#e08a1e"], [-20, 6, 2.2, "#8a4b20"], [3, -2, 1.2, "#d9a514"], [19, 4, -2.0, "#c8421c"], [-6, 19, 0.2, "#e08a1e"], [13, 21, 2.7, "#8a4b20"], [-24, -6, -1.1, "#d9a514"], [24, -9, 1.9, "#8a4b20"]];   // x, y, turn, color on a disc of radius 34
 const SPARKS = [[-22, -18, 3.2], [23, -15, 2.6], [-25, 9, 2.4], [24, 13, 3.2], [0, 25, 2.6], [1, -27, 2.2]];
@@ -5645,6 +5659,24 @@ function discSVG(i){
     for (let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5 - 0.35, tw = 38 * Math.PI / 180, D = Math.PI / 180;
       art += `<path d="M${P(7, a + tw)} Q${P(20, a + tw * .75 - 10 * D)} ${P(31, a - 12 * D)} A31 31 0 0 1 ${P(31, a + 14 * D)} Q${P(20, a + tw * .6 + 16 * D)} ${P(7, a + tw)}Z" fill="rgba(20,22,23,.22)" stroke="#141617" stroke-width="2.6" stroke-linejoin="round"/>`; }
     art += `<circle cx="40" cy="40" r="7" fill="#8fe0ec" stroke="#141617" stroke-width="2.6"/><circle cx="40" cy="40" r="2.2" fill="#141617"/>`;
+  } else if (d.pat === "record"){   // Hall of Fame: a vinyl record
+    art = `<g clip-path="url(#dc${i})"><circle cx="40" cy="40" r="34" fill="#121212"/>${[14, 16.5, 19, 21.5, 24, 26.5, 29, 31.5].map(r => `<circle cx="40" cy="40" r="${r}" fill="none" stroke="#2c2c2c" stroke-width=".9"/>`).join("")}`
+      + `<path d="M16 30 A26 26 0 0 1 30 16" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="4"/><path d="M64 50 A26 26 0 0 1 50 64" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="4"/>`
+      + `<circle cx="40" cy="40" r="11" fill="#d4af37"/><circle cx="40" cy="40" r="7.5" fill="none" stroke="#7a5a10" stroke-width="1"/><circle cx="40" cy="40" r="2" fill="#f2efd8"/></g>`;
+  } else if (d.pat === "lava"){   // Platinum: molten cracks
+    const cr = "M10 34 l9 4 l6 -6 l9 5 l6 -3 M30 58 l6 -8 l8 2 l5 -9 l9 -3 M50 16 l-2 9 l7 6 l-1 8 l9 6";
+    art = `<defs><radialGradient id="dl${i}"><stop offset="0" stop-color="#5a1405"/><stop offset="1" stop-color="#0e0302"/></radialGradient></defs><g clip-path="url(#dc${i})"><circle cx="40" cy="40" r="34" fill="url(#dl${i})"/>`
+      + `<circle cx="26" cy="48" r="9" fill="#ff5a14" opacity=".35"/><circle cx="54" cy="30" r="8" fill="#ff5a14" opacity=".3"/>`
+      + `<path d="${cr}" fill="none" stroke="#ff7a1a" stroke-width="4.5" opacity=".55" stroke-linejoin="round"/><path d="${cr}" fill="none" stroke="#ffd04a" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+  } else if (d.pat === "galaxy"){   // Diamond: a spiral galaxy
+    const rr = mulberry32(11); let st = ""; for (let k = 0; k < 26; k++) st += `<circle cx="${(8 + rr() * 64).toFixed(1)}" cy="${(8 + rr() * 64).toFixed(1)}" r="${(.4 + rr() * .7).toFixed(2)}" fill="#fff"/>`;
+    art = `<defs><radialGradient id="dx${i}"><stop offset="0" stop-color="#ffffff"/><stop offset=".12" stop-color="#ffd6f5"/><stop offset=".4" stop-color="#6d36d6"/><stop offset="1" stop-color="#0a0a26"/></radialGradient></defs><g clip-path="url(#dc${i})"><circle cx="40" cy="40" r="34" fill="url(#dx${i})"/>${st}`
+      + `<path d="M40 40 Q52 28 64 38 Q60 60 36 62" fill="none" stroke="#ff7ad9" stroke-width="3.2" opacity=".75" stroke-linecap="round"/><path d="M40 40 Q28 52 16 42 Q20 20 44 18" fill="none" stroke="#5fe0ff" stroke-width="3.2" opacity=".75" stroke-linecap="round"/></g>`
+      + `<path d="M58 14 l1.2 3.6 3.6 1.2 -3.6 1.2 -1.2 3.6 -1.2 -3.6 -3.6 -1.2 3.6 -1.2z" fill="#fff"/>`;
+  } else if (d.pat === "blackhole"){   // Legend: a black hole in a gold ring
+    art = `<defs><radialGradient id="db${i}"><stop offset="0" stop-color="#000"/><stop offset=".33" stop-color="#000"/><stop offset=".4" stop-color="#fff6c9"/><stop offset=".5" stop-color="#ffcf4a"/><stop offset=".66" stop-color="#ff7a1a"/><stop offset=".82" stop-color="#5a1a00"/><stop offset="1" stop-color="#0b0300"/></radialGradient></defs>`
+      + `<g clip-path="url(#dc${i})"><circle cx="40" cy="40" r="34" fill="url(#db${i})"/><path d="M40 26 A14 14 0 0 1 54 40 M40 54 A14 14 0 0 1 26 40" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>`
+      + `<path d="M12 40 Q20 22 40 22 M68 40 Q60 58 40 58" fill="none" stroke="#ffe066" stroke-width="2" opacity=".7"/></g>`;
   } else if (d.pat === "glow") glow = `<circle cx="40" cy="40" r="40" fill="url(#dg${i})"/>`;
   return `<svg class="disc-art" viewBox="0 0 80 80" aria-hidden="true"><defs><clipPath id="dc${i}"><circle cx="40" cy="40" r="34"/></clipPath><radialGradient id="dg${i}"><stop offset=".7" stop-color="#c8ff7a"/><stop offset="1" stop-color="#c8ff7a" stop-opacity="0"/></radialGradient></defs>
     ${glow}${art}<circle cx="40" cy="40" r="${d.pat === "glow" ? 31 : 34}" fill="${d.pat === "glow" ? d.c : "none"}" stroke="#10272a" stroke-width="3"/>
@@ -5653,8 +5685,14 @@ function discSVG(i){
     <path d="M18 28 a26 26 0 0 1 20 -14" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/></svg>`;
 }
 /* The same artwork on a canvas: a circle of radius r at the origin. Callers squash the canvas first when the disc is seen edge-on. */
+const DISC_SVG_PATS = new Set(["record", "lava", "galaxy", "blackhole"]), DISC_URI = new Map();
+function discURI(i){ if (!DISC_URI.has(i)) DISC_URI.set(i, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(discSVG(i).replace('<svg class="disc-art"', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"'))); return DISC_URI.get(i); }
 function discArt(g, i, r){
   const d = DISCS[i]; if (!d || !d.pat || r < 2.5) return;
+  if (DISC_SVG_PATS.has(d.pat)){   // the prestige discs: the shop art itself, as an image
+    const im = clImg(discURI(i)); if (!im) return; const s = r / 34;
+    g.save(); g.beginPath(); g.arc(0, 0, Math.max(1, r - .8), 0, Math.PI * 2); g.clip(); g.drawImage(im, -40 * s, -40 * s, 80 * s, 80 * s); g.restore(); return;
+  }
   if (d.pat === "glow"){
     const gr = g.createRadialGradient(0, 0, r * 0.9, 0, 0, r * 1.7); gr.addColorStop(0, "rgba(200,255,122,.55)"); gr.addColorStop(1, "rgba(200,255,122,0)");
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * 1.7, 0, Math.PI * 2); g.arc(0, 0, r, 0, Math.PI * 2, true); g.fill(); return;
@@ -5765,7 +5803,8 @@ const CLOTHES = {
     CL("Hundred visor", "#2f8a5c", 10000, "visor", 0, "pm100"), CL("Houdini bucket", "#3c3a2a", 15000, "bucket", 0, "sr10"), CL("18 Down visor", "#0b3a40", 25000, "visor", 0, "eighteen"),
     CL("Cannon cap", "#6b6b6b", 15000, null, 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie", 0, "coll100"),
     // prestige 4 and 5 (2026-12-01)
-    CL("Diamond cap", "#b9f2ff", 80000, null, 4), CL("Legend visor", "#1d1d1f", 100000, "visor", 5)],
+    CL("Diamond halo", "#b9f2ff", 80000, "halo", 4, "pm1000"), CL("Crown of Fire", "#ff9a1f", 100000, "inferno", 5, "rr1100"),
+    CL("Laurel wreath", "#e6c34a", 45000, "laurel", 2, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 3, "w_champ")],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
@@ -5778,17 +5817,18 @@ const CLOTHES = {
     CL("Playoffs Champ", "#ff9f1c", 40000, null, 0, "w_playoff"), CL("Championship", "#00a6a6", 50000, null, 0, "w_champ"),
     CL("Thousand", "#1aa39a", 10000, null, 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, null, 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, null, 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, null, 0, "rr1100"),
     CL("Historian", "#8a6d4b", 25000, null, 0, "coll250"),
-    CL("Diamond", "#b9f2ff", 90000, null, 4), CL("Legend", "#c9a227", 120000, null, 5)],
+    CL("Galaxy", "#2a1b6e", 90000, "galaxy", 4, "r1050"), CL("Black Gold", "#0d0d0f", 120000, "blackgold", 5, "eighteen"),
+    CL("Chain Mail", "#4f565c", 45000, "chainmail", 2, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 3, "comp700")],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
     CL("Cow print", "#fbf8ee", 20000, "cow"), CL("Kilt", "#2f6a3a", 20000, "kilt"), CL("Speedo", "#c8102e", 20000, "speedo"),
     CL("Disco Pants", "#c9ccd3", 20000, "disco"), CL("Assless Chaps", "#7a4a24", 20000, "chaps"),
-    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Platinum", "#e5e4e2", 50000, null, 3),
+    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 3, "sr10"),
     // achievement shorts (2026-12-01)
     CL("Escape", "#4a5332", 10000, null, 0, "sr5"), CL("Fairway", "#3d8b37", 20000, null, 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, null, 0, "df20_fh"),
     CL("Bogey-free", "#f4f4f4", 10000, null, 0, "clean"),
-    CL("Hall of Fame", "#1d1d1f", 40000, null, 2), CL("Diamond", "#8fd8ef", 70000, null, 4), CL("Legend", "#1d1d1f", 90000, null, 5)],
+    CL("Checkerboard", "#141414", 40000, "checker", 2, "df20_bh"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 4, "prl10"), CL("Inferno", "#ff5a14", 90000, "inferno", 5, "ace")],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -5905,6 +5945,8 @@ const PRESTIGE_TIERS = 5, PRESTIGE_RATING = 10;
 /* Prestige stops at 5 (Kade, 2026-12-01): +25 tiers and +50 rating at most, so every restart still counts. Each level opens
    a full set to buy: 1 Gold, 2 Hall of Fame, 3 Platinum, 4 Diamond, 5 Legend (black and gold). */
 const PRESTIGE_MAX = 5, PRESTIGE_SETS = ["", "Gold", "Hall of Fame", "Platinum", "Diamond", "Legend"];
+/* The Gear tabs: index 2 to 5 is the prestige that set needs. */
+const GEAR_TABS = [["shop", "Shop"], ["gold", "Gold"], ["hof", "Hall of Fame"], ["plat", "Platinum"], ["dia", "Diamond"], ["legend", "Legend"]];
 function mePrestige(me){ return (me && me.prestige) || 0; }
 /* Form (Kade, 2026-11-26: "you get better with training and playing well in events, worse with bad performances").
    On top of the tiers you buy, each skill carries form, in tiers, from FORM_MIN to FORM_MAX. Practice at the park adds
@@ -5947,8 +5989,8 @@ function formFromEvent(place, of, tierId){
 function prestigeLocked(it){ return (it && it.pr || 0) > mePrestige(meLoad()) || !!(it && it.ach && typeof achvLoad === "function" && !achvLoad()[it.ach]); }
 /* What a locked item says on the shelf: the achievement or prestige that opens it, else Locked (not enough money). */
 function lockWhy(it){
-  if (it && it.ach && typeof achvLoad === "function" && !achvLoad()[it.ach]){ const a = ACHV_BY_ID.get(it.ach); return "★ " + (a ? a.name : "Achievement"); }
   if (it && (it.pr || 0) > mePrestige(meLoad())) return "Prestige " + it.pr;
+  if (it && it.ach && typeof achvLoad === "function" && !achvLoad()[it.ach]){ const a = ACHV_BY_ID.get(it.ach); return "★ " + (a ? a.name : "Achievement"); }
   return "Locked";
 }
 /* The shop items an achievement opens, for the Achievements screen. */
@@ -6171,6 +6213,8 @@ app.addEventListener("click", ev => {
     state.screen = el.dataset.screen;
     render();
     window.scrollTo(0, 0);
+  } else if (act === "gearTab"){
+    ui.gearTab = el.dataset.tab; ui.clothBuy = null; ui.discBuy = null; render();
   } else if (act === "shopTab"){
     ui.shopTab = el.dataset.tab;
     render();
@@ -6648,6 +6692,9 @@ window.addEventListener("resize", () => { if (document.getElementById("shop-canv
    the canvas figures (shop, friend card, Distance Comp, Disc Runner) and the putting guy draw the same
    art as images so every view matches. */
 const CL_INK = "#10272a";
+/* Gradient ids in the art are fixed per style: the art also becomes image URIs, which must not change from frame to frame. */
+/* A four-point sparkle at (x, y), size s. */
+function clSpark(x, y, s, c){ return `<path d="M${x} ${y - s} L${x + s * .26} ${y - s * .26} L${x + s} ${y} L${x + s * .26} ${y + s * .26} L${x} ${y + s} L${x - s * .26} ${y + s * .26} L${x - s} ${y} L${x - s * .26} ${y - s * .26}Z" fill="${c}"/>`; }
 
 function lookFull(look){
   const L = look || {}, at = (k, d) => (CLOTHES[k] && CLOTHES[k][L[k]]) ? L[k] : d;
@@ -6673,6 +6720,33 @@ function clHat(type, c){
     + `<path d="M21 36 Q22 45 34 46 Q60 50 86 46 Q98 45 99 36 Q96 43 84 42 Q60 38 36 42 Q24 43 21 36Z" fill="#e8c36a" stroke="${I}" stroke-width="2" stroke-linejoin="round"/>`
     + `<path d="M26 42 Q60 50 94 42" fill="none" stroke="#c8102e" stroke-width="2" stroke-dasharray="3 3"/>${[30, 45, 60, 75, 90].map(x => `<circle cx="${x}" cy="${x < 35 || x > 85 ? 44 : 47}" r="1.6" fill="#2f8a5c"/>`).join("")}`;
   if (type === "santa") return `<path d="M43 40 Q46 18 64 14 Q82 12 88 30 Q84 26 76 26 Q78 32 77 40Z" fill="#c8102e" stroke="${I}" stroke-width="2"/><circle cx="89" cy="32" r="5.5" fill="#fbf8ee" stroke="${I}" stroke-width="1.8"/><rect x="39" y="37" width="42" height="9" rx="4.5" fill="#fbf8ee" stroke="${I}" stroke-width="2"/>`;
+  // prestige hats (2026-12-01): the higher the prestige, the wilder
+  if (type === "laurel"){   // Hall of Fame: a gold laurel wreath
+    let s = `<path d="M42 44 A18 17 0 0 1 78 44" fill="none" stroke="#8a6a1c" stroke-width="2.2"/>`;
+    for (let k = 0; k < 7; k++){
+      const t = Math.PI * (1 + k * 0.07), x = 60 + 19 * Math.cos(t), y = 45 + 18 * Math.sin(t), rot = t * 180 / Math.PI + 90;
+      for (const [xx, rr] of [[x, rot - 30], [120 - x, 180 - rot + 30]]) s += `<ellipse cx="${xx.toFixed(1)}" cy="${y.toFixed(1)}" rx="5.4" ry="2.4" transform="rotate(${rr.toFixed(0)} ${xx.toFixed(1)} ${y.toFixed(1)})" fill="#e6c34a" stroke="#7a5a10" stroke-width="1"/>`;
+    }
+    return s + `<circle cx="60" cy="27" r="2.4" fill="#fff1a8" stroke="#7a5a10" stroke-width="1"/>`;
+  }
+  if (type === "crown") return `<path d="M42 46 L39 23 L50 33 L55 16 L60 31 L65 16 L70 33 L81 23 L78 46Z" fill="#e6be3a" stroke="${I}" stroke-width="2" stroke-linejoin="round"/><path d="M60 31 L65 16 L70 33 L81 23 L78 46 H66Z" fill="rgba(16,39,42,.15)"/>`
+    + `<rect x="41" y="40" width="38" height="7" rx="2" fill="#c99a1e" stroke="${I}" stroke-width="2"/>`
+    + [[49, "#e0352b"], [60, "#2fb8ff"], [71, "#5ac46a"]].map(([x, c2]) => `<circle cx="${x}" cy="43.5" r="2.5" fill="${c2}" stroke="${I}" stroke-width="1"/>`).join("")
+    + [[39, 23], [55, 16], [65, 16], [81, 23]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#fff6c9" stroke="${I}" stroke-width="1"/>`).join("");
+  if (type === "halo"){   // Diamond: a glowing ring over the head, with sparkles
+    const id = "chg";
+    return `<defs><radialGradient id="${id}"><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset=".78" stop-color="#b9f2ff" stop-opacity=".95"/><stop offset="1" stop-color="#b9f2ff" stop-opacity="0"/></radialGradient></defs>`
+      + `<ellipse cx="60" cy="20" rx="24" ry="9" fill="url(#${id})"/><ellipse cx="60" cy="20" rx="15" ry="4.2" fill="none" stroke="#ffffff" stroke-width="3.4"/><ellipse cx="60" cy="20" rx="15" ry="4.2" fill="none" stroke="#3fc8f0" stroke-width="1.3"/>`
+      + clSpark(40, 14, 3.4, "#e9fbff") + clSpark(82, 24, 2.8, "#e9fbff") + clSpark(72, 10, 2.2, "#ffffff");
+  }
+  if (type === "inferno"){   // Legend: a black and gold crown of fire
+    const id = "cig";
+    return `<defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffe066"/></linearGradient></defs>`
+      + `<path d="M40 44 Q35 30 43 21 Q44 30 49 30 Q45 15 56 4 Q55 17 61 21 Q62 9 71 2 Q68 15 74 23 Q78 17 83 14 Q85 30 80 44Z" fill="url(#${id})" stroke="${I}" stroke-width="2" stroke-linejoin="round"/>`
+      + `<path d="M46 44 Q44 34 50 30 Q52 36 56 36 Q55 26 62 19 Q63 29 68 31 Q72 27 75 27 Q77 36 74 44Z" fill="#fff2a8" opacity=".85"/>`
+      + `<rect x="40" y="39" width="40" height="8" rx="2" fill="#141414" stroke="${I}" stroke-width="2"/><path d="M42 43 H78" stroke="#d4af37" stroke-width="2"/>`
+      + [46, 53, 60, 67, 74].map(x => `<path d="M${x} 41 l2 2.5 -2 2.5 -2 -2.5z" fill="#ffd23f"/>`).join("");
+  }
   // plain cap: crown with a shadow side, a curved brim that sticks out a little
   return `<path d="M42 44 A18 17 0 0 1 78 44 Z" fill="${c}" stroke="${I}" stroke-width="2.4"/><path d="M60 27 A18 17 0 0 1 78 44 L67 44 Q67 33 60 27Z" fill="rgba(16,39,42,.16)"/><path d="M40 44 Q60 39 80 44 Q81 48 78 49 Q60 45 42 49 Q39 48 40 44Z" fill="${clShade(c)}" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="27" r="2" fill="${c}" stroke="${I}" stroke-width="1.6"/>`;
 }
@@ -6689,6 +6763,33 @@ function clShirtPat(type, c, skin, noText){
   if (type === "freeman") return `<rect x="0" y="60" width="120" height="80" fill="#fff1f3"/>` + [[46, 72], [66, 70], [56, 86], [76, 88], [44, 100], [64, 104], [52, 116], [76, 114], [24, 84], [96, 78], [28, 110], [98, 106]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${(i * 37) % 50 - 25})"><path d="M0 7 Q-6 2 -5.5 -2 Q0 -5 5.5 -2 Q6 2 0 7Z" fill="#e4253f" stroke="${CL_INK}" stroke-width=".6"/><path d="M-4 -3 L-1.5 -6 L0 -3.5 L1.5 -6 L4 -3 Z" fill="#3fa64a"/><circle cx="-2" cy="0" r=".5" fill="#ffe08a"/><circle cx="2" cy="1" r=".5" fill="#ffe08a"/><circle cx="0" cy="3.5" r=".5" fill="#ffe08a"/></g>`).join("");
   if (type === "hero") return `<rect x="0" y="60" width="120" height="80" fill="#2456b8"/><path d="M60 72 L74 80 L60 100 L46 80Z" fill="#ffd23f" stroke="#c8102e" stroke-width="2.4" stroke-linejoin="round"/><path d="M60 77 L56 85 L60 85 L58 93 L65 82 L61 82 L63 77Z" fill="#c8102e"/><rect x="38" y="112" width="44" height="6" fill="#c8102e"/><rect x="57" y="111" width="6" height="8" rx="1" fill="#ffd23f" stroke="${CL_INK}" stroke-width="1"/>`;
   if (type === "pads") return `<rect x="0" y="60" width="120" height="80" fill="#7a2335"/><path d="M30 80 l6 3 M90 80 l-6 3" stroke="#fbf8ee" stroke-width="3"/><text x="60" y="108" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" fill="#fbf8ee" stroke="${CL_INK}" stroke-width="1" paint-order="stroke">18</text>`;
+  // prestige shirts (2026-12-01)
+  if (type === "chainmail"){   // Hall of Fame: basket chain mail with gold trim
+    let s = `<rect x="0" y="60" width="120" height="80" fill="#4f565c"/>`;
+    for (let y = 62, r = 0; y < 142; y += 5, r++) for (let x = (r % 2) * 3; x < 123; x += 6) s += `<circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#c9ced3" stroke-width="1.3"/>`;
+    return s + `<rect x="0" y="60" width="120" height="5" fill="#d4af37"/><path d="M47 60 L60 73 L73 60" fill="none" stroke="#d4af37" stroke-width="3"/><rect x="0" y="134" width="120" height="6" fill="#d4af37"/>`;
+  }
+  if (type === "lightning"){   // Platinum: a storm, bolts glowing
+    const id = "clg", B = "M0 0 h8 l-5 10 h6 l-12 18 l3 -12 h-6z";
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a66"/><stop offset="1" stop-color="#090b1c"/></linearGradient></defs><rect x="0" y="60" width="120" height="80" fill="url(#${id})"/>`
+      + [[54, 68, 1.7], [22, 86, 1], [90, 82, 1.15], [72, 112, .95], [32, 116, .8], [102, 118, .7]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="${B}" fill="none" stroke="#8fd3ff" stroke-width="4.5" opacity=".45" stroke-linejoin="round"/><path d="${B}" fill="#ffe94d" stroke="#ffffff" stroke-width=".8" stroke-linejoin="round"/></g>`).join("");
+  }
+  if (type === "galaxy"){   // Diamond: deep space, nebulas and stars
+    const id = "cgg", r = mulberry32(7); let st = "";
+    for (let i = 0; i < 60; i++) st += `<circle cx="${(r() * 120).toFixed(1)}" cy="${(60 + r() * 80).toFixed(1)}" r="${(r() < .85 ? .5 + r() * .6 : 1.4).toFixed(2)}" fill="#ffffff" opacity="${(.5 + r() * .5).toFixed(2)}"/>`;
+    return `<defs><radialGradient id="${id}a" cx=".35" cy=".4" r=".75"><stop offset="0" stop-color="#7b3fe4"/><stop offset=".5" stop-color="#2a1b6e"/><stop offset="1" stop-color="#090a24"/></radialGradient>`
+      + `<radialGradient id="${id}b"><stop offset="0" stop-color="#ff5fc8" stop-opacity=".8"/><stop offset="1" stop-color="#ff5fc8" stop-opacity="0"/></radialGradient><radialGradient id="${id}c"><stop offset="0" stop-color="#3fe0ff" stop-opacity=".65"/><stop offset="1" stop-color="#3fe0ff" stop-opacity="0"/></radialGradient></defs>`
+      + `<rect x="0" y="60" width="120" height="80" fill="url(#${id}a)"/><ellipse cx="78" cy="88" rx="34" ry="17" fill="url(#${id}b)" transform="rotate(-20 78 88)"/><ellipse cx="36" cy="118" rx="30" ry="13" fill="url(#${id}c)" transform="rotate(15 36 118)"/>${st}`
+      + clSpark(30, 76, 4, "#ffffff") + clSpark(92, 122, 3.4, "#e9fbff") + clSpark(64, 102, 2.6, "#ffffff");
+  }
+  if (type === "blackgold"){   // Legend: black, a gold sash, molten cracks
+    const id = "cbg", crack = "M84 64 l5 9 l-4 7 l7 10 l-3 8 l6 9 M18 96 l6 6 l-2 8 l7 7 M100 104 l-6 8 l3 9";
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#d4af37"/><stop offset="1" stop-color="#7a5a10"/></linearGradient></defs>`
+      + `<rect x="0" y="60" width="120" height="80" fill="#0d0d0f"/><path d="M18 60 L42 60 L104 140 L80 140Z" fill="url(#${id})"/><path d="M24 60 L36 60 L96 140 L86 140Z" fill="rgba(255,255,255,.18)"/>`
+      + `<path d="${crack}" fill="none" stroke="#ff9a1f" stroke-width="4" opacity=".35" stroke-linejoin="round"/><path d="${crack}" fill="none" stroke="#ffcf4a" stroke-width="1.4" stroke-linejoin="round"/>`
+      + `<path d="M6 128 q8 -9 16 0 t16 0 M86 70 q6 -7 12 0 t12 0" fill="none" stroke="#d4af37" stroke-width="1.6"/><path d="M47 60 Q60 69 73 60" fill="none" stroke="url(#${id})" stroke-width="3.4"/>`
+      + clSpark(64, 92, 3, "#fff1a8");
+  }
   if (type === "bare") return `<rect x="0" y="60" width="120" height="80" fill="${skin}"/><path d="M47 84 Q53 88 59 84 M61 84 Q67 88 73 84" stroke="rgba(0,0,0,.25)" stroke-width="1.5" fill="none"/><circle cx="60" cy="104" r="1.2" fill="rgba(0,0,0,.35)"/><path d="M50 62 Q52 82 60 86 Q68 82 70 62" fill="none" stroke="#e2b42b" stroke-width="2.6" stroke-dasharray="2.5 1.2"/><circle cx="60" cy="90" r="4.5" fill="#ffd23f" stroke="#a87b10" stroke-width="1.4"/>`;
   return `<rect x="0" y="60" width="120" height="80" fill="${c}"/>`;
 }
@@ -6717,6 +6818,11 @@ function clShortsPat(t, c){
   }
   if (t === "chaps") return `<rect x="28" y="110" width="66" height="76" fill="#7a4a24"/><path d="M60 116 V182" stroke="#5a3418" stroke-width="2"/><path d="M38 116 h44 v7 h-44z" fill="#3a2414"/><rect x="55" y="115" width="10" height="9" rx="1.5" fill="#d6d9dc" stroke="${CL_INK}" stroke-width="1.2"/>`
     + `<path d="M52 124 Q60 128 68 124 L63 140 h-6Z" fill="#1d1d1f"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<path d="M${38.6 + i * .1} ${130 + i * 5} h-5 M${82.4 - i * .1} ${130 + i * 5} h5" stroke="#5a3418" stroke-width="2"/>`).join("")}<path d="M44 132 q4 30 2 46 M76 132 q-4 30 -2 46" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/>`;
+  // prestige shorts (2026-12-01)
+  if (t === "checker"){ let s = ""; for (let y = 110, r = 0; y < 160; y += 6, r++) for (let x = 30, k = 0; x < 90; x += 6, k++) s += `<rect x="${x}" y="${y}" width="6" height="6" fill="${(r + k) % 2 ? "#f4f1dc" : "#141414"}"/>`; return s + `<rect x="30" y="110" width="60" height="4" fill="#d4af37"/>`; }
+  if (t === "chrome"){ const id = "csg"; return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f8fa"/><stop offset=".3" stop-color="#9aa1aa"/><stop offset=".5" stop-color="#eef0f3"/><stop offset=".75" stop-color="#6f7782"/><stop offset="1" stop-color="#d6dae0"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#${id})"/><path d="M40 110 L30 124 M58 110 L36 160 M66 110 L46 160" stroke="rgba(255,255,255,.75)" stroke-width="2.2"/>`; }
+  if (t === "rainbow") return ["#ff4d4d", "#ff9a1f", "#ffe14d", "#4fd36b", "#3fa8ff", "#9a5bff"].map((c2, i) => `<rect x="${30 + i * 10}" y="110" width="10" height="50" fill="${c2}"/>`).join("") + `<rect x="30" y="110" width="60" height="50" fill="rgba(255,255,255,.12)"/>` + clSpark(44, 124, 3, "#ffffff") + clSpark(74, 144, 2.6, "#ffffff");
+  if (t === "inferno"){ const id = "cfg"; return `<defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".6" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffe066"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="#0d0d0f"/><path d="M30 160 Q32 140 38 146 Q38 128 46 138 Q48 120 56 134 Q60 118 64 132 Q70 120 72 138 Q78 128 80 146 Q86 136 90 160Z" fill="url(#${id})"/><path d="M38 160 Q42 148 46 152 Q50 140 56 150 Q60 138 64 150 Q70 142 72 152 Q78 148 82 160Z" fill="#fff2a8" opacity=".8"/><rect x="30" y="110" width="60" height="5" fill="#d4af37"/>`; }
   if (t === "speedo") return `<rect x="30" y="110" width="60" height="30" fill="#c8102e"/><path d="M38 118 h44" stroke="#fbf8ee" stroke-width="2"/>`;
   return `<rect x="30" y="110" width="60" height="50" fill="${c}"/>`;
 }
@@ -11034,18 +11140,33 @@ function viewMe(){
         return `<div class="sk-row"><div class="sk-who"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></div>${btn("yt", k, "YouTube")}${btn("clinic", k, "Clinic")}${btn("lesson", k, "Lesson")}</div>`; }).join("")}</div>
       <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event. A career win adds 3 rating and a podium 1, up to 15.</li><li>Forehand steers Disc Runner.</li><li>Fieldwork (the field and the putting green): timing games earn skill points with no daily limit; the first 30 each day per skill count double. A full bar is +1 tier (70 points at tier 0, 24 more each tier).</li><li>Form: Disc Runner adds up to +1 a day (FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
   }
-  else if (tab === "gear") panel = `
+  else if (tab === "gear"){
+    // Gear tabs (Kade, 2026-12-01): the shop, then Gold (every solid color: the achievement gear and Prestige 1), then one tab
+    // per prestige set, wilder the higher it goes. Each special item has an i that says what opens it.
+    const gt = GEAR_TABS.some(x => x[0] === ui.gearTab) ? ui.gearTab : "shop", P = mePrestige(me), got = typeof achvLoad === "function" ? achvLoad() : {};
+    const inTab = it => gt === "shop" ? !it.pr && !it.ach : gt === "gold" ? it.pr === 1 || (!!it.ach && !it.pr) : it.pr === GEAR_TABS.findIndex(x => x[0] === gt);
+    const tip = it => { const a = it.ach && ACHV_BY_ID.get(it.ach);
+      return infoTip(infoList([it.pr ? `Reach Prestige ${it.pr}${P >= it.pr ? " ✓" : ""}` : "", a ? `${esc(a.name)}: ${esc(a.how)}${got[it.ach] ? " ✓" : ""}` : "", `Then buy it: ${fmtMoney(it.p != null ? it.p : it.price)}`]), "How to unlock"); };
+    const wrap = (html, it) => gt === "shop" ? html : `<span class="it-wrap">${html}${tip(it)}</span>`;
+    const ds = gt === "shop" ? [] : DISCS.map((d, i) => i).filter(i => inTab(DISCS[i]) && !DISCS[i].gone), dPrices = [...new Set(ds.map(i => DISCS[i].price))].sort((a, b) => a - b);
+    panel = `
       <label class="me-name"><span>Name</span><input id="me-name" maxlength="20" autocomplete="off" placeholder="My Player" value="${esc(me.name || "")}" data-act-input="me-name"></label>
       <div class="looks">${swatches(["skin"])}</div>
+      <div class="gear-tabs" role="tablist" aria-label="Gear">${GEAR_TABS.map(([v, l]) => `<button role="tab" class="chip gt-${v}" aria-selected="${v === gt}" aria-pressed="${v === gt}" data-act="gearTab" data-tab="${v}">${l}</button>`).join("")}</div>
       ${[["cap", "Hats"], ["shirt", "Shirts"], ["pants", "Bottoms"]].map(([part, label]) => {
-        const all = CLOTHES[part].map((x, i) => i), own = all.filter(i => clothOwned(me, part, i)), left = all.filter(i => !clothOwned(me, part, i));
+        const idx = CLOTHES[part].map((x, i) => i), own = gt === "shop" ? idx.filter(i => clothOwned(me, part, i)) : [];
+        const left = idx.filter(i => inTab(CLOTHES[part][i]) && (gt !== "shop" || !clothOwned(me, part, i)));
+        if (!own.length && !left.length) return "";
         const prices = [...new Set(left.map(i => CLOTHES[part][i].p))].sort((x, y) => x - y);
         return `<h3 class="dw-h">${label}</h3><div class="disc-wall cl-wall" id="cl-${part}">
-          <div class="dw-row cl-own"><span class="dw-tag">Yours</span><div class="dw-discs">${own.map(i => clothBtn(part, i)).join("")}</div></div>
-          ${prices.map(pr => `<div class="dw-row"><span class="dw-tag">${fmtMoney(pr)}</span><div class="dw-discs">${left.filter(i => CLOTHES[part][i].p === pr).map(i => clothBtn(part, i)).join("")}</div></div>`).join("")}
+          ${own.length ? `<div class="dw-row cl-own"><span class="dw-tag">Yours</span><div class="dw-discs">${own.map(i => clothBtn(part, i)).join("")}</div></div>` : ""}
+          ${prices.map(pr => `<div class="dw-row"><span class="dw-tag">${fmtMoney(pr)}</span><div class="dw-discs">${left.filter(i => CLOTHES[part][i].p === pr).map(i => wrap(clothBtn(part, i), CLOTHES[part][i])).join("")}</div></div>`).join("")}
         </div>${ui.clothBuy && ui.clothBuy.part === part && CLOTHES[part][ui.clothBuy.i] ? `<div class="dw-confirm cl-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(CLOTHES[part][ui.clothBuy.i].n)}</b> for <b>${fmtMoney(CLOTHES[part][ui.clothBuy.i].p)}</b>? You’ll have ${fmtMoney(bal - CLOTHES[part][ui.clothBuy.i].p)} left.</p><div class="actions"><button class="btn primary" id="cloth-buy" data-act="clothBuy">Buy it</button><button class="btn" id="cloth-cancel" data-act="clothCancel">Cancel</button></div></div>` : ""}`;
       }).join("")}
+      ${ds.length ? `<h3 class="dw-h">Discs</h3><div class="disc-wall" id="gt-discs">${dPrices.map(pr => `<div class="dw-row"><span class="dw-tag">${fmtMoney(pr)}</span><div class="dw-discs">${ds.filter(i => DISCS[i].price === pr).map(i => wrap(discBtn(i), DISCS[i])).join("")}</div></div>`).join("")}</div>
+        ${ui.discBuy != null && ds.includes(ui.discBuy) ? `<div class="dw-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(DISCS[ui.discBuy].name)}</b> disc for <b>${fmtMoney(DISCS[ui.discBuy].price)}</b>? You’ll have ${fmtMoney(bal - DISCS[ui.discBuy].price)} left.</p><div class="actions"><button class="btn primary" id="disc-buy" data-act="discBuy">Buy it</button><button class="btn" data-act="discCancel">Cancel</button></div></div>` : ""}` : ""}
 `;
+  }
   else if (tab === "discs") panel = `
       <h3 class="dw-h">Discs owned</h3>
       <div class="disc-wall dw-owned" id="discs-owned"><div class="dw-row"><div class="dw-discs">${owned.map(discBtn).join("")}</div></div></div>
