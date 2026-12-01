@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 84590f6 -->
+<!-- 18 Down test build: branch graphics, commit de7aa83 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7796,7 +7796,10 @@ const FS = {stage: "", t0: 0, shown: {x: .5, rising: true}, raf: 0, aim: null, p
    on the bar sits where the gap is (left gap, green on the left), as wide as the gap, and narrower from farther out. */
 function fieldScrLie(){
   if (!FS.lie){ const pos = ["Left", "Center", "Right"][Math.floor(Math.random() * 3)], sd = pos === "Left" ? -1 : pos === "Right" ? 1 : 0;
-    FS.lie = {pos, x: sd * (11 + Math.random() * 3) + (sd ? 0 : (Math.random() - .5) * 3), dist: (fieldG() === "scr" ? fieldDistPick() : 85)}; }
+    // the gap sits less far to the side on shorter lies (Kade, 2026-12-01: "on the shorter shots, the horizontal distance the
+    // disc flies should be less"): about 5 to 6 ft off the line at 40 ft, 11 to 14 at 100, up to 16 at 140
+    const dist = fieldG() === "scr" ? fieldDistPick() : 85, side = Math.max(.45, Math.min(1.15, dist / 100));
+    FS.lie = {pos, x: sd * (11 + Math.random() * 3) * side + (sd ? 0 : (Math.random() - .5) * 3), dist}; }
   return FS.lie;
 }
 /* Drive holes (Kade, 2026-11-28: "add shape to the holes for the bh and fh practice"). Each throw gets a new hole: straight,
