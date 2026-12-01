@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 2759116 -->
+<!-- 18 Down test build: branch graphics, commit b518bf7 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8875,8 +8875,8 @@ function fwGround(S, Wd, now){
    drawn with drawImage. The oldest sprites go first past FW_SPRITE_MAX. Big trees close to the camera, and a tree still
    shaking from a hit, are painted live. */
 const FW_SPRITES = new Map(), FW_SPRITE_MAX = 500, FW_SPRITE_PX = 14;
-function fwTree(S, Wd, t, now){
-  const g = S.ctx, sc = Wd.scene, base = fw2dP(t.x, 0, t.z); if (!base || base.dz > 560) return;
+function fwTree(S, Wd, t, now, proj){   // proj: another view's projection (Disc Runner passes rProj)
+  const g = S.ctx, sc = t.sc || Wd.scene, base = (proj || fw2dP)(t.x, 0, t.z); if (!base || base.dz > 560) return;
   const s = base.s, fog = Math.max(0, Math.min(1, (base.dz - 110) / 420 * (sc.haze || 1))) * .85, L = sc.light;
   // cast shadow on the ground, away from the light (longer at golden hour); drawn live, it moves with the camera
   if (base.dz < 300 && !sc.stars){ const len = (sc.long ? 2.6 : 1.2) * (t.sp === "shrub" ? .5 : 1); g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(base.x - L * t.cr * s * len * .5, base.y + s * .2, Math.max(2, t.cr * s * len * .6), Math.max(1, t.cr * s * .18), 0, 0, Math.PI * 2); g.fill(); }
@@ -8999,6 +8999,18 @@ const RUN_DOG = {see: 1.5, commit: 0.6, speed: 20, reach: 2.3, max: 7};   // sec
 function runLevel(z){ return Math.floor(Math.max(0, z) / RUN_FIELD_EVERY) + 1; }
 function runCoinKinds(z){ return RUN_COINS.slice(0, Math.min(3, runLevel(z))); }
 
+/* Scenes (Kade, 2026-12-01: "add more scenes into it after each field"): every level, from one open field to the next, has
+   its own look from the Fieldwork scenes (scenes.js), in this order and round again. Trees take their level's scene; the sky,
+   hills and grass cross over while you fly the field. Links is left out: its bare ground needs few trees, and the runner's woods
+   are what you dodge. Trees only look different: trunks are still what you hit. */
+const RUN_SCENES = ["parkland", "pine", "autumn", "golden", "lake", "spring", "mountain", "desert", "bayou", "snow", "night"];
+function runSceneOf(level){ return FW_SCENES[RUN_SCENES[(Math.max(1, level) - 1) % RUN_SCENES.length]] || FW_SCENES.parkland; }
+/* The look at z: {a, b, t}, blending from the level before a field (a) to the one after it (b) as you cross the field. */
+function runSceneMix(z){
+  const lv = runLevel(z), a0 = (lv - 1) * RUN_FIELD_EVERY, b = runSceneOf(lv);
+  if (lv > 1 && z < a0 + RUN_FIELD_LEN) return {a: runSceneOf(lv - 1), b, t: Math.max(0, (z - a0) / RUN_FIELD_LEN)};
+  return {a: b, b, t: 1};
+}
 function runSpeed(z, fh){ const ramp = 1 - 0.3 * (fh - 50) / 50; return Math.min(250, 80 + 0.8 * Math.min(RUN_PLATEAU, Math.max(0, z)) / 100 * ramp); }
 /* 0 outside a field; 1 inside one; in between over the 150 ft where the woods thin out and fill back in */
 function runFieldAt(z){
@@ -9525,17 +9537,24 @@ function runDraw(now){
   g.save();
   g.translate(W / 2, discP.y); g.rotate((-d.bank * 0.35 + (runFx("drunk") ? Math.sin(now / 420) * 3.2 * runFxEase() : 0)) * Math.PI / 180); g.translate(-W / 2, -discP.y);
   const X0 = -W, X1 = 2 * W;
+  const sm = runSceneMix(r.cam.z + 30), SC = sm.b, sk = f => sm.t >= 1 ? f(SC) : mix(f(sm.a), f(SC), sm.t), skyLow = sk(s => s.sky[1]);
   const sky = g.createLinearGradient(0, r.hz - H * 0.5, 0, r.hz);
-  sky.addColorStop(0, col["sky-top"]); sky.addColorStop(1, col["sky-low"]);
+  sky.addColorStop(0, sk(s => s.sky[0])); sky.addColorStop(1, skyLow);
   g.fillStyle = sky; g.fillRect(X0, -H, X1 - X0, r.hz + H);
-  g.fillStyle = col["mtn-far"]; g.beginPath(); g.moveTo(X0, r.hz);
+  if (SC.stars){   // night: stars, fading in over the field
+    if (!r.stars){ const q = mulberry32(31); r.stars = Array.from({length: 70}, () => [q(), q(), q()]); }
+    g.fillStyle = "#ffffff";
+    for (const [sx, sy, sr] of r.stars){ g.globalAlpha = (.35 + sr * .6) * sm.t; g.fillRect(X0 + (X1 - X0) * sx, r.hz - H * .55 * sy - 4, 1 + sr * 1.4, 1 + sr * 1.4); }
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = sk(s => s.mtn[0]); g.beginPath(); g.moveTo(X0, r.hz);
   for (let i = 0; i <= 12; i++){ const x = X0 + (X1 - X0) * i / 12; g.lineTo(x, r.hz - H * (0.03 + 0.03 * ((i * 7) % 5) / 4)); }
   g.lineTo(X1, r.hz); g.fill();
-  g.fillStyle = col.tree; g.fillRect(X0, r.hz - H * 0.015, X1 - X0, H * 0.02);
+  g.fillStyle = sk(s => s.line); g.fillRect(X0, r.hz - H * 0.015, X1 - X0, H * 0.02);
   // ground with mowing bands that rush past
-  g.fillStyle = col.grass; g.fillRect(X0, r.hz, X1 - X0, H * 2);
+  g.fillStyle = sk(s => s.grass); g.fillRect(X0, r.hz, X1 - X0, H * 2);
   const band = 40, z0 = Math.floor((r.cam.z + 1) / band) * band;
-  g.fillStyle = "rgba(255,255,255,.05)";
+  g.fillStyle = SC.stripe || "rgba(255,255,255,.05)";
   for (let z = z0; z < r.cam.z + RUN_VIEW; z += band){
     if (Math.round(z / band) % 2) continue;
     const a = rProj(0, 0, Math.max(z, r.cam.z + 0.9)), b = rProj(0, 0, z + band);
@@ -9543,7 +9562,7 @@ function runDraw(now){
     g.fillRect(X0, b.y, X1 - X0, Math.min(H * 2, a.y) - b.y);
   }
   // grass tufts, so you can feel the speed and the sideways slide
-  g.strokeStyle = "rgba(10,40,25,.35)"; g.lineCap = "round";
+  g.strokeStyle = SC.ground === "snow" ? "rgba(90,115,135,.35)" : SC.ground === "sand" ? "rgba(110,90,50,.35)" : "rgba(10,40,25,.35)"; g.lineCap = "round";
   for (const t of r.tufts){
     const q = rProj(t.x, 0, t.z); if (!q || q.dz > 260) continue;
     const h = Math.max(1, 0.7 * q.s * t.w); g.lineWidth = Math.max(1, h * 0.25);
@@ -9551,7 +9570,7 @@ function runDraw(now){
   }
   // a worn path through every tunnel, so the way in is easy to see
   { const tr = r.rows.filter(w => w.tunnel && w.z > r.cam.z + 2 && w.z < r.cam.z + RUN_VIEW);
-    g.fillStyle = "rgba(226,200,140,.34)";
+    g.fillStyle = SC.lane || "rgba(226,200,140,.34)";
     for (let i = tr.length - 1; i > 0; i--){
       const A = tr[i - 1], B = tr[i]; if (B.z - A.z > RUN_SLAB * 1.5) continue;
       const wa = Math.min(A.tunnel.half * 0.62, 9), wb = Math.min(B.tunnel.half * 0.62, 9);
@@ -9561,7 +9580,7 @@ function runDraw(now){
     } }
   // distance fog over the far ground
   const fog = g.createLinearGradient(0, r.hz, 0, r.hz + H * 0.12);
-  fog.addColorStop(0, col["sky-low"]); fog.addColorStop(1, "rgba(0,0,0,0)");
+  fog.addColorStop(0, skyLow); fog.addColorStop(1, "rgba(0,0,0,0)");
   g.globalAlpha = 0.5; g.fillStyle = fog; g.fillRect(X0, r.hz, X1 - X0, H * 0.12); g.globalAlpha = 1;
 
   // things in the world, far to near
@@ -9609,6 +9628,19 @@ function runTree(t, now){
   const fogK = Math.min(1, Math.max(0, (base.dz - 120) / (RUN_VIEW - 120)));
   const shake = t.hitT ? Math.sin((now - t.hitT) / 30) * Math.max(0, 1 - (now - t.hitT) / 500) * 0.6 : 0;
   const grow = t.born ? Math.min(1, 0.15 + 0.85 * (1 - Math.pow(1 - Math.max(0, Math.min(1, (now - t.born) / 380)), 2))) : 1;   // new trees rise out of the ground
+  if (typeof fwTree === "function"){
+    const lv = runLevel(t.z), sc = runSceneOf(lv);
+    if (t.scLv !== lv){   // its species and colors for this level's scene, the same every time it's drawn
+      const q = mulberry32(hashStr("rt|" + Math.round(t.x * 10) + "|" + Math.round(t.z * 10)));
+      let sp = t.low ? "oak" : fwPickSpecies(sc, q); if (sp === "shrub") sp = sc.trees.pine ? "pine" : sc.trees.palm ? "palm" : "oak"; if (sp === "willow") sp = "oak";   // willow strands would hang across the lane
+      if (sp === "pine") t.h = Math.max(t.h, 36);   // its lowest branches clear the disc (they start at a fifth of the height)
+      Object.assign(t, {scLv: lv, sc, id: ++FW_TREE_ID, sp, leaf: sp === "blossom" && sc.bloom ? sc.bloom[Math.floor(q() * sc.bloom.length)] : sc.leaf[Math.floor(q() * sc.leaf.length)], lean: (q() - .5) * .1, seed: q()});
+    }
+    if (grow < 1){ const fog = Math.max(0, Math.min(1, (base.dz - 110) / 420 * (sc.haze || 1))) * .85; fwTreePaint(g, base.x, base.y, base.s, Object.assign({}, t, {h: t.h * grow, cr: t.cr * grow}), sc, fog, shake); }
+    else fwTree({ctx: g}, {scene: sc}, t, now, rProj);
+    if (t.mando) runMandoSign(t, base, grow, fogK);
+    return;
+  }
   const top = rProj(t.x + shake, (t.h - t.cr * 0.55) * grow, t.z), crown = rProj(t.x + shake, t.h * grow, t.z);
   const tw = Math.max(1, t.r * 2 * base.s);
   g.fillStyle = mix("#5a3d2b", r.col["sky-low"], fogK * 0.85);
