@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit ad07732 -->
+<!-- 18 Down test build: branch graphics, commit 46ce32d -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5607,14 +5607,14 @@ const DISCS = [
   // prestige discs: earned by restarting your career after winning Worlds
   {name: "Gold", c: "#d4af37", price: 25000, pr: 1}, {name: "Platinum", c: "#e5e4e2", price: 50000, pr: 2}, {name: "Diamond", c: "#b9f2ff", price: 100000, pat: "glow", pr: 3},
   // achievement discs (Kade, 2026-12-01): an achievement unlocks the right to buy one (ach: its id)
-  {name: "Chain Link", c: "#9aa3a8", price: 10000, ach: "putt10"}, {name: "Automatic", c: "#ffe066", price: 25000, pat: "glow", ach: "putt25"},
-  {name: "Sniper", c: "#2c3e8c", price: 15000, ach: "prl10"}, {name: "Thousand Makes", c: "#7dff9a", price: 40000, pat: "glow", ach: "pm1000"},
-  {name: "Needle", c: "#c0e8d5", price: 15000, ach: "intight"}, {name: "Throw-in", c: "#a3e635", price: 20000, ach: "si25"},
-  {name: "Backhand Ace", c: "#ff8a3d", price: 25000, pat: "glow", ach: "ace_bh"}, {name: "Forehand Ace", c: "#5ec8ff", price: 25000, pat: "glow", ach: "ace_fh"},
-  {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace"},
+  {name: "Chain Link", c: "#9aa3a8", price: 10000, ach: "putt10", mark: "10~IN A ROW"}, {name: "Automatic", c: "#ffe066", price: 25000, pat: "glow", ach: "putt25", mark: "25~IN A ROW"},
+  {name: "Sniper", c: "#2c3e8c", price: 15000, ach: "prl10", mark: "10~FROM 33+"}, {name: "Thousand Makes", c: "#7dff9a", price: 40000, pat: "glow", ach: "pm1000", mark: "1000~MAKES"},
+  {name: "Needle", c: "#c0e8d5", price: 15000, ach: "intight", mark: "TIGHT~GAP"}, {name: "Throw-in", c: "#a3e635", price: 20000, ach: "si25", mark: "25~IN"},
+  {name: "Backhand Ace", c: "#ff8a3d", price: 25000, pat: "glow", ach: "ace_bh", mark: "ACE~BACKHAND"}, {name: "Forehand Ace", c: "#5ec8ff", price: 25000, pat: "glow", ach: "ace_fh", mark: "ACE~FOREHAND"},
+  {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace", mark: "ACE"},
   // prestige 4 and 5 discs (2026-12-01)
   {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 3, ach: "w_worlds"}, {name: "Black Hole", c: "#000000", price: 200000, pat: "blackhole", pr: 5, ach: "in100"},
-  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "rr1075"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "intight"}
+  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "streak7"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "rr1050"}
 ];
 const LEAVES = [[-14, -16, 0.5, "#c8421c"], [12, -18, -0.7, "#e08a1e"], [-20, 6, 2.2, "#8a4b20"], [3, -2, 1.2, "#d9a514"], [19, 4, -2.0, "#c8421c"], [-6, 19, 0.2, "#e08a1e"], [13, 21, 2.7, "#8a4b20"], [-24, -6, -1.1, "#d9a514"], [24, -9, 1.9, "#8a4b20"]];   // x, y, turn, color on a disc of radius 34
 const SPARKS = [[-22, -18, 3.2], [23, -15, 2.6], [-25, 9, 2.4], [24, 13, 3.2], [0, 25, 2.6], [1, -27, 2.2]];
@@ -5679,7 +5679,7 @@ function discSVG(i){
       + `<path d="M12 40 Q20 22 40 22 M68 40 Q60 58 40 58" fill="none" stroke="#ffe066" stroke-width="2" opacity=".7"/></g>`;
   } else if (d.pat === "glow") glow = `<circle cx="40" cy="40" r="40" fill="url(#dg${i})"/>`;
   return `<svg class="disc-art" viewBox="0 0 80 80" aria-hidden="true"><defs><clipPath id="dc${i}"><circle cx="40" cy="40" r="34"/></clipPath><radialGradient id="dg${i}"><stop offset=".7" stop-color="#c8ff7a"/><stop offset="1" stop-color="#c8ff7a" stop-opacity="0"/></radialGradient></defs>
-    ${glow}${art}<circle cx="40" cy="40" r="${d.pat === "glow" ? 31 : 34}" fill="${d.pat === "glow" ? d.c : "none"}" stroke="#10272a" stroke-width="3"/>
+    ${glow}${art}<circle cx="40" cy="40" r="${d.pat === "glow" ? 31 : 34}" fill="${d.pat === "glow" ? d.c : "none"}" stroke="#10272a" stroke-width="3"/>${d.mark && typeof clMark === "function" ? clMark(d.mark, 40, d.mark.includes("~") ? 41 : 46, 20, d.c, 46) : ""}
     ${d.pat && d.pat !== "bigd" && d.pat !== "star" ? "" : `<circle cx="40" cy="40" r="${d.pat ? 29 : 25}" fill="none" stroke="${d.pat === "star" ? "rgba(255,255,255,.22)" : "rgba(16,39,42,.28)"}" stroke-width="2"/>`}
     ${d.pat === "glow" ? "" : `<path d="M64 16 A34 34 0 0 1 16 64 Q58 58 64 16Z" fill="rgba(16,39,42,.16)"/>`}
     <path d="M18 28 a26 26 0 0 1 20 -14" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/></svg>`;
@@ -5688,8 +5688,8 @@ function discSVG(i){
 const DISC_SVG_PATS = new Set(["record", "lava", "galaxy", "blackhole"]), DISC_URI = new Map();
 function discURI(i){ if (!DISC_URI.has(i)) DISC_URI.set(i, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(discSVG(i).replace('<svg class="disc-art"', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"'))); return DISC_URI.get(i); }
 function discArt(g, i, r){
-  const d = DISCS[i]; if (!d || !d.pat || r < 2.5) return;
-  if (DISC_SVG_PATS.has(d.pat)){   // the prestige discs: the shop art itself, as an image
+  const d = DISCS[i]; if (!d || (!d.pat && !d.mark) || r < 2.5) return;
+  if (DISC_SVG_PATS.has(d.pat) || d.mark){   // the prestige discs: the shop art itself, as an image
     const im = clImg(discURI(i)); if (!im) return; const s = r / 34;
     g.save(); g.beginPath(); g.arc(0, 0, Math.max(1, r - .8), 0, Math.PI * 2); g.clip(); g.drawImage(im, -40 * s, -40 * s, 80 * s, 80 * s); g.restore(); return;
   }
@@ -5752,7 +5752,7 @@ function spinDisc(g, i, color, rx, ry, ang, ink, lw){
   const oval = () => { g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); };
   g.fillStyle = color; oval(); g.fill();
   g.save(); oval(); g.clip(); g.scale(1, ry / rx); g.rotate(ang);
-  if (DISCS[i] && DISCS[i].pat) discArt(g, i, rx);
+  if (DISCS[i] && (DISCS[i].pat || DISCS[i].mark)) discArt(g, i, rx);
   // foil stamp on one side, a darker hot-stamp mark opposite, and a shine streak: enough to see it turn
   g.lineCap = "round";
   g.strokeStyle = "rgba(16,39,42,.5)"; g.lineWidth = rx * .2; g.beginPath(); g.arc(0, 0, rx * .45, -0.75, 0.75); g.stroke();
@@ -5787,7 +5787,7 @@ function eggSpin(el){
   };
   requestAnimationFrame(frame);
 }
-function discArtFlat(g, i, x, y, rx, ry){ if (!DISCS[i] || !DISCS[i].pat) return; g.save(); g.translate(x, y); g.scale(1, ry / rx); discArt(g, i, rx); g.restore(); }
+function discArtFlat(g, i, x, y, rx, ry){ if (!DISCS[i] || (!DISCS[i].pat && !DISCS[i].mark)) return; g.save(); g.translate(x, y); g.scale(1, ry / rx); discArt(g, i, rx); g.restore(); }
 /* Clothes in the pro shop. The first six of each keep their old spots so saves still point at the same thing.
    n name, c main color (what the small figures wear), p price, s the style drawn on the big figures. */
 const CL = (n, c, p, s, pr, ach) => ({n, c, p, s: s || null, pr: pr || 0, ach: ach || null});   // pr: prestige needed to buy it; ach: achievement needed
@@ -5799,11 +5799,11 @@ const CLOTHES = {
     CL("Viking helmet", "#a7adb2", 50000, "viking"), CL("Sombrero", "#e8c36a", 50000, "sombrero"),
     CL("Champion cap", "#d4af37", 25000, null, 1), CL("Worlds visor", "#d4af37", 40000, "visor", 1), CL("Platinum beanie", "#e5e4e2", 60000, "beanie", 2),
     // achievement hats (2026-12-01)
-    CL("Bronze cap", "#b87333", 5000, null, 0, "r950"), CL("Silver cap", "#c0c0c0", 10000, null, 0, "r1000"), CL("1025 visor", "#e6be3a", 20000, "visor", 0, "r1025"), CL("Diamond beanie", "#b9f2ff", 40000, "beanie", 0, "r1050"),
-    CL("Hundred visor", "#2f8a5c", 10000, "visor", 0, "pm100"), CL("Houdini bucket", "#3c3a2a", 15000, "bucket", 0, "sr10"), CL("18 Down visor", "#0b3a40", 25000, "visor", 0, "eighteen"),
-    CL("Cannon cap", "#6b6b6b", 15000, null, 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie", 0, "coll100"),
+    CL("Bronze cap", "#b87333", 5000, "|950", 0, "r950"), CL("Silver cap", "#c0c0c0", 10000, "|1000", 0, "r1000"), CL("1025 visor", "#e6be3a", 20000, "visor|1025", 0, "r1025"), CL("Diamond beanie", "#b9f2ff", 40000, "beanie|1050", 0, "r1050"),
+    CL("Hundred visor", "#2f8a5c", 10000, "visor|100 MAKES", 0, "pm100"), CL("Houdini bucket", "#3c3a2a", 15000, "bucket|HOUDINI", 0, "sr10"), CL("18 Down visor", "#0b3a40", 25000, "visor|−18", 0, "eighteen"),
+    CL("Cannon cap", "#6b6b6b", 15000, "|600", 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie|100", 0, "coll100"),
     // prestige 4 and 5 (2026-12-01)
-    CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "pm1000"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
+    CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "clean"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
     CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ")],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
@@ -5812,11 +5812,11 @@ const CLOTHES = {
     CL("Super Hero", "#2456b8", 50000, "hero"), CL("Football Pads", "#7a2335", 50000, "pads"),
     CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 110000, "flames", 4), CL("Platinum", "#e5e4e2", 75000, "tux", 2),
     // achievement jerseys (2026-12-01): one for each career tier won, and the rated rounds
-    CL("Mini Champ", "#a7e8ff", 5000, null, 0, "w_mini"), CL("C-Tier Champ", "#8cd96b", 7500, null, 0, "w_c"), CL("B-Tier Champ", "#6fa8ff", 10000, null, 0, "w_b"), CL("A-Tier Champ", "#ff8f8f", 15000, null, 0, "w_a"),
-    CL("Jomez Champ", "#3b3b3b", 20000, null, 0, "w_jomez"), CL("DGPT Champ", "#0e3b6e", 25000, null, 0, "w_dgpt"), CL("DGPT+ Champ", "#6a1b9a", 30000, null, 0, "w_dgptp"), CL("Major Champ", "#8b0000", 40000, null, 0, "w_major"),
-    CL("Playoffs Champ", "#ff9f1c", 40000, null, 0, "w_playoff"), CL("Championship", "#00a6a6", 50000, null, 0, "w_champ"),
-    CL("Thousand", "#1aa39a", 10000, null, 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, null, 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, null, 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, null, 0, "rr1100"),
-    CL("Historian", "#8a6d4b", 25000, null, 0, "coll250"),
+    CL("Mini Champ", "#a7e8ff", 5000, "|MINI~CHAMP", 0, "w_mini"), CL("C-Tier Champ", "#8cd96b", 7500, "|C~CHAMP", 0, "w_c"), CL("B-Tier Champ", "#6fa8ff", 10000, "|B~CHAMP", 0, "w_b"), CL("A-Tier Champ", "#ff8f8f", 15000, "|A~CHAMP", 0, "w_a"),
+    CL("Jomez Champ", "#3b3b3b", 20000, "|JOMEZ~CHAMP", 0, "w_jomez"), CL("DGPT Champ", "#0e3b6e", 25000, "|DGPT~CHAMP", 0, "w_dgpt"), CL("DGPT+ Champ", "#6a1b9a", 30000, "|DGPT+~CHAMP", 0, "w_dgptp"), CL("Major Champ", "#8b0000", 40000, "|MAJOR~CHAMP", 0, "w_major"),
+    CL("Playoffs Champ", "#ff9f1c", 40000, "|PLAYOFFS~CHAMP", 0, "w_playoff"), CL("Championship", "#00a6a6", 50000, "|TOUR~CHAMP", 0, "w_champ"),
+    CL("Thousand", "#1aa39a", 10000, "|1000~RATED ROUND", 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, "|1050~RATED ROUND", 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, "|1075~RATED ROUND", 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, "|1100~RATED ROUND", 0, "rr1100"),
+    CL("Historian", "#8a6d4b", 25000, "|250~SEASONS", 0, "coll250"),
     CL("Galaxy", "#2a1b6e", 90000, "galaxy", 3, "r1050"), CL("Black Gold", "#0d0d0f", 175000, "blackgold", 5, "eighteen"),
     CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700")],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
@@ -5824,11 +5824,11 @@ const CLOTHES = {
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
     CL("Cow print", "#fbf8ee", 20000, "cow"), CL("Kilt", "#2f6a3a", 20000, "kilt"), CL("Speedo", "#c8102e", 20000, "speedo"),
     CL("Disco Pants", "#c9ccd3", 20000, "disco"), CL("Assless Chaps", "#7a4a24", 20000, "chaps"),
-    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 2, "sr10"),
+    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 2, "df20_fh"),
     // achievement shorts (2026-12-01)
-    CL("Escape", "#4a5332", 10000, null, 0, "sr5"), CL("Fairway", "#3d8b37", 20000, null, 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, null, 0, "df20_fh"),
-    CL("Bogey-free", "#f4f4f4", 10000, null, 0, "clean"),
-    CL("Checkerboard", "#141414", 100000, "checker", 4, "df20_bh"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl10"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "ace")],
+    CL("Escape", "#4a5332", 10000, "|5~IN A ROW", 0, "sr5"), CL("Fairway", "#3d8b37", 20000, "|20~BACKHAND", 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, "|20~FOREHAND", 0, "df20_fh"),
+    CL("Bogey-free", "#f4f4f4", 10000, "|0~BOGEYS", 0, "clean"),
+    CL("Checkerboard", "#141414", 100000, "checker", 4, "agrade"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl10"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "birdies3")],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -6705,7 +6705,18 @@ function lookFull(look){
     capS: CLOTHES.cap[ci].s, shirtS: ss, pantsS: CLOTHES.pants[pi].s, capI: ci, shirtI: si, pantsI: pi};
 }
 
+/* Achievement marks (Kade, 2026-12-01: "make it so the cosmetic matches the achievement somehow"): a style "base|TEXT" draws
+   the base art (blank for plain) with TEXT on it, "~" starting a smaller second line. A solid color then says what earned it. */
+function clSplit(t){ const s = String(t || ""), k = s.indexOf("|"); return k < 0 ? [t, ""] : [s.slice(0, k) || null, s.slice(k + 1)]; }
+function clInkOn(c){ const m = /^#?([0-9a-f]{6})$/i.exec(c || ""); if (!m) return "#ffffff"; const n = parseInt(m[1], 16), L = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return L > .62 ? "#10272a" : "#ffffff"; }
+function clMark(text, x, y, size, c, maxW){
+  const [a, b] = String(text).split("~"), ink = clInkOn(c), halo = ink === "#ffffff" ? "rgba(16,39,42,.55)" : "rgba(255,255,255,.55)";
+  const s1 = Math.min(size, maxW / (a.length * .72)), s2 = b ? Math.min(size * .36, maxW / (b.length * .72)) : 0;
+  const f = s => `font-family="Arial Black, Arial, sans-serif" font-weight="900" text-anchor="middle" fill="${ink}" stroke="${halo}" stroke-width="${(s * .12).toFixed(2)}" paint-order="stroke" font-size="${s.toFixed(1)}"`;
+  return `<text x="${x}" y="${y.toFixed(1)}" ${f(s1)}>${a}</text>` + (b ? `<text x="${x}" y="${(y + s2 * 1.15).toFixed(1)}" ${f(s2)}>${b}</text>` : "");
+}
 function clHat(type, c){
+  if (String(type || "").includes("|")){ const [b, mk] = clSplit(type), at = {visor: [40, 7, 30], beanie: [44.6, 7.5, 32], bucket: [36.8, 6, 26]}[b] || [41, 10, 24]; return clHat(b, c) + clMark(mk, 60, at[0], at[1], c, at[2]); }
   const I = CL_INK;
   if (type === "beanie") return `<path d="M42 44 Q41 22 60 21 Q79 22 78 44Z" fill="${c}" stroke="${I}" stroke-width="2"/>${[48, 54, 60, 66, 72].map(x => `<path d="M${x} 26 V40" stroke="rgba(0,0,0,.18)" stroke-width="1.6"/>`).join("")}<rect x="40" y="38" width="40" height="9" rx="3" fill="${c}" stroke="${I}" stroke-width="2"/><path d="M42 42.5 h36" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/><circle cx="60" cy="18" r="5" fill="#f4ecd6" stroke="${I}" stroke-width="1.8"/>`;
   if (type === "visor") return `<path d="M43 36 Q46 24 60 24 Q74 24 77 36" fill="#4a3324" stroke="${I}" stroke-width="1.6"/><rect x="41" y="34" width="38" height="7" rx="3" fill="${c}" stroke="${I}" stroke-width="2"/><path d="M40 40 Q60 34 80 40 Q60 50 40 40Z" fill="${c}" stroke="${I}" stroke-width="2"/>`;
@@ -6753,6 +6764,7 @@ function clHat(type, c){
 
 /* Shirt art fills the box x 0..120, y 60..140. */
 function clShirtPat(type, c, skin, noText){
+  if (String(type || "").includes("|")){ const [b, mk] = clSplit(type); return clShirtPat(b, c, skin, noText) + clMark(mk, 60, mk.includes("~") ? 92 : 98, 22, c, 38); }
   if (type === "tiedye"){ const cols = ["#f2417f", "#ffd23f", "#7fd0f2", "#8e5bd6"]; let s = ""; for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6, P = (r, aa) => `${(60 + r * Math.cos(aa)).toFixed(1)} ${(95 + r * Math.sin(aa)).toFixed(1)}`; s += `<path d="M60 95 Q${P(22, a + .9)} ${P(60, a + .5)} L${P(60, a + .5 + Math.PI / 6)} Q${P(22, a + .9 + Math.PI / 6)} 60 95Z" fill="${cols[i % 4]}"/>`; } return `<rect x="0" y="60" width="120" height="80" fill="#f2417f"/>` + s; }
   if (type === "stripes") return `<rect x="0" y="60" width="120" height="80" fill="#f4ecd6"/>` + [0, 1, 2, 3, 4, 5].map(i => `<rect x="0" y="${66 + i * 12}" width="120" height="6" fill="#3a4f7a"/>`).join("");
   if (type === "flames") return `<rect x="0" y="60" width="120" height="80" fill="#1d1d1f"/><path d="M14 140 Q20 112 30 120 Q34 100 44 112 Q50 92 58 110 Q66 88 72 112 Q80 98 86 116 Q94 104 104 140Z" fill="#ff6b2c"/><path d="M26 140 Q34 120 44 126 Q50 112 58 124 Q66 108 72 126 Q80 116 92 140Z" fill="#ffd23f"/>`;
@@ -6788,7 +6800,7 @@ function clShirtPat(type, c, skin, noText){
       + `<rect x="0" y="60" width="120" height="80" fill="#0d0d0f"/><path d="M18 60 L42 60 L104 140 L80 140Z" fill="url(#${id})"/><path d="M24 60 L36 60 L96 140 L86 140Z" fill="rgba(255,255,255,.18)"/>`
       + `<path d="${crack}" fill="none" stroke="#ff9a1f" stroke-width="4" opacity=".35" stroke-linejoin="round"/><path d="${crack}" fill="none" stroke="#ffcf4a" stroke-width="1.4" stroke-linejoin="round"/>`
       + `<path d="M6 128 q8 -9 16 0 t16 0 M86 70 q6 -7 12 0 t12 0" fill="none" stroke="#d4af37" stroke-width="1.6"/><path d="M47 60 Q60 69 73 60" fill="none" stroke="url(#${id})" stroke-width="3.4"/>`
-      + clSpark(64, 92, 3, "#fff1a8");
+      + clSpark(64, 92, 3, "#fff1a8") + `<text x="60" y="112" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="url(#${id})" stroke="#0d0d0f" stroke-width="1.2" paint-order="stroke">18</text>`;
   }
   if (type === "bare") return `<rect x="0" y="60" width="120" height="80" fill="${skin}"/><path d="M47 84 Q53 88 59 84 M61 84 Q67 88 73 84" stroke="rgba(0,0,0,.25)" stroke-width="1.5" fill="none"/><circle cx="60" cy="104" r="1.2" fill="rgba(0,0,0,.35)"/><path d="M50 62 Q52 82 60 86 Q68 82 70 62" fill="none" stroke="#e2b42b" stroke-width="2.6" stroke-dasharray="2.5 1.2"/><circle cx="60" cy="90" r="4.5" fill="#ffd23f" stroke="#a87b10" stroke-width="1.4"/>`;
   return `<rect x="0" y="60" width="120" height="80" fill="${c}"/>`;
@@ -6802,6 +6814,7 @@ const CL_FULL = new Set(["disco", "chaps"]);
 function clFull(t){ return CL_FULL.has(t); }
 function clShortsShape(t){ return CL_SHORTS[CL_SHORTS[t] && t !== "norm" ? t : "norm"]; }
 function clShortsPat(t, c){
+  if (String(t || "").includes("|")){ const [b, mk] = clSplit(t); return clShortsPat(b, c) + clMark(mk, 60, mk.includes("~") ? 131 : 136, 14, c, 34); }
   if (t === "plaid") return `<rect x="30" y="110" width="60" height="50" fill="#2f5a8a"/>` + [120, 130, 140, 150].map(y => `<rect x="30" y="${y}" width="60" height="3" fill="rgba(228,80,63,.8)"/>`).join("") + [42, 52, 62, 72, 82].map(x => `<rect x="${x}" y="110" width="3" height="50" fill="rgba(90,196,106,.7)"/>`).join("");
   if (t === "board") return `<rect x="30" y="110" width="60" height="50" fill="#1fa3a3"/>` + [[44, 124], [66, 122], [48, 142], [76, 140], [58, 134]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 1, 2, 3, 4].map(k => `<ellipse cx="0" cy="-3.5" rx="2.2" ry="3.6" transform="rotate(${k * 72})" fill="#ffd23f"/>`).join("")}<circle r="1.5" fill="#e4503f"/></g>`).join("");
   if (t === "camo") return `<rect x="30" y="110" width="60" height="50" fill="#6f7a4a"/>` + [[44, 122, 8, 5, "#4a5332"], [70, 128, 9, 5, "#8d8a5a"], [52, 140, 8, 5, "#3c3a2a"], [76, 146, 7, 5, "#4a5332"], [60, 120, 6, 4, "#3c3a2a"]].map(([x, y, a, b, cc]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${(x * 7) % 40 - 20} ${x} ${y})" fill="${cc}"/>`).join("");
