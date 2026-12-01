@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit cc0f1ea -->
+<!-- 18 Down test build: branch graphics, commit 0d9f4f6 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1760,6 +1760,8 @@ html, body { margin: 0; }
 .it-wrap > .itip { position: absolute; top: 0; right: 0; }
 .it-wrap .dw-disc.locked .disc-art, .it-wrap .cl-item.locked .cl-art { opacity: 1; filter: none; }   /* special gear shows off even before it opens */
 .it-wrap .dw-disc { width: 80px; } .it-wrap .dw-disc .disc-art { width: 60px; height: 60px; } .it-wrap .cl-item .cl-art { width: 74px; height: 62px; }
+.fw-easy { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mute); }
+.fw-easy .chip { font-size: 13px; padding: 4px 10px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -6256,9 +6258,9 @@ app.addEventListener("click", ev => {
   } else if (act === "fieldHand"){
     ui.driveHand = el.dataset.hand; render();
   } else if (act === "fieldDist"){
-    ui.fieldDist = Object.assign({}, ui.fieldDist, {[fieldG()]: el.dataset.dist}); FS.putt = 0; FS.lie = null; FS.hole = null; render(); fwSfx("tab");
+    ui.fieldDist = Object.assign({}, ui.fieldDist, {[fieldG()]: el.dataset.dist}); FS.putt = 0; FS.lie = null; FS.hole = null; FS.miss = {}; render(); fwSfx("tab");
   } else if (act === "fieldGap"){
-    ui.scrGap = el.dataset.gap; render(); fwSfx("tab");
+    ui.scrGap = el.dataset.gap; FS.miss = {}; render(); fwSfx("tab");
   } else if (act === "comp"){
     state = fresh();
     state.screen = "comp";
@@ -8279,6 +8281,7 @@ function viewField(){
       ${opts}
       ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3], b[4])).join("")}
       <p class="fw-out" id="fw-out" role="status" aria-live="polite">Tap anywhere</p>
+      ${fieldEasierHTML()}
       <button class="btn primary fw-go" id="fw-go">${S.btn[0]}</button>
     </section>
   </div>`;
@@ -8404,7 +8407,19 @@ function fieldResult(S){
   R.text += R.A.got ? ` · +${R.A.got} pt${R.A.got === 1 ? "" : "s"}${R.A.bonus ? " (2×)" : ""}` : "";
   return R;
 }
+/* Misses in a row (Kade, 2026-12-01: "if someone misses 3 times in a row on putting or fieldwork, suggest making the gap
+   bigger or distance shorter"). Counted per game (and hand on drives); a make, or changing the gap or distance, starts over. */
+function fieldMissKey(){ const g = fieldG(); return g === "drive" ? "drive_" + fieldHandK() : g; }
+function fieldEasierHTML(){
+  const g = fieldG(), n = (FS.miss || {})[fieldMissKey()] || 0;
+  if (n < 3 || (g === "putt" && typeof ctFor === "function" && ctFor("putting"))) return "";
+  const list = FIELD_DIST[g], i = list.findIndex(x => x.id === fieldDist().id), shorter = i > 0 ? list[i - 1] : null;
+  const wider = g === "scr" ? {tight: "mid", mid: "wide"}[ui.scrGap || "mid"] : null;
+  if (!shorter && !wider) return "";
+  return `<p class="fw-easy" id="fw-easy"><span>${n} misses in a row. Try</span>${wider ? `<button type="button" class="chip" data-act="fieldGap" data-gap="${wider}">${FIELD_GAPS[wider].name} gap</button>` : ""}${shorter ? `<button type="button" class="chip" data-act="fieldDist" data-dist="${shorter.id}">${shorter.name}</button>` : ""}</p>`;
+}
 function fieldShow(R, sound){
+  if (!(R.g === "putt" && typeof ctFor === "function" && ctFor("putting"))){ FS.miss = FS.miss || {}; const k = fieldMissKey(); FS.miss[k] = R.good ? 0 : (FS.miss[k] || 0) + 1; }
   if (typeof achvPractice === "function") achvPractice(R);   // after the throw has played, so pop-ups land with the result
   if (sound) sfx(R.sfx);
   if (R.A.got) fwSfx("points", R.A.got);
