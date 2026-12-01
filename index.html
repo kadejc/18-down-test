@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 8b39d66 -->
+<!-- 18 Down test build: branch graphics, commit c9bd596 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1534,6 +1534,7 @@ html, body { margin: 0; }
 .rung-stakes b { color: var(--chalk, #f3efe0); }
 .venue-first { margin: 0 0 6px; font-size: 13px; }
 .hub-hero .rung-stakes { grid-column: 1 / -1; font-size: 13px; }
+.hub-hint { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 700; color: var(--gold, #ffd23f); }
 .hub-goal { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 13px; }
 .hub-goal i { display: block; height: 6px; border-radius: 3px; background: rgba(0,0,0,.25); overflow: hidden; }
 .hub-goal i b { display: block; height: 100%; background: var(--gold, #ffd23f); }
@@ -2669,7 +2670,7 @@ function makeSeasons(rows, edits){
     const fill = typeof STAT_FILL !== "undefined" && STAT_FILL[slug(name) + year];
     const [c1, c2, c1Att, c2Att] = fill || [c1r, c2r, c1Att0, c2Att0];
     const leg = typeof LEGENDS !== "undefined" && LEGENDS[name];
-    const sponsor = TRILOGY.includes(brand) ? "Trilogy" : BRAND_REEL[brand] || (REEL_SPONSORS.includes(brand) ? brand : "Other sponsors");
+    const sponsor = TRILOGY.includes(brand) ? "Trilogy" : BRAND_REEL[brand] || (REEL_SPONSORS.includes(brand) ? brand : "Independent");   // the catch-all (was "Other sponsors" until 2026-11-30)
     const id = slug(name) + year;
     const e = (edits && edits.pros && edits.pros[id]) || {};
     const src = {
@@ -3046,8 +3047,9 @@ function verdictFor(total){ return VERDICTS.find(v => total <= v.at); }
    shows everyone the same pros, and the cut doesn't change as pros get used. */
 const MAX_POOL = 12;
 function availablePool(seasons, sponsor, year, usedNames, cut){
+  if (sponsor === "Other sponsors") sponsor = "Independent";   // a spin saved before the rename
   let all = seasons.filter(s => s.sponsor === sponsor && s.year === year);
-  if (all.length > MAX_POOL) all = shuffled(all, mulberry32(hashStr(sponsor + "|" + year + "|" + (cut || 0)))).slice(0, MAX_POOL);
+  if (all.length > MAX_POOL) all = shuffled(all, mulberry32(hashStr((sponsor === "Independent" ? "Other sponsors" : sponsor) + "|" + year + "|" + (cut || 0)))).slice(0, MAX_POOL);   // same cut as before the rename
   return all.filter(s => !usedNames.includes(s.name));
 }
 /* A spin should always be a choice: draws that would leave only one pro are skipped while any bigger ones remain. */
@@ -3252,7 +3254,7 @@ function hubGoalHTML(lvl){
   const goal = careerShort(lvl) ? lvl : LADDER[i + 1];
   if (!goal || !goal.rate || r >= goal.rate) return "";
   const from = LADDER[Math.max(0, goal.level - 1)].rate || 900, pct = Math.max(0, Math.min(1, (r - from) / Math.max(1, goal.rate - from)));
-  return `<div class="hub-goal" aria-label="${esc(goal.name)} needs a ${goal.rate} rating, you're ${r}"><small><b>${esc(goal.name)}</b> · ${goal.rate - r} rating to go</small><i><b style="width:${Math.round(pct * 100)}%"></b></i></div>`;
+  return `<div class="hub-goal" aria-label="${esc(goal.name)} needs a ${goal.rate} rating, you're ${r}"><small><b>${esc(goal.name)}</b> · ${goal.rate - r} rating to go · practice raises it</small><i><b style="width:${Math.round(pct * 100)}%"></b></i></div>`;
 }
 /* What an event pays for 1st and what it costs to play (entry, plus travel from home: a range over the venues). */
 function nextEvent(t, venue){ const L = ladderLoad(), cur = L.current && ladderTierOf(L.current) === t ? L.current : null; return careerTier(t, cur || ladderKey((L.played || 0) + 1, t.id, venue)); }
@@ -4191,7 +4193,7 @@ function animateReel(id, items, final, delay){
     a.oncancel = resolve;
   });
 }
-const SPONSOR_NAMES = [...REEL_SPONSORS, "Other sponsors"];
+const SPONSOR_NAMES = [...REEL_SPONSORS, "Independent"];
 /* What the draft shows for a sponsor: the catch-all pool is "Independent" (tester, 2026-11-30: "Other sponsors" read like a placeholder). */
 function sponsorLabel(s){ return s === "Other sponsors" ? "Independent" : s; }
 function runSpin(draw, which){
@@ -4715,7 +4717,7 @@ function updateRoundCard(step){
 }
 /* A one-line verdict for each pro, from how he's playing: five tiers, a few lines each. */
 const FORM_LINES = [
-  ["Rough day", "Got unlucky", "Needs better discs", "Couldn’t catch a break", "Bounced out a few", "Tomorrow’s another round"],
+  ["Rough day", "Got unlucky", "Needs better discs", "Couldn’t catch a break", "Bounced out a few", "Fighting it"],
   ["A little off", "Not their best stuff", "Off the pace"],
   ["Meh", "Fine", "Mid af"],
   ["Not bad", "Played good", "If not for the bad breaks, would’ve shot way better!", "Not shabby"],
@@ -5329,8 +5331,8 @@ function viewPlayoff(){
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Sudden-death playoff</span></div>
     <div><p class="eyebrow">Playoff hole ${po.n + 1}</p><h1 class="verdict">Hole ${idx + 1}</h1>
-      <p class="verdict-line">Par ${h.par}${h.ft ? ", " + fmtFt(h.ft) : ""}. You against ${po.alive.map(esc).join(", ")}.</p></div>
-    ${po.log.length ? `<div class="po-log">${po.log.map((l, i) => `<p><b>Hole ${l.hole}:</b> ${esc(l.pro)} made ${l.you} (${esc(l.label.toLowerCase())}). ${l.opps.map(o => esc(o.name) + " " + o.s).join(", ")}.</p>`).join("")}</div>` : ""}
+      <p class="verdict-line">Par ${h.par}${h.ft ? ", " + fmtFt(h.ft) : ""}. You against ${po.alive.map(esc).join(", ").replace(/\.$/, "")}.</p></div>
+    ${po.log.length ? `<div class="po-log">${po.log.map((l, i) => `<p><b>Hole ${l.hole}:</b> ${esc(l.pro)} made ${l.you} (${esc(l.label.toLowerCase())}). ${l.opps.map(o => esc(o.name).replace(/\.$/, "") + " " + o.s).join(", ")}.</p>`).join("")}</div>` : ""}
     <p class="fine">One pro plays the whole hole. Each plays once before repeats.</p>
     <div class="po-picks">${SLOTS.map(k => `<button class="btn ${po.used.includes(k) ? "" : "primary"} full" id="po-${k}" data-act="playoff" data-slot="${k}" ${po.used.includes(k) ? "disabled" : ""}><small>${SLOT_LABEL[k]}</small> ${esc(b[k].name)} ’${String(b[k].year).slice(2)}</button>`).join("")}</div>
   </div>`;
@@ -7813,7 +7815,7 @@ function fieldBar(id, label, H, center, o){
   // the marker only runs over the part your arm reaches, the rest is locked, and the green sits out in the locked part where you can't get to it
   const reach = o && o.reach < 1 ? o.reach : 1, pc = v => (v * 100).toFixed(1) + "%";
   const sweet = c => `<i class="focus-sweet${reach < 1 ? " fw-ghost" : ""}" style="left:${pc(c - H.band)};width:${pc(H.band * 2)}"></i>`;
-  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>${o.need} ft</b></i>${sweet(1 - H.band)}` : sweet(center)}<i class="focus-mark"></i></div></div>`;
+  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>Hole ${o.need} ft</b></i>` : sweet(center)}<i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
@@ -10518,6 +10520,7 @@ function viewHome(){
     ${lvl ? `<section class="hub-hero slim" aria-label="Career">
       <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} fans</small><b>${esc(lvl.name)}</b>${cur ? `<span>${esc(cur.name)} in progress</span>` : ""}</button>
       <div class="hub-btns"><button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${can.id}">${cur ? "Resume" : can.home ? `Play ${esc(can.name)}${tripCost(can, me.home || "").total ? " · " + fmtMoney(tripCost(can, me.home || "").total) : ""}` : "Events"}</button><button class="btn hub-mgr" id="hub-manager" data-act="go" data-screen="manager">Manager</button></div>
+      ${!cur && !L.played ? `<p class="hub-hint">New here? Play the Mini. Fieldwork and the Putting Green raise your rating.</p>` : ""}
       ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
       <ol class="hub-steps" aria-label="Rung ${lvl.level + 1} of ${LADDER.length}">${LADDER.map((t, i) => `<li class="${i < L.level ? "done" : i === L.level ? "now" : ""}" title="${esc(t.name)}"></li>`).join("")}</ol>
     </section>` : ""}
