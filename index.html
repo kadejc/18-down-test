@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 46ce32d -->
+<!-- 18 Down test build: branch graphics, commit 32347cd -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5614,7 +5614,10 @@ const DISCS = [
   {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace", mark: "ACE"},
   // prestige 4 and 5 discs (2026-12-01)
   {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 3, ach: "w_worlds"}, {name: "Black Hole", c: "#000000", price: 200000, pat: "blackhole", pr: 5, ach: "in100"},
-  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "streak7"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "rr1050"}
+  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "streak7"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "rr1050"},
+  // more prestige discs (2026-12-01)
+  {name: "Clockwork", c: "#f2ead3", price: 60000, pat: "clock", pr: 2, ach: "prs25"}, {name: "Ice", c: "#bfefff", price: 100000, pat: "ice", pr: 3, ach: "prm20"},
+  {name: "Medal", c: "#d4af37", price: 125000, pat: "medal", pr: 4, ach: "w_dgptp"}, {name: "Phoenix", c: "#ff5a14", price: 200000, pat: "phoenix", pr: 5, ach: "pr5"}
 ];
 const LEAVES = [[-14, -16, 0.5, "#c8421c"], [12, -18, -0.7, "#e08a1e"], [-20, 6, 2.2, "#8a4b20"], [3, -2, 1.2, "#d9a514"], [19, 4, -2.0, "#c8421c"], [-6, 19, 0.2, "#e08a1e"], [13, 21, 2.7, "#8a4b20"], [-24, -6, -1.1, "#d9a514"], [24, -9, 1.9, "#8a4b20"]];   // x, y, turn, color on a disc of radius 34
 const SPARKS = [[-22, -18, 3.2], [23, -15, 2.6], [-25, 9, 2.4], [24, 13, 3.2], [0, 25, 2.6], [1, -27, 2.2]];
@@ -5677,6 +5680,24 @@ function discSVG(i){
     art = `<defs><radialGradient id="db${i}"><stop offset="0" stop-color="#000"/><stop offset=".33" stop-color="#000"/><stop offset=".4" stop-color="#fff6c9"/><stop offset=".5" stop-color="#ffcf4a"/><stop offset=".66" stop-color="#ff7a1a"/><stop offset=".82" stop-color="#5a1a00"/><stop offset="1" stop-color="#0b0300"/></radialGradient></defs>`
       + `<g clip-path="url(#dc${i})"><circle cx="40" cy="40" r="34" fill="url(#db${i})"/><path d="M40 26 A14 14 0 0 1 54 40 M40 54 A14 14 0 0 1 26 40" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>`
       + `<path d="M12 40 Q20 22 40 22 M68 40 Q60 58 40 58" fill="none" stroke="#ffe066" stroke-width="2" opacity=".7"/></g>`;
+  } else if (d.pat === "clock"){   // Platinum: a clock, for Clockwork
+    art = `<circle cx="40" cy="40" r="34" fill="#f2ead3"/><circle cx="40" cy="40" r="29" fill="none" stroke="#b8a77a" stroke-width="1.2"/>`
+      + [...Array(12)].map((_, k) => { const a = k * Math.PI / 6; return `<path d="M${P(k % 3 ? 26 : 23, a)} L${P(29, a)}" stroke="#10272a" stroke-width="${k % 3 ? 1.2 : 2.4}"/>`; }).join("")
+      + `<path d="M40 40 L40 22" stroke="#10272a" stroke-width="3" stroke-linecap="round"/><path d="M40 40 L53 47" stroke="#10272a" stroke-width="2.2" stroke-linecap="round"/><path d="M40 44 L40 16" stroke="#c8102e" stroke-width="1" stroke-linecap="round"/><circle cx="40" cy="40" r="2.6" fill="#c8102e"/>`;
+  } else if (d.pat === "ice"){   // Diamond: an ice crystal, for Circle 1 king
+    const arm = a => `<path d="M40 40 L${P(28, a)} M${P(14, a)} L${P(20, a + .45)} M${P(14, a)} L${P(20, a - .45)} M${P(21, a)} L${P(26, a + .35)} M${P(21, a)} L${P(26, a - .35)}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>`;
+    art = `<defs><radialGradient id="di${i}"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#bfefff"/><stop offset="1" stop-color="#4aa8d8"/></radialGradient></defs><circle cx="40" cy="40" r="34" fill="url(#di${i})"/>`
+      + `<g opacity=".95">${[0, 1, 2, 3, 4, 5].map(k => arm(k * Math.PI / 3 - Math.PI / 2)).join("")}</g><path d="M40 40 L${P(28, -Math.PI / 2)}" stroke="#7fd0f2" stroke-width=".8"/>`
+      + `<path d="M60 16 l1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1z M20 58 l.8 2.4 2.4 .8 -2.4 .8 -.8 2.4 -.8 -2.4 -2.4 -.8 2.4 -.8z" fill="#ffffff"/>`;
+  } else if (d.pat === "medal"){   // Hall of Fame: a gold medal, for a DGPT+ win
+    const star = [...Array(10)].map((_, k) => P(k % 2 ? 6 : 14, k * Math.PI / 5 - Math.PI / 2)).join(" L");
+    art = `<defs><radialGradient id="dm${i}" cx=".38" cy=".35"><stop offset="0" stop-color="#fff1a8"/><stop offset=".55" stop-color="#d4af37"/><stop offset="1" stop-color="#7a5a10"/></radialGradient></defs><circle cx="40" cy="40" r="34" fill="url(#dm${i})"/>`
+      + `<circle cx="40" cy="40" r="25" fill="none" stroke="#8a6a1c" stroke-width="1.6"/>${[...Array(16)].map((_, k) => { const a = k * Math.PI / 8; return `<ellipse cx="${P(29.5, a).split(" ")[0]}" cy="${P(29.5, a).split(" ")[1]}" rx="2.6" ry="1.2" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${P(29.5, a)})" fill="#8a6a1c"/>`; }).join("")}`
+      + `<path d="M${star}Z" fill="#fff6c9" stroke="#7a5a10" stroke-width="1.2" stroke-linejoin="round"/>`;
+  } else if (d.pat === "phoenix"){   // Legend: a phoenix, for Prestige 5 (born again)
+    art = `<defs><radialGradient id="dp${i}"><stop offset="0" stop-color="#ffe066"/><stop offset=".45" stop-color="#ff7a1a"/><stop offset=".8" stop-color="#b3261e"/><stop offset="1" stop-color="#3a0a05"/></radialGradient></defs><circle cx="40" cy="40" r="34" fill="url(#dp${i})"/>`
+      + `<path d="M40 30 Q30 22 12 20 Q22 30 20 34 Q28 34 34 40 Q26 42 22 48 Q32 46 38 44 L40 62 L42 44 Q48 46 58 48 Q54 42 46 40 Q52 34 60 34 Q58 30 68 20 Q50 22 40 30Z" fill="#fff2a8" stroke="#7a2a00" stroke-width="1.3" stroke-linejoin="round"/>`
+      + `<path d="M40 62 Q34 68 30 72 M40 62 Q40 69 40 74 M40 62 Q46 68 50 72" stroke="#ffe066" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="40" cy="26" r="3.2" fill="#fff2a8" stroke="#7a2a00" stroke-width="1.2"/>`;
   } else if (d.pat === "glow") glow = `<circle cx="40" cy="40" r="40" fill="url(#dg${i})"/>`;
   return `<svg class="disc-art" viewBox="0 0 80 80" aria-hidden="true"><defs><clipPath id="dc${i}"><circle cx="40" cy="40" r="34"/></clipPath><radialGradient id="dg${i}"><stop offset=".7" stop-color="#c8ff7a"/><stop offset="1" stop-color="#c8ff7a" stop-opacity="0"/></radialGradient></defs>
     ${glow}${art}<circle cx="40" cy="40" r="${d.pat === "glow" ? 31 : 34}" fill="${d.pat === "glow" ? d.c : "none"}" stroke="#10272a" stroke-width="3"/>${d.mark && typeof clMark === "function" ? clMark(d.mark, 40, d.mark.includes("~") ? 41 : 46, 20, d.c, 46) : ""}
@@ -5685,7 +5706,7 @@ function discSVG(i){
     <path d="M18 28 a26 26 0 0 1 20 -14" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/></svg>`;
 }
 /* The same artwork on a canvas: a circle of radius r at the origin. Callers squash the canvas first when the disc is seen edge-on. */
-const DISC_SVG_PATS = new Set(["record", "lava", "galaxy", "blackhole"]), DISC_URI = new Map();
+const DISC_SVG_PATS = new Set(["record", "lava", "galaxy", "blackhole", "clock", "ice", "medal", "phoenix"]), DISC_URI = new Map();
 function discURI(i){ if (!DISC_URI.has(i)) DISC_URI.set(i, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(discSVG(i).replace('<svg class="disc-art"', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"'))); return DISC_URI.get(i); }
 function discArt(g, i, r){
   const d = DISCS[i]; if (!d || (!d.pat && !d.mark) || r < 2.5) return;
@@ -5804,7 +5825,8 @@ const CLOTHES = {
     CL("Cannon cap", "#6b6b6b", 15000, "|600", 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie|100", 0, "coll100"),
     // prestige 4 and 5 (2026-12-01)
     CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "clean"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
-    CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ")],
+    CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ"),
+    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr10"), CL("Dragon horns", "#7a0d0d", 160000, "dragon", 5, "w_worlds")],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
@@ -5818,7 +5840,8 @@ const CLOTHES = {
     CL("Thousand", "#1aa39a", 10000, "|1000~RATED ROUND", 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, "|1050~RATED ROUND", 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, "|1075~RATED ROUND", 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, "|1100~RATED ROUND", 0, "rr1100"),
     CL("Historian", "#8a6d4b", 25000, "|250~SEASONS", 0, "coll250"),
     CL("Galaxy", "#2a1b6e", 90000, "galaxy", 3, "r1050"), CL("Black Gold", "#0d0d0f", 175000, "blackgold", 5, "eighteen"),
-    CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700")],
+    CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700"),
+    CL("Circuit", "#0b3d2e", 70000, "circuit", 2, "tier25"), CL("Aurora", "#0b2a4a", 100000, "aurora", 3, "week"), CL("Trophy", "#1a0f1f", 125000, "trophy", 4, "w_dgpt"), CL("Dragon Scale", "#0f5a3a", 185000, "scales", 5, "tier50")],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
@@ -5828,7 +5851,8 @@ const CLOTHES = {
     // achievement shorts (2026-12-01)
     CL("Escape", "#4a5332", 10000, "|5~IN A ROW", 0, "sr5"), CL("Fairway", "#3d8b37", 20000, "|20~BACKHAND", 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, "|20~FOREHAND", 0, "df20_fh"),
     CL("Bogey-free", "#f4f4f4", 10000, "|0~BOGEYS", 0, "clean"),
-    CL("Checkerboard", "#141414", 100000, "checker", 4, "agrade"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl10"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "birdies3")],
+    CL("Checkerboard", "#141414", 100000, "checker", 4, "agrade"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl10"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "birdies3"),
+    CL("Digital camo", "#4a5560", 55000, "digicamo", 2, "sr5"), CL("Holographic", "#c9b6ff", 80000, "holo", 3, "coll100"), CL("Pinstripe", "#14213d", 105000, "pinstripe", 4, "rr1075"), CL("Supernova", "#2a0a3a", 160000, "nova", 5, "pm1000")],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -6758,6 +6782,17 @@ function clHat(type, c){
       + `<rect x="40" y="39" width="40" height="8" rx="2" fill="#141414" stroke="${I}" stroke-width="2"/><path d="M42 43 H78" stroke="#d4af37" stroke-width="2"/>`
       + [46, 53, 60, 67, 74].map(x => `<path d="M${x} 41 l2 2.5 -2 2.5 -2 -2.5z" fill="#ffd23f"/>`).join("");
   }
+  // more prestige hats (2026-12-01: "the upper level ones are pretty sweet. Ideally we'd have more")
+  if (type === "ninja") return `<path d="M41 33 Q60 29 79 33 L79 42 Q60 38 41 42Z" fill="#1d1d1f" stroke="${I}" stroke-width="2"/>`   // Platinum: a ninja band, for threading a Tight gap
+    + `<path d="M78 36 Q90 33 97 41 M78 40 Q89 45 93 54" fill="none" stroke="#1d1d1f" stroke-width="4" stroke-linecap="round"/><rect x="51" y="32.5" width="18" height="7.5" rx="1.5" fill="#d6dbe0" stroke="${I}" stroke-width="1.4"/><path d="M55 36 h10 M60 33.5 v5" stroke="#5a6168" stroke-width="1.4"/>`;
+  if (type === "unicorn") return `<defs><linearGradient id="chu" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#ffe680"/><stop offset=".7" stop-color="#9ff0ff"/><stop offset="1" stop-color="#d7b5ff"/></linearGradient></defs>`   // Diamond: a unicorn horn, for an ace
+    + `<path d="M53 32 L60 6 L67 32Z" fill="url(#chu)" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/><path d="M55 26 L65 23 M56.5 19 L63.5 16.5 M58 12.5 L62 11" stroke="rgba(16,39,42,.45)" stroke-width="1.3"/>`
+    + `<path d="M42 40 Q44 30 52 30 Q50 36 54 38Z" fill="#ff9ad5" stroke="${I}" stroke-width="1.2"/><path d="M78 40 Q76 30 68 30 Q70 36 66 38Z" fill="#9ff0ff" stroke="${I}" stroke-width="1.2"/>` + clSpark(42, 18, 3, "#ffffff") + clSpark(79, 14, 2.4, "#fff6c9");
+  if (type === "tophat") return `<rect x="46" y="9" width="28" height="31" rx="2" fill="#141414" stroke="${I}" stroke-width="2"/><rect x="46" y="30" width="28" height="5" fill="#d4af37"/>`   // Hall of Fame: a magician's top hat, for Houdini
+    + `<path d="M50 11 V28" stroke="rgba(255,255,255,.22)" stroke-width="3"/><path d="M35 41 Q60 34 85 41 Q60 47 35 41Z" fill="#141414" stroke="${I}" stroke-width="2"/>` + clSpark(84, 14, 3.2, "#fff1a8") + clSpark(38, 24, 2.4, "#fff1a8");
+  if (type === "dragon") return `<defs><linearGradient id="chd" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5a0a0a"/><stop offset=".6" stop-color="#b3261e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs>`   // Legend: dragon horns, for Worlds
+    + `<path d="M45 38 Q31 28 34 6 Q40 22 52 31Z" fill="url(#chd)" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/><path d="M75 38 Q89 28 86 6 Q80 22 68 31Z" fill="url(#chd)" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/>`
+    + `<path d="M41 45 L43 36 L47 41 L51 33 L55 40 L60 30 L65 40 L69 33 L73 41 L77 36 L79 45Z" fill="#1d1d1f" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/>` + [51, 60, 69].map(x => `<circle cx="${x}" cy="42" r="2" fill="#ff3d00" stroke="#ffd23f" stroke-width=".8"/>`).join("");
   // plain cap: crown with a shadow side, a curved brim that sticks out a little
   return `<path d="M42 44 A18 17 0 0 1 78 44 Z" fill="${c}" stroke="${I}" stroke-width="2.4"/><path d="M60 27 A18 17 0 0 1 78 44 L67 44 Q67 33 60 27Z" fill="rgba(16,39,42,.16)"/><path d="M40 44 Q60 39 80 44 Q81 48 78 49 Q60 45 42 49 Q39 48 40 44Z" fill="${clShade(c)}" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="27" r="2" fill="${c}" stroke="${I}" stroke-width="1.6"/>`;
 }
@@ -6802,6 +6837,28 @@ function clShirtPat(type, c, skin, noText){
       + `<path d="M6 128 q8 -9 16 0 t16 0 M86 70 q6 -7 12 0 t12 0" fill="none" stroke="#d4af37" stroke-width="1.6"/><path d="M47 60 Q60 69 73 60" fill="none" stroke="url(#${id})" stroke-width="3.4"/>`
       + clSpark(64, 92, 3, "#fff1a8") + `<text x="60" y="112" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="url(#${id})" stroke="#0d0d0f" stroke-width="1.2" paint-order="stroke">18</text>`;
   }
+  if (type === "circuit"){   // Platinum: a circuit board, for Specialist (tier 25)
+    const tr = "M0 72 H22 L30 80 H52 M120 70 H96 L88 78 H70 L64 72 M0 100 H18 L26 108 H44 L50 102 M120 104 H100 L92 96 H74 M30 140 V124 L38 116 H58 M90 140 V128 L82 120 H66 M60 60 V68 L66 74";
+    return `<rect x="0" y="60" width="120" height="80" fill="#0b3d2e"/><path d="${tr}" fill="none" stroke="#39ff88" stroke-width="3.5" opacity=".25"/><path d="${tr}" fill="none" stroke="#39ff88" stroke-width="1.3"/>`
+      + [[52, 80], [64, 72], [44, 108], [50, 102], [74, 96], [58, 116], [66, 120], [66, 74]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#0b3d2e" stroke="#b8ffd6" stroke-width="1.2"/>`).join("")
+      + `<rect x="52" y="86" width="16" height="12" rx="1.5" fill="#1d1d1f" stroke="#39ff88" stroke-width="1"/>`;
+  }
+  if (type === "aurora"){   // Diamond: the northern lights, for Clean sweep
+    const r = mulberry32(5); let st = ""; for (let i = 0; i < 30; i++) st += `<circle cx="${(r() * 120).toFixed(1)}" cy="${(60 + r() * 40).toFixed(1)}" r="${(.4 + r() * .6).toFixed(2)}" fill="#ffffff" opacity=".8"/>`;
+    return `<defs><linearGradient id="csa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06142e"/><stop offset="1" stop-color="#0b2a4a"/></linearGradient><linearGradient id="csb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3dff9a"/><stop offset=".5" stop-color="#3fe0ff"/><stop offset="1" stop-color="#b06bff"/></linearGradient></defs>`
+      + `<rect x="0" y="60" width="120" height="80" fill="url(#csa)"/>${st}<path d="M-4 98 Q20 76 44 92 T92 84 T124 78 L124 96 Q100 104 80 100 T36 108 T-4 116Z" fill="url(#csb)" opacity=".6"/><path d="M-4 112 Q24 96 50 110 T100 102 T124 98 L124 108 Q96 116 70 114 T-4 126Z" fill="url(#csb)" opacity=".35"/>`
+      + `<path d="M0 140 L18 128 L30 134 L46 122 L62 132 L78 124 L94 134 L108 126 L120 132 V140Z" fill="#05101f"/>`;
+  }
+  if (type === "trophy"){   // Hall of Fame: a gold trophy on velvet, for a DGPT win
+    return `<defs><linearGradient id="cst" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#7a5a10"/></linearGradient></defs><rect x="0" y="60" width="120" height="80" fill="#1a0f1f"/>`
+      + `<path d="M48 76 H72 V82 Q72 98 60 100 Q48 98 48 82Z" fill="url(#cst)" stroke="#3a2a00" stroke-width="1.2"/><path d="M48 80 Q40 80 40 87 Q40 93 49 93 M72 80 Q80 80 80 87 Q80 93 71 93" fill="none" stroke="url(#cst)" stroke-width="2.6"/>`
+      + `<path d="M57 100 h6 v6 h-6z M51 106 h18 v5 h-18z" fill="url(#cst)" stroke="#3a2a00" stroke-width="1"/><path d="M0 60 H120 V64 H0Z M0 136 H120 V140 H0Z" fill="url(#cst)"/>` + clSpark(60, 86, 3.4, "#fff6c9");
+  }
+  if (type === "scales"){   // Legend: dragon scales, for Maxed out (tier 50)
+    let s = `<defs><linearGradient id="csd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fd18a"/><stop offset=".55" stop-color="#0f5a3a"/><stop offset="1" stop-color="#d4af37"/></linearGradient></defs><rect x="0" y="60" width="120" height="80" fill="#0a2a1c"/>`;
+    for (let y = 60, row = 0; y < 146; y += 7, row++) for (let x = -10 + (row % 2) * 6; x < 126; x += 12) s += `<path d="M${x} ${y} a6 7 0 0 0 12 0" fill="url(#csd)" stroke="#06170f" stroke-width="1.1"/>`;
+    return s;
+  }
   if (type === "bare") return `<rect x="0" y="60" width="120" height="80" fill="${skin}"/><path d="M47 84 Q53 88 59 84 M61 84 Q67 88 73 84" stroke="rgba(0,0,0,.25)" stroke-width="1.5" fill="none"/><circle cx="60" cy="104" r="1.2" fill="rgba(0,0,0,.35)"/><path d="M50 62 Q52 82 60 86 Q68 82 70 62" fill="none" stroke="#e2b42b" stroke-width="2.6" stroke-dasharray="2.5 1.2"/><circle cx="60" cy="90" r="4.5" fill="#ffd23f" stroke="#a87b10" stroke-width="1.4"/>`;
   return `<rect x="0" y="60" width="120" height="80" fill="${c}"/>`;
 }
@@ -6836,6 +6893,11 @@ function clShortsPat(t, c){
   if (t === "chrome"){ const id = "csg"; return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f8fa"/><stop offset=".3" stop-color="#9aa1aa"/><stop offset=".5" stop-color="#eef0f3"/><stop offset=".75" stop-color="#6f7782"/><stop offset="1" stop-color="#d6dae0"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#${id})"/><path d="M40 110 L30 124 M58 110 L36 160 M66 110 L46 160" stroke="rgba(255,255,255,.75)" stroke-width="2.2"/>`; }
   if (t === "rainbow") return ["#ff4d4d", "#ff9a1f", "#ffe14d", "#4fd36b", "#3fa8ff", "#9a5bff"].map((c2, i) => `<rect x="${30 + i * 10}" y="110" width="10" height="50" fill="${c2}"/>`).join("") + `<rect x="30" y="110" width="60" height="50" fill="rgba(255,255,255,.12)"/>` + clSpark(44, 124, 3, "#ffffff") + clSpark(74, 144, 2.6, "#ffffff");
   if (t === "inferno"){ const id = "cfg"; return `<defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".6" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffe066"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="#0d0d0f"/><path d="M30 160 Q32 140 38 146 Q38 128 46 138 Q48 120 56 134 Q60 118 64 132 Q70 120 72 138 Q78 128 80 146 Q86 136 90 160Z" fill="url(#${id})"/><path d="M38 160 Q42 148 46 152 Q50 140 56 150 Q60 138 64 150 Q70 142 72 152 Q78 148 82 160Z" fill="#fff2a8" opacity=".8"/><rect x="30" y="110" width="60" height="5" fill="#d4af37"/>`; }
+  if (t === "digicamo"){ const r = mulberry32(9), cols = ["#4a5560", "#6b7783", "#2e353c", "#8d98a3"]; let s = `<rect x="30" y="110" width="60" height="50" fill="#4a5560"/>`; for (let y = 110; y < 160; y += 4) for (let x = 30; x < 90; x += 4) if (r() < .45) s += `<rect x="${x}" y="${y}" width="4" height="4" fill="${cols[Math.floor(r() * 4)]}"/>`; return s; }   // Platinum: digital camo, for Escape artist
+  if (t === "holo") return `<defs><linearGradient id="cso" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".25" stop-color="#9ff0ff"/><stop offset=".5" stop-color="#fff3a0"/><stop offset=".75" stop-color="#c9b6ff"/><stop offset="1" stop-color="#8affc1"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#cso)"/><path d="M36 110 L30 120 M54 110 L34 150 M64 110 L40 160 M86 116 L64 160" stroke="rgba(255,255,255,.7)" stroke-width="2"/>` + clSpark(76, 124, 3, "#ffffff");   // Diamond: holographic, for Curator
+  if (t === "pinstripe") return `<rect x="30" y="110" width="60" height="50" fill="#14213d"/>` + [34, 40, 46, 52, 58, 64, 70, 76, 82, 88].map(x => `<path d="M${x} 110 V160" stroke="${x % 12 === 4 ? "#d4af37" : "rgba(244,241,220,.55)"}" stroke-width=".9"/>`).join("") + `<rect x="30" y="110" width="60" height="5" fill="#d4af37"/>`;   // Hall of Fame: pinstripes, for Tour form
+  if (t === "nova") return `<defs><radialGradient id="csn" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".15" stop-color="#ffe066"/><stop offset=".4" stop-color="#ff5ac8"/><stop offset=".75" stop-color="#3a0d5a"/><stop offset="1" stop-color="#0d0414"/></radialGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#csn)"/>`   // Legend: a supernova, for 1,000 makes
+    + [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k * Math.PI / 4; return `<path d="M60 137 L${(60 + 30 * Math.cos(a)).toFixed(1)} ${(137 + 30 * Math.sin(a)).toFixed(1)}" stroke="#fff6c9" stroke-width="1.2" opacity=".7"/>`; }).join("") + clSpark(40, 118, 2.4, "#ffffff") + clSpark(82, 154, 2.2, "#ffffff");
   if (t === "speedo") return `<rect x="30" y="110" width="60" height="30" fill="#c8102e"/><path d="M38 118 h44" stroke="#fbf8ee" stroke-width="2"/>`;
   return `<rect x="30" y="110" width="60" height="50" fill="${c}"/>`;
 }
