@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 319bdac -->
+<!-- 18 Down test build: branch graphics, commit f349c00 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8481,7 +8481,7 @@ function fieldResult(S){
     const SL = fieldSling() && FS.shot, wob = SL ? 1 - .7 * fieldSf(k) : 0, a = r[0] || {x: .5, q: 0}, p = r[1] || {x: 0, q: 0}, h = fieldHole();
     const power = SL ? Math.max(.05, Math.min(1, SL.power * (1 + (Math.random() - .5) * .12 * wob))) : p.x, ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * power)));
     const la = SL ? Math.max(-.6, Math.min(.6, SL.a + (Math.random() - .5) * 2 * (3 * Math.PI / 180) * wob)) : 0;
-    const path = SL ? fieldSlingPath(la, ft, power, k) : fieldDrivePath(h, (a.x - S.bars[0][3]) * 2 * DRIVE_SPREAD, ft, power, k);
+    const path = SL ? fieldSlingPath(la, ft, power, k, false, fieldSlingShape()) : fieldDrivePath(h, (a.x - S.bars[0][3]) * 2 * DRIVE_SPREAD, ft, power, k);
     // the first tree the disc's line runs into (the disc flies under the canopy, so every trunk counts)
     let uEnd = 1, hit = null; const Wd = FW2.world;
     if (Wd && Wd.g === "drive") for (let u = .03; u <= 1 && !hit; u += .008){ const q = path(u); for (const t of Wd.trees) if (Math.abs(t.z - q.z) < 4 && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 1.2){ hit = t; uEnd = u; break; } }
@@ -8863,7 +8863,7 @@ function fw2dGolfer(now){
   try {
     compThrower(now, null, P);
     // the disc in his hand is the one he has equipped, with its art, drawn the same way as in flight (Kade, 2026-11-29)
-    if (P.disc && FIGV.discHand){ const h = FIGV.discHand, g = S.ctx, rx = 9 * FIGV.fk * 1.6; S.look = FW2.ext ? FW2.ext.look : lookFull(meLoad().look); g.save(); g.translate(h.x + rx * .4, h.y); { const A = fieldSling() && FS.drag && S.phase === "ready" ? fieldSlingAim(FS.drag) : null; if (A) g.rotate(A.a); }   // a pull-back throw: the disc sits on its release angle
+    if (P.disc && FIGV.discHand){ const h = FIGV.discHand, g = S.ctx, rx = 9 * FIGV.fk * 1.6; S.look = FW2.ext ? FW2.ext.look : lookFull(meLoad().look); g.save(); g.translate(h.x + rx * .4, h.y); if (fieldSling() && S.phase === "ready") g.rotate(fieldSlingShape() * .45);   // a pull-back throw: the disc sits on the release angle the shape calls for
     spinDisc(g, S.look.discI, S.look.disc, rx, rx * .3, 0, S.col.ink, 1.5); g.restore(); }
   } finally { FIGV = null; }
 }
@@ -8881,11 +8881,19 @@ function fieldSling(){ return !FW2.ext && SLING_GAMES[ui.fieldGame] ? ui.fieldGa
    fades left late, a forehand the mirror, so it finishes off that line, where the flight takes it. On drives the harder it's
    thrown the more it turns and the less it fades; Scramble's short throws barely turn and fade hard over the back two thirds,
    which is how you bend one round the trees to the basket. Coordinates are from the tee. */
-function fieldSlingPath(a, d, power, hand, scr){
+/* The release angle (Kade, 2026-12-01: "release angle should be based upon the shape called for"): the hole's shape picks it,
+   -1 a line that bends left, +1 right, 0 straight. A backhand bends left on hyzer and right on anhyzer, a forehand the other
+   way round, so either way the disc is tilted toward the bend (left edge down for a left bend). On drives it bends the
+   flight that way, about an eighth of the distance by the landing; on Scramble the gap calls for the fade back to the basket. */
+function fieldSlingShape(){
+  if (fieldG() === "drive"){ const h = fieldHole(); return /left/i.test(h.shape) ? -1 : /right/i.test(h.shape) ? 1 : h.shape === "S-curve" ? Math.sign(h.pts[3]) : 0; }
+  const pos = fieldScrLie().pos; return pos === "Right" ? -1 : pos === "Left" ? 1 : 0;
+}
+function fieldSlingPath(a, d, power, hand, scr, bend){
   const side = hand === "fh" ? -1 : 1, tK = scr ? 0 : .015 + .035 * power, fK = scr ? .2 : .06 + .06 * (1 - power), f0 = scr ? .3 : .55, ca = Math.cos(a), sa = Math.sin(a);
   return u => {
     u = Math.max(0, Math.min(1, u));
-    const s = d * u, k = Math.max(0, (u - f0) / (1 - f0)), off = side * (d * tK * Math.sin(Math.PI * Math.min(1, u / .8)) * (1 - u) - d * fK * k * k);
+    const s = d * u, k = Math.max(0, (u - f0) / (1 - f0)), off = side * (d * tK * Math.sin(Math.PI * Math.min(1, u / .8)) * (1 - u) - d * fK * k * k) + (bend || 0) * d * .12 * Math.pow(u, 1.8);
     return {x: s * sa + off * ca, z: s * ca - off * sa, bank: side * (18 * (1 - u) - 26 * k)};
   };
 }
@@ -8927,7 +8935,7 @@ function fwSlingDraw(S, Wd){
   const g = S.ctx, k = fieldSkill(), f = .25 + .55 * fieldSf(k), sx = (S.gx || -1.5) + .3, n = Math.max(3, Math.round(24 * f));
   let at;
   if (Wd.g === "drive"){
-    const ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * A.power))), P = fieldSlingPath(A.a, ft, A.power, k), peak = 3 + 8 * A.power;
+    const ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * A.power))), P = fieldSlingPath(A.a, ft, A.power, k, false, fieldSlingShape()), peak = 3 + 8 * A.power;
     at = u => { const p = P(u); return fw2dP(sx + p.x, 3 - 2.7 * u + peak * Math.sin(Math.PI * u), 1 + p.z); };
   } else {
     const P = fieldSlingPath(A.a, A.power * fieldSlingScrMax(k), .5, fieldScrLie().pos === "Left" ? "fh" : "bh", true);
