@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit c7806f5 -->
+<!-- 18 Down test build: branch graphics, commit 843daf3 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8124,7 +8124,10 @@ function fw2dWorld(){
     basket = L.dist; gap = {z: gz, x: L.x, half};
     for (const sd of [-1, 1]){ T(L.x + sd * (half + 1.6), gz, true); trees[trees.length - 1].gapTree = true; }
     // a wall of trees across the whole lie at the gap, and the rough around it
-    for (let x = -90; x <= 90; x += 7){ if (Math.abs(x - L.x) < half + 6) continue; T(x + rng() * 3, gz + (rng() - .5) * 4); }
+    // Kade, 2026-12-01 (a Left gap with an open lane to the basket beside it): the wall runs out from each gap tree with no
+    // hole wider than the gap, and it stays up near the basket on short lies
+    const step = Math.min(6, half + 1);
+    for (const sd of [-1, 1]) for (let x = L.x + sd * (half + 1.6 + step); Math.abs(x) <= 95; x += sd * step){ T(x + (rng() - .5) * 1.5, gz + (rng() - .5) * 2); trees[trees.length - 1].wall = true; }
     for (let z = -6; z < gz - 6; z += 10) for (const sd of [-1, 1]) T(sd * (34 + rng() * 50), z + rng() * 5);   // open in front of the wall, so the gap reads
     for (let z = gz + 8; z < gz + 50; z += 9) for (const sd of [-1, 1]){ const n = 1 + Math.floor(rng() * 2); for (let i = 0; i < n; i++) T(sd * (8 + rng() * 75), z + rng() * 6); }
     for (let z = 70; z < 300; z += 14) for (const sd of [-1, 1]) T(sd * (40 + rng() * 90), z + rng() * 10);
@@ -8137,8 +8140,8 @@ function fw2dWorld(){
   // trees off the green
   // keep the line clear: off the green, and (scramble) off the path from the lie through the gap to the basket
   const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
-  const clear = t => t.gapTree || (gap ? Math.min(segD(t.x, t.z, 0, 0, gap.x, gap.z), segD(t.x, t.z, gap.x, gap.z, 0, basket)) > gap.half + 3 : !(g !== "drive" && Math.abs(t.x) < 6 && t.z > -4 && t.z < basket));
-  FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => Math.hypot(t.x - bx, t.z - basket) > 32 && Math.abs(t.x - cx(t.z)) > (g === "drive" ? fieldHole().half + 2 : 0) && clear(t))};
+  const clear = t => t.gapTree || t.wall || (gap ? Math.min(segD(t.x, t.z, 0, 0, gap.x, gap.z), segD(t.x, t.z, gap.x, gap.z, 0, basket)) > gap.half + 3 : !(g !== "drive" && Math.abs(t.x) < 6 && t.z > -4 && t.z < basket));
+  FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => (t.gapTree || t.wall || Math.hypot(t.x - bx, t.z - basket) > 32) && Math.abs(t.x - cx(t.z)) > (g === "drive" ? fieldHole().half + 2 : 0) && clear(t))};
   // the look for this hole (graphics branch: see GRAPHICS_PLAN.md and scenes.js)
   if (typeof fwPickScene === "function"){ const r2 = mulberry32(hashStr("scene|" + key)); FW2.world.scene = (ui.fwScene && FW_SCENES[ui.fwScene]) || fwPickScene(r2); fwDress(FW2.world, r2); }
   return FW2.world;
@@ -8435,10 +8438,10 @@ let FW_TREE_ID = 0;
 function fwDress(Wd, rng){
   const sc = Wd.scene;
   // gap trees always stay (they make the Scramble gap); links keeps only some of the rest
-  if (sc.sparse) Wd.trees = Wd.trees.filter(t => t.gapTree || rng() < sc.sparse);
+  if (sc.sparse) Wd.trees = Wd.trees.filter(t => t.gapTree || t.wall || rng() < sc.sparse);   // and the wall beside the gap (2026-12-01)
   for (const t of Wd.trees){
     t.id = ++FW_TREE_ID;
-    t.sp = t.gapTree ? (sc.trees.oak ? "oak" : sc.trees.pine ? "pine" : sc.trees.cypress ? "cypress" : sc.trees.willow ? "willow" : sc.trees.blossom ? "blossom" : "palm") : fwPickSpecies(sc, rng);
+    t.sp = t.gapTree || t.wall ? (sc.trees.oak ? "oak" : sc.trees.pine ? "pine" : sc.trees.cypress ? "cypress" : sc.trees.willow ? "willow" : sc.trees.blossom ? "blossom" : "palm") : fwPickSpecies(sc, rng);
     t.leaf = t.sp === "blossom" && sc.bloom ? sc.bloom[Math.floor(rng() * sc.bloom.length)] : sc.leaf[Math.floor(rng() * sc.leaf.length)];
     t.lean = (rng() - .5) * .12; t.seed = rng();
     if (t.sp === "shrub"){ t.h = 5 + rng() * 4; t.cr = 4 + rng() * 3; }
