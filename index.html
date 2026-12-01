@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit cc85480 -->
+<!-- 18 Down test build: branch graphics, commit b6b26f1 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5283,7 +5283,7 @@ function tSaved(key){
 }
 function tSave(){
   const t = state.tour;
-  storeSet("18down.t." + state.dateKey, JSON.stringify({up: t.up || null, cr: t.cr || null, clutch: t.clutch || null, seed: t.seed, meAt: state.meAt || null, spin: state.spin, used: state.skips, ranked: !!t.ranked, swapUsed: !!t.swapUsed, me: t.me || null, picks: state.picks, history: state.history, scores: t.scores, playoff: t.playoff, done: t.done, place: t.place, tied: t.tied, pay: t.pay, at: t.at || null}));
+  storeSet("18down.t." + state.dateKey, JSON.stringify({up: t.up || null, cr: t.cr || null, clutch: t.clutch || null, seed: t.seed, meAt: state.meAt || null, spin: state.spin, used: state.skips, ranked: !!t.ranked, swapAt: typeof t.swapAt === "number" ? t.swapAt : null, me: t.me || null, picks: state.picks, history: state.history, scores: t.scores, playoff: t.playoff, done: t.done, place: t.place, tied: t.tied, pay: t.pay, at: t.at || null}));
 }
 function career(){
   try { const v = JSON.parse(storeGet("18down.career") || "null"); if (v && Array.isArray(v.events)) return v; } catch (e) {}
@@ -5317,7 +5317,7 @@ function openTourney(forKey){
     if (saved.spin) state.spin = saved.spin;
     if (saved.meAt) state.meAt = fixSlot(saved.meAt);
     state.skips = saved.used || {sponsor: 0, year: 0};
-    Object.assign(state.tour, {up: saved.up || null, cr: saved.cr || null, clutch: saved.clutch || null, seed: saved.seed || state.tour.seed, ranked: !!saved.ranked, swapUsed: !!saved.swapUsed, me: saved.me || null, scores: saved.scores || [], playoff: saved.playoff || null, done: !!saved.done, place: saved.place || 0, tied: !!saved.tied, pay: saved.pay || 0, at: saved.at || null});
+    Object.assign(state.tour, {up: saved.up || null, cr: saved.cr || null, clutch: saved.clutch || null, seed: saved.seed || state.tour.seed, ranked: !!saved.ranked, swapAt: typeof saved.swapAt === "number" ? saved.swapAt : null, me: saved.me || null, scores: saved.scores || [], playoff: saved.playoff || null, done: !!saved.done, place: saved.place || 0, tied: !!saved.tied, pay: saved.pay || 0, at: saved.at || null});
     const midRound = !state.tour.done && !state.tour.playoff && state.tour.at && state.tour.at.r === state.tour.scores.length && state.tour.at.step > 0 && Object.keys(state.picks).length === 4;
     if (midRound){ startRound(); window.scrollTo(0, 0); return; }
     state.screen = state.tour.done ? "tfinal" : state.tour.playoff ? "playoff" : state.tour.scores.length ? "board" : Object.keys(state.picks).length === 4 ? "draft" : "draft";
@@ -5407,7 +5407,7 @@ function viewBoard(){
         <div class="actions">
           ${playoff ? `<button class="btn primary full" id="to-playoff" data-act="toPlayoff">Go to the playoff</button>`
             : last ? `<button class="btn primary full" id="finish-t" data-act="finishTourney">See your payout</button>`
-            : `<button class="btn primary full" id="play" data-act="play">Play round ${done + 1}</button>${state.tour.swapUsed ? "" : `<button class="btn small full" id="swap-open" data-act="swapOpen">Swap one pro</button>`}`}
+            : `<button class="btn primary full" id="play" data-act="play">Play round ${done + 1}</button>${state.tour.swapAt === done ? "" : `<button class="btn small full" id="swap-open" data-act="swapOpen">Swap one pro</button>`}`}
           <button class="linkish" data-act="newRun">Home</button>
         </div>
       </section>
@@ -5426,12 +5426,12 @@ function viewSwap(){
   const pool = spin && sw.slot && !state.spinning ? availablePool(poolSeasons(), spin.sponsor, spin.year, swapNames(sw.slot), spin.cut).sort((x, y) => x.name.localeCompare(y.name)) : [];
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Swap before round ${r}</span></div>
-    <h1 class="verdict">Swap one pro ${infoTip("Once per event. Pick a spot, then spin.", "How a swap works")}</h1>
+    <h1 class="verdict">Swap one pro ${infoTip("One swap before each round from round 2. Pick a spot, then spin.", "How a swap works")}</h1>
     <div class="sb-chips sb-choose" role="group" aria-label="Spot to swap">${slots.map(k => `<button type="button" class="s-${k}${sw.slot === k ? " on" : ""}" data-act="swapSlot" data-slot="${k}" aria-pressed="${sw.slot === k}" ${spin ? "disabled" : ""}>${SLOT_FULL[k]}: ${esc(b[k].short || b[k].name)} ${tierBadge(b[k], k)}</button>`).join("")}</div>
     ${sw.slot ? `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && sponsorLabel(spin.sponsor))}${reel("reel-year", "Year", spin && String(spin.year))}</div>` : ""}
     ${sw.slot && !spin ? `<button class="btn primary full" id="swap-spin" data-act="swapSpin">Spin for a new ${SLOT_FULL[sw.slot].toLowerCase()}</button>` : ""}
     ${pool.length ? `<div class="pool" id="pool">${pool.map(s => `<button class="cell pro-row s-${sw.slot}" id="swap-${s.id}" data-act="swapPick" data-id="${s.id}"><span class="pr-who"><strong>${esc(s.name)}${legendTag(s)}</strong><small>${esc(knownFor(s))}</small></span>${tierBadge(s, sw.slot)}</button>`).join("")}</div>` : ""}
-    <button class="btn small full" id="swap-cancel" data-act="swapCancel">${spin ? "Keep my team (the swap is used)" : "Keep my team"}</button>
+    <button class="btn small full" id="swap-cancel" data-act="swapCancel">${spin ? "Keep my team (this round's swap is used)" : "Keep my team"}</button>
   </div>`;
 }
 function startPlayoff(){
@@ -6479,7 +6479,7 @@ app.addEventListener("click", ev => {
     window.scrollTo(0, 0);
     landCourse();
   } else if (act === "swapOpen"){
-    if (state.mode !== "tourney" || state.tour.swapUsed) return;
+    if (state.mode !== "tourney" || !state.tour.scores.length || state.tour.swapAt === state.tour.scores.length) return;   // one swap before each round from round 2 (Kade, 2026-12-01; it was once per event)
     state.swap = {slot: null}; state.spin = null; state.screen = "swap"; render(); window.scrollTo(0, 0);
   } else if (act === "swapSlot"){
     if (state.swap && !state.spin){ state.swap.slot = el.dataset.slot; render("swap-spin"); }
@@ -6488,7 +6488,7 @@ app.addEventListener("click", ev => {
     // a career event's swap spins from the tier's capped pool, like its draft (Kade, 2026-11-30: MVP 2022 came up empty in a C-Tier)
     const d = careerCap() ? drawSpin(poolSeasons(), swapNames(sw.slot), Math.random) : dailyDraw(SEASONS, "t|" + state.dateKey, 10 + state.tour.scores.length, "swap", swapNames(sw.slot));
     if (!d) return;
-    state.tour.swapUsed = true; tSave();
+    state.tour.swapAt = state.tour.scores.length; tSave();
     runSpin(d, "both");
   } else if (act === "swapPick"){
     const sw = state.swap; if (!sw || !sw.slot || !state.spin) return;
