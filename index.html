@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit b51a903 -->
+<!-- 18 Down test build: branch graphics, commit 4a8bebc -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -4131,7 +4131,7 @@ function viewDraft(){
   const altYear = spin && draws.some(d => d.sponsor === spin.sponsor && d.year !== spin.year);
   const reel = (id, label, text) => `<div class="reel"><span class="lab">${label}</span><div class="window" id="${id}"><div class="item ${text ? "" : "empty"}">${text ? esc(text) : "–"}</div></div></div>`;
   return `<div class="wrap wide">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(c.name)}</b>${state.mode === "daily" ? "Classic, " : state.mode === "ctc" ? "Contest, " : state.mode === "tourney" ? "Tournament, " : state.mode === "picker" ? "Picker, " : "Mini, "}${done ? "Build complete" : state.mode === "picker" ? "pick " + (n + 1) + " of 4" : needMeSlot() ? "My Player’s spot" : "Pick " + (n + 1) + " of 4"}</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(c.name)}</b>${state.mode === "daily" ? (state.replay ? "Classic replay · no prize, " : "Classic, ") : state.mode === "ctc" ? "Contest, " : state.mode === "tourney" ? "Tournament, " : state.mode === "picker" ? "Picker, " : "Mini, "}${done ? "Build complete" : state.mode === "picker" ? "pick " + (n + 1) + " of 4" : needMeSlot() ? "My Player’s spot" : "Pick " + (n + 1) + " of 4"}</span></div>
     <div class="split">
       ${buildPanel(c, b, state.spinning)}
       <section class="draw" aria-label="The draw">
@@ -4144,7 +4144,7 @@ function viewDraft(){
           ${skipBtn("year", "skip-year", "skipYear", "New year", altYear)}
         </div>${respinNote()}`}
         ${poolHTML()}`}`}`}`}
-        ${state.mode === "ctc" ? "" : state.mode === "tourney" ? `<button class="linkish" data-act="newRun">Leave · your draft is saved</button>` : `<button class="linkish" data-act="newRun">Start over</button>`}
+        ${state.mode === "ctc" ? "" : state.mode === "tourney" ? `<button class="linkish" data-act="newRun">Leave · your draft is saved</button>` : `<button class="linkish" data-act="newRun">Leave · the draft starts over</button>`}
       </section>
     </div>
   </div>`;
@@ -4467,7 +4467,7 @@ const LOAD_MS = 288;   // per hole: 18 holes in about six seconds
 function viewRound(){
   const c = course(), b = buildObj();
   const tc = state.mode === "tourney" ? tourneyCtx(state.dateKey) : null;
-  const title = tc ? `${tc.t.name}, round ${state.tour.scores.length + 1} of ${tc.t.rounds}` : state.mode === "daily" ? "Classic, " + fmtDate(state.dateKey) : state.mode === "ctc" && typeof CT !== "undefined" && CT ? `${CT_GAMES[CT.game].name}, round ${CT.used} of ${CT.attempts}` : state.mode === "picker" ? "Picker" : "Mini";
+  const title = tc ? `${tc.t.name}, round ${state.tour.scores.length + 1} of ${tc.t.rounds}` : state.mode === "daily" ? "Classic, " + fmtDate(state.dateKey) + (state.replay ? " (replay)" : "") : state.mode === "ctc" && typeof CT !== "undefined" && CT ? `${CT_GAMES[CT.game].name}, round ${CT.used} of ${CT.attempts}` : state.mode === "picker" ? "Picker" : "Mini";
   const cell = n => `<div class="lc empty" id="lc-${n}"><small>${n + 1}</small></div>`;
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(c.name)}</b>${hidden() ? "Hard mode" : "Par " + c.par}</span></div>
