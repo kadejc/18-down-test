@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 4cc5be1 -->
+<!-- 18 Down test build: branch graphics, commit 7e9d6a2 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1705,6 +1705,18 @@ html, body { margin: 0; }
 
 /* long names wrap to a second line instead of being cut off (tester, 2026-11-30: "Messerschmi…") */
 .ld-who b, .slot .who { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; overflow-wrap: anywhere; }
+
+/* The i pop-up (2026-11-30: tips live behind an i instead of on the screen) */
+.itip { display: inline; }
+.itip-b { display: inline-grid; place-items: center; vertical-align: middle; width: 22px; height: 22px; margin: -2px 0 0 4px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: none; color: inherit; font: italic 700 13px/1 Georgia, serif; text-transform: none; letter-spacing: 0; opacity: .8; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.itip.on .itip-b { opacity: 1; background: var(--band); border-color: var(--band); color: var(--ink); }
+.itip-pop { position: fixed; z-index: 60; display: grid; gap: 4px; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 10px 12px; border-radius: 10px; background: var(--card); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); font-family: var(--body); font-size: 14px; font-weight: 500; font-style: normal; line-height: 1.35; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; }
+.itip-pop[hidden] { display: none; }
+.itip-li { display: block; padding-left: 14px; position: relative; }
+.itip-li::before { content: "•"; position: absolute; left: 2px; }
+.itip-pop a { color: var(--eagle); }
+.tour-rules { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tour-rules .facts { margin: 0; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -3274,7 +3286,18 @@ function careerStakes(t){
 }
 /* Cost, spelled out (Kade, 2026-11-28: "for cost show entry + travel"): "$10 entry + $5 travel", minus what a sponsor pays. */
 function costSplit(entry, travel, covered){ return `${entry} entry + ${travel} travel${covered ? ` − ${covered} sponsor` : ""}`; }
-function stakesHTML(t){ const k = careerStakes(t); return `<small class="rung-stakes"><span>1st <b class="tnum">${k.firstText}</b></span><span>Cost <b class="tnum">${k.costText}</b>${k.splitText ? ` <i class="cost-split">(${k.splitText})</i>` : ""}</span>${k.players ? `<span><b class="tnum">${k.players}</b> players</span>` : ""}</small>`; }
+function stakesHTML(t){ const k = careerStakes(t); return `<small class="rung-stakes"><span>1st <b class="tnum">${k.firstText}</b></span><span>Cost <b class="tnum">${k.costText}</b></span>${infoTip(rungInfo(t, k), t.name + " details")}</small>`; }
+/* What a rung's i shows (2026-11-30): what used to sit on the card. */
+function rungInfo(t, k){
+  return infoList([`${t.rounds} round${t.rounds > 1 ? "s" : ""}`, k.players ? `${k.players} players` : "", t.cap ? `Draft pros rated up to ${t.cap}` : "Every pro is in play",
+    k.splitText ? `Cost: ${k.splitText}` : "", t.rate ? `Needs a ${t.rate} rating to enter` : "", careerUpText(t)].filter(Boolean).map(esc));
+}
+/* The short line under a rung (the full one is behind its i). */
+function careerUpShort(t){
+  const L = ladderLoad(), nx = LADDER[t.level + 1];
+  if (!nx) return "Win it: world champion";
+  return L.level > t.level ? `${nx.name} earned` : `Top ${t.up} → ${nx.name}`;
+}
 const LADDER_BY_ID = Object.fromEntries(LADDER.map((t, i) => [t.id, Object.assign(t, {level: i})]));
 
 /* Progress: highest tier earned, best finish per tier, titles, and the event in progress. */
@@ -3662,7 +3685,7 @@ function homeAreaHTML(){
   if (typeof HOME_STATES === "undefined") return "";
   const me = meLoad(), st = me.home, counts = Object.fromEntries(Object.keys(HOME_STATES).map(k => [k, homeCourses(k).length]));
   return `<div class="home-area"><b>Home area</b><div class="home-chips">${Object.entries(HOME_STATES).map(([k, name]) => `<button class="${st === k ? "on" : ""}" data-act="homeArea" data-st="${k}" ${counts[k] ? "" : "disabled"} title="${esc(name)}: ${counts[k]} local course${counts[k] === 1 ? "" : "s"}">${k}<small>${"★".repeat(sceneStars(sceneOf(k) || 0))}</small></button>`).join("")}</div>
-    <small>${st ? `${counts[st]} courses · ${["weak", "light", "solid", "strong", "elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}` : "Pick a state for your local courses"}</small></div>`;
+    <small>${st ? `${counts[st]} courses ${infoTip(`${["Weak", "Light", "Solid", "Strong", "Elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}. Your Mini, C-Tier and B-Tier events are played here.`, "Home area")}` : "Pick a home state"}</small></div>`;
 }
 /* The career hub: the ladder, what each rung takes, and where you are. */
 /* Career Manager (Kade, 2026-11-28): its own screen, opened from the home page's career card: level, rating, wins, fans,
@@ -3689,10 +3712,9 @@ function viewLadder(){
     ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
     <ol class="cl-ladder">${LADDER.map(t => {
       const open = t.level <= L.level, next = t.level === L.level, best = L.best[t.id], wins = (L.wins || {})[t.id] || 0;
-      const need = careerUpText(t);
       return `<li class="rung${open ? " open" : ""}${next ? " next" : ""}">
-        <div class="rung-main"><b>${esc(t.name)}</b><small>${t.rounds} round${t.rounds > 1 ? "s" : ""}${t.cap ? ` · draft up to ${t.cap}` : ""}</small>${stakesHTML(t)}
-          <small class="rung-need">${open && careerShort(t) && cur !== t ? `<span class="rung-rate">Needs ${t.rate} rating</span>` : open ? need : "Locked"}${best ? ` · best ${fmtPlace(best)}` : ""}${wins ? ` · ${wins} win${wins > 1 ? "s" : ""}` : ""}</small></div>
+        <div class="rung-main"><b>${esc(t.name)}</b>${stakesHTML(t)}
+          <small class="rung-need">${open && careerShort(t) && cur !== t ? `<span class="rung-rate">Needs ${t.rate} rating</span>` : open ? careerUpShort(t) : "Locked"}${best ? ` · best ${fmtPlace(best)}` : ""}${wins ? ` · ${wins} win${wins > 1 ? "s" : ""}` : ""}</small></div>
         ${open && (cur === t || !careerShort(t)) ? `<button class="btn small${next ? " primary" : ""}" data-act="careerEvent" data-id="${t.id}" ${cur && cur !== t ? "disabled" : ""}>${cur === t ? "Resume" : t.home ? (tripCost(t, meLoad().home || "").total ? `Play · ${fmtMoney(tripCost(t, meLoad().home || "").total)}` : "Play · Free") : ui.pickTier === t.id ? "Close" : "Events"}</button>` : `<span class="rung-lock" aria-label="Locked">${ico("hidden")}</span>`}
       ${ui.pickTier === t.id && open && !cur ? venueHTML(t) : ""}
       </li>`; }).join("")}</ol>
@@ -3733,6 +3755,27 @@ function ico(name, label){
   const p = ICON_PATHS[name] || "";
   return `<svg class="ico ico-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"><title>${label}</title>` : `aria-hidden="true">`}${p}</svg>`;
 }
+/* An i (Kade, 2026-11-30: "minimize text ... hide hints or tips behind i sections"): a small round i that opens a pop-up
+   with the tip. Never put one inside a <button>. The pop-up is placed on screen when it opens, and any tap outside it closes it. */
+function infoTip(html, label){ return `<span class="itip"><button type="button" class="itip-b" aria-label="${label || "More info"}" aria-expanded="false">i</button><span class="itip-pop" role="note" hidden>${html}</span></span>`; }
+/* Lines inside a tip (no <ul>: a tip can sit inside a <p>, and a list would break the paragraph). */
+function infoList(items){ return items.filter(Boolean).map(x => `<span class="itip-li">${x}</span>`).join(""); }
+function itipSet(w, on){
+  w.classList.toggle("on", on);
+  const b = w.querySelector(".itip-b"), p = w.querySelector(".itip-pop");
+  b.setAttribute("aria-expanded", String(on)); p.hidden = !on;
+  if (!on) return;
+  const s = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  p.style.left = "0px"; p.style.top = "0px"; const w2 = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(vw - w2 - 8, s.left + s.width / 2 - w2 / 2)) + "px";
+  p.style.top = (s.bottom + 6 + h > vh - 8 && s.top - 6 - h > 8 ? s.top - 6 - h : s.bottom + 6) + "px";
+}
+document.addEventListener("click", e => {
+  const w = e.target.closest ? e.target.closest(".itip") : null;
+  document.querySelectorAll(".itip.on").forEach(o => { if (o !== w) itipSet(o, false); });
+  if (w && e.target.closest(".itip-b")){ e.preventDefault(); e.stopPropagation(); itipSet(w, !w.classList.contains("on")); }
+}, true);
+window.addEventListener("scroll", () => document.querySelectorAll(".itip.on").forEach(o => itipSet(o, false)), {passive: true});
 /* A row of icon chips that stand in for a paragraph of rules: [[icon, short text, full text for hover/readers], ...] */
 function iconFacts(items){
   return `<ul class="facts">${items.filter(Boolean).map(([i, t, full]) => `<li title="${full || t}">${ico(i)}<span>${t}</span>${full ? `<span class="sr">${full}</span>` : ""}</li>`).join("")}</ul>`;
@@ -4130,7 +4173,7 @@ function viewDraft(){
   const done = n === 4;
   const spin = state.spin;
   const used = usedNames();
-  const draws = validDraws(SEASONS, used);
+  const draws = validDraws(poolSeasons(), used);
   const altSponsor = spin && draws.some(d => d.year === spin.year && d.sponsor !== spin.sponsor);
   const altYear = spin && draws.some(d => d.sponsor === spin.sponsor && d.year !== spin.year);
   const reel = (id, label, text) => `<div class="reel"><span class="lab">${label}</span><div class="window" id="${id}"><div class="item ${text ? "" : "empty"}">${text ? esc(text) : "–"}</div></div></div>`;
@@ -4845,7 +4888,7 @@ function clutchAsk(i, token){
     const forPar = h.putt.forPar, ft = forPar ? h.parFeet : h.feet;
     box.hidden = false;
     box.innerHTML = `<p class="cl-h"><b>Clutch putt, hole ${i + 1}</b><span>${forPar ? "For par" : "For birdie"} · ${ft} ft</span></p>
-      <p class="cl-sub">${clutchSpot(i)}. Who putts it? Each pro once, then you time the putt.</p>
+      <p class="cl-sub">${clutchSpot(i)}. Who putts it? ${infoTip("Each pro putts once. Then you time the putt.", "How clutch putts work")}</p>
       <div class="cl-picks">${SLOTS.map(k => `<button class="cl-pick s-${k}" id="clutch-${k}" data-act="clutch" data-slot="${k}" ${used.includes(k) ? "disabled" : ""}><small>${SLOT_LABEL[k]}</small><b>${esc(bo[k].me ? "My Player" : bo[k].short)}</b></button>`).join("")}</div>`;
     clutchWait = {i, res, token};
     try { box.scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}); } catch (e) {}
@@ -5227,8 +5270,7 @@ function viewTour(){
     <div id="tour-detail" ${state.landing ? "hidden" : ""} style="display:grid;gap:16px">
       <div><h1 class="course-name">${esc(c.name)}</h1>
         <p class="course-sub">${esc(c.event)}, ${esc(c.place)}</p>
-        <p class="course-layout">${esc(c.layout)}, par ${c.par}, ${fmtFt(c.ft)}</p>
-        ${c.est ? `<p class="fine">Course map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>${c.estPar ? ". Pars estimated from hole length" : ""}.</p>` : ""}</div>
+        <p class="course-layout">${esc(c.layout)}, par ${c.par}, ${fmtFt(c.ft)}${c.est ? " " + infoTip(`Course map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>${c.estPar ? ". Pars estimated from hole length" : ""}.`, "Map credit") : ""}</p></div>
       <div class="statline tour-facts">
         <div><b>${t.rounds}</b><span>Rounds</span></div>
         <div><b>${t.field + 1}</b><span>Players</span></div>
@@ -5237,9 +5279,10 @@ function viewTour(){
       </div>
       ${ladderTierOf(state.dateKey) && ladderLoad().paidIn && ladderLoad().paidIn.key === state.dateKey ? `<p class="fine entry-paid">Entry: ${ladderLoad().paidIn.total ? fmtMoney(ladderLoad().paidIn.total) + " paid" : "free"}</p>` : ""}
       <div class="paylist">${ctx.pay.slice(0, 5).map((p, i) => `<span><small>${fmtPlace(i + 1)}</small>${fmtMoney(p)}</span>`).join("")}</div>
-      ${iconFacts([ladderTierOf(state.dateKey) ? null : ["same", "Same spins", "Everyone gets the same spins and the same luck today"], ["hidden", "Tiers only", "Hard mode: ratings hidden, tiers only"], ["once", "One team", t.rounds > 1 ? "Play all " + t.rounds + " rounds with one team" : "One round, one team"], ladderTierOf(state.dateKey) ? teamLiftFact() : null, ["nerves", "Nerves", "Lower-rated pros get nervous on the chase and lead cards"], ["playoff", "Playoff", "A tie for first goes to a sudden-death playoff"]])}
+      ${(() => { const car = ladderTierOf(state.dateKey), facts = [car ? null : "Everyone gets the same spins and the same luck today", "Ratings hidden while you draft", t.rounds > 1 ? "One team for all " + t.rounds + " rounds" : "One round, one team", car ? teamLiftFact()[2] : null, "Lower-rated pros get nervous on the chase and lead cards", "A tie for first goes to a sudden-death playoff", car ? careerUpText(t) : null].filter(Boolean);
+        return `<div class="tour-rules">${car ? iconFacts([teamLiftFact()]) : ""}${infoTip(infoList(facts.map(esc)), "Event rules")}</div>`; })()}
       <div class="tour-modes">
-        ${ladderTierOf(state.dateKey) ? `<button class="btn primary full" id="start-career" data-act="startDraft" data-ranked="0"><b>Start the draft</b><small>${t.cap ? `Pros rated up to ${t.cap}` : "Every pro is in play"} · ${esc(careerUpText(t))}</small></button>` : `<button class="btn primary full" id="start-draft" data-act="startDraft" data-ranked="1"><b>Ranked</b><small>${ico("same")} ${ico("dice")}×${DAILY_RESPINS}</small></button>
+        ${ladderTierOf(state.dateKey) ? `<button class="btn primary full" id="start-career" data-act="startDraft" data-ranked="0"><b>Start the draft</b><small>${t.cap ? `Pros up to ${t.cap}` : "Every pro"}</small></button>` : `<button class="btn primary full" id="start-draft" data-act="startDraft" data-ranked="1"><b>Ranked</b><small>${ico("same")} ${ico("dice")}×${DAILY_RESPINS}</small></button>
         <button class="btn full" id="start-career" data-act="startDraft" data-ranked="0"><b>Career</b><small>${ico("prize")} Your My Player</small></button>`}
       </div>
     </div>
@@ -5273,16 +5316,15 @@ function viewBoard(){
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(t.name)}${state.tour && state.tour.ranked ? " · Ranked" : ""}</b>${esc(c.name)}</span></div>
     <div class="split">
       <section style="display:grid;gap:14px">
-        <p class="eyebrow">After round ${done} of ${t.rounds}</p>
+        <p class="eyebrow">After round ${done} of ${t.rounds}${last ? "" : " " + infoTip(esc(pressureText(nextPressure)), "Next round")}</p>
         <div class="result-top"><div style="min-width:0"><h1 class="verdict">${fmtPlace(me.place, me.tied)}</h1>
           <p class="verdict-line">You’re ${fmtTotal(me.total)} through ${done}. ${me.place === 1 ? (me.tied ? "Tied for the lead." : "You lead by " + (rows.find(r => !r.you).total - me.total) + ".") : (me.total - rows[0].total) + " back of the lead."}</p></div></div>
         ${state.round && state.round.holes && state.round.holes.length === 18 ? `<div class="rc-team"><p class="ld-nine">Round ${done}: your team</p>${teamRowsHTML(state.round.holes, false)}</div>` : ""}
         ${typeof habitNewsHTML === "function" ? habitNewsHTML() : ""}
-        ${last ? "" : `<p class="fine">${esc(pressureText(nextPressure))}</p>`}
         <div class="actions">
           ${playoff ? `<button class="btn primary full" id="to-playoff" data-act="toPlayoff">Go to the playoff</button>`
             : last ? `<button class="btn primary full" id="finish-t" data-act="finishTourney">See your payout</button>`
-            : `<button class="btn primary full" id="play" data-act="play">Play round ${done + 1}</button>${state.tour.swapUsed ? "" : `<button class="btn small full" id="swap-open" data-act="swapOpen">Swap one pro before round ${done + 1} (once per event)</button>`}`}
+            : `<button class="btn primary full" id="play" data-act="play">Play round ${done + 1}</button>${state.tour.swapUsed ? "" : `<button class="btn small full" id="swap-open" data-act="swapOpen">Swap one pro</button>`}`}
           <button class="linkish" data-act="newRun">Home</button>
         </div>
       </section>
@@ -5301,8 +5343,7 @@ function viewSwap(){
   const pool = spin && sw.slot && !state.spinning ? availablePool(poolSeasons(), spin.sponsor, spin.year, swapNames(sw.slot), spin.cut).sort((x, y) => x.name.localeCompare(y.name)) : [];
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Swap before round ${r}</span></div>
-    <h1 class="verdict">Swap one pro</h1>
-    <p class="fine">Once per event. Pick a spot, then spin.</p>
+    <h1 class="verdict">Swap one pro ${infoTip("Once per event. Pick a spot, then spin.", "How a swap works")}</h1>
     <div class="sb-chips sb-choose" role="group" aria-label="Spot to swap">${slots.map(k => `<button type="button" class="s-${k}${sw.slot === k ? " on" : ""}" data-act="swapSlot" data-slot="${k}" aria-pressed="${sw.slot === k}" ${spin ? "disabled" : ""}>${SLOT_FULL[k]}: ${esc(b[k].short || b[k].name)} ${tierBadge(b[k], k)}</button>`).join("")}</div>
     ${sw.slot ? `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && sponsorLabel(spin.sponsor))}${reel("reel-year", "Year", spin && String(spin.year))}</div>` : ""}
     ${sw.slot && !spin ? `<button class="btn primary full" id="swap-spin" data-act="swapSpin">Spin for a new ${SLOT_FULL[sw.slot].toLowerCase()}</button>` : ""}
@@ -5335,7 +5376,7 @@ function playoffMeterStart(){
   const band = .035 + .1 * p, center = band + .04 + rr() * Math.max(0, 1 - 2 * (band + .04)), period = (1150 + 900 * p) / .7 * (REDUCED ? 1.5 : 1);
   box.hidden = false;
   box.innerHTML = `<p class="cl-h"><b>${esc(pro.me ? "My Player" : pro.short)}, ${ft} ft</b><span>${h.putt.forPar ? "For par" : "For birdie"}</span></p>
-    <p class="cl-sub" id="po-msg">The playoff comes down to this putt. Tap when the marker is in the green.</p>
+    <p class="cl-sub" id="po-msg">Tap when the marker is in the green.</p>
     <div class="focus-bar fw-bar live cl-bar" id="po-bar"><i class="focus-sweet" style="left:${((center - band) * 100).toFixed(1)}%;width:${(band * 200).toFixed(1)}%"></i><i class="focus-mark"></i></div>
     <button class="btn primary full cl-go" id="po-go" data-act="poPutt">Putt</button>`;
   cancelAnimationFrame(poM && poM.raf);
@@ -5391,10 +5432,9 @@ function viewPlayoff(){
   const h = layoutCourse(c)[idx];
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Sudden-death playoff</span></div>
-    <div><p class="eyebrow">Playoff hole ${po.n + 1}</p><h1 class="verdict">Hole ${idx + 1}</h1>
+    <div><p class="eyebrow">Playoff hole ${po.n + 1} ${infoTip("One pro plays the whole hole. Each plays once before repeats. If it comes down to a putt, you time it.", "How the playoff works")}</p><h1 class="verdict">Hole ${idx + 1}</h1>
       <p class="verdict-line">Par ${h.par}${h.ft ? ", " + fmtFt(h.ft) : ""}. You against ${po.alive.map(esc).join(", ").replace(/\.$/, "")}.</p></div>
     ${po.log.length ? `<div class="po-log">${po.log.map((l, i) => `<p><b>Hole ${l.hole}:</b> ${esc(l.pro)} made ${l.you} (${esc(l.label.toLowerCase())}). ${l.opps.map(o => esc(o.name) + " (" + o.s + ")").join(", ")}.</p>`).join("")}</div>` : ""}
-    <p class="fine">One pro plays the whole hole. Each plays once before repeats. If it comes down to a putt, you time it.</p>
     <div class="clutch" id="po-meter" hidden></div>
     ${(() => { setTimeout(() => { const P = state.tour && state.tour.playoff; if (state.screen !== "playoff" || !P) return; if (P.pend) playoffMeterStart(); else if (P.result && !state.tour.done && !ui.poWait) finishTourney(); }, 0); return ""; })()}
     <div class="po-picks">${SLOTS.map(k => `<button class="btn ${po.used.includes(k) ? "" : "primary"} full" id="po-${k}" data-act="playoff" data-slot="${k}" ${po.used.includes(k) || po.pend || po.result ? "disabled" : ""}><small>${SLOT_LABEL[k]}</small> ${esc(b[k].name)} ’${String(b[k].year).slice(2)}</button>`).join("")}</div>
@@ -5461,7 +5501,7 @@ function viewTFinal(){
         })()],
         ["rounds", "Rounds", `<p class="fine">Your rounds: ${me.scores.map(fmtTotal).join(", ")} (${fmtTotal(me.total)}). Winner: ${esc(winner || "")}.</p>`],
         ["team", "Team", `<div class="reveal">${SLOTS.map(k => `<div><small>${SLOT_LABEL[k]}</small><b>${esc(b[k].short)}</b><span class="tnum">${fmtSlot(k, b[k][k])}</span></div>`).join("")}</div>
-          <p class="fine">Ratings are revealed now that the event is over. Balance ${fmtMoney(meBalance(meLoad()))}.</p>`],
+          <p class="fine">Balance ${fmtMoney(meBalance(meLoad()))}</p>`],
       ])}
     </section>
   </div>`;
@@ -6263,7 +6303,8 @@ app.addEventListener("click", ev => {
     if (state.swap && !state.spin){ state.swap.slot = el.dataset.slot; render("swap-spin"); }
   } else if (act === "swapSpin"){
     const sw = state.swap; if (!sw || !sw.slot || state.spin) return;
-    const d = dailyDraw(SEASONS, "t|" + state.dateKey, 10 + state.tour.scores.length, "swap", swapNames(sw.slot));
+    // a career event's swap spins from the tier's capped pool, like its draft (Kade, 2026-11-30: MVP 2022 came up empty in a C-Tier)
+    const d = careerCap() ? drawSpin(poolSeasons(), swapNames(sw.slot), Math.random) : dailyDraw(SEASONS, "t|" + state.dateKey, 10 + state.tour.scores.length, "swap", swapNames(sw.slot));
     if (!d) return;
     state.tour.swapUsed = true; tSave();
     runSpin(d, "both");
@@ -7020,14 +7061,14 @@ function viewComp(){
       </div>
       <button type="button" id="comp-throw" class="comp-throw" aria-label="Tap to lock the angle">Tap<small>lock angle</small></button>
     </div>
-    <p class="comp-msg" id="comp-msg" aria-live="polite">Three taps. First the disc rocks from hyzer to anhyzer: tap to lock the angle.</p>
+    <p class="comp-msg" id="comp-msg" aria-live="polite">Tap to lock the angle.</p>
     <div class="statline comp-stats">
       <div><b id="cs-best" class="tnum">${c.best ? c.best + " ft" : "–"}</b><span>Today’s best</span></div>
       <div><b id="cs-pb" class="tnum">${me.compBest ? me.compBest + " ft" : "–"}</b><span>Personal best</span></div>
       <div><b id="cs-stack" class="tnum">${me.compStackBest || 0} of ${COMP_LADDER.length}</b><span>Best stack</span></div>
       <div><b id="cs-paid" class="tnum">${fmtMoney(c.paid)}</b><span>Won today</span></div>
     </div>
-    <details class="rules"><summary>How it works</summary><ul><li>The stack: 400 ft pays $5, then 450, 500 … 650 on each next throw, up to $350. 700 spins the wheel.</li><li>Miss the next mark or go OB and the stack resets.</li><li>Everyone has the same arm: only your three taps count.</li><li>Hyzer sweeps left, anhyzer drifts right. A little anhyzer, thrown high, goes farthest.</li><li>Power peaks at the hit. Early goes left, late goes right.</li><li>Today’s wind: ${esc(compWindText(w))}. Headwind adds turn, tailwind takes it away.</li></ul></details>
+    <details class="rules"><summary>How it works</summary><ul><li>Three taps: the angle, the height (the dotted line shows the flight), then hold for the run-up and let go at the top of the bar.</li><li>The stack: 400 ft pays $5, then 450, 500 … 650 on each next throw, up to $350. 700 spins the wheel.</li><li>Miss the next mark or go OB and the stack resets.</li><li>Everyone has the same arm: only your three taps count.</li><li>Hyzer sweeps left, anhyzer drifts right. A little anhyzer, thrown high, goes farthest.</li><li>Power peaks at the hit. Early goes left, late goes right.</li><li>Today’s wind: ${esc(compWindText(w))}. Headwind adds turn, tailwind takes it away.</li></ul></details>
     <div class="row"><button class="btn small" data-act="newRun">Home</button></div>
   </div>`;
 }
@@ -7093,8 +7134,8 @@ function compPress(){
   const c = comp; if (!c) return;
   const now = performance.now();
   if (c.phase === "angle" && c.ct && !c.ctOpen){ if (!ctBegin()){ compMsg(ctWhyNot()); return; } c.ctOpen = true; }   // a contest throw is used the moment you lock the angle
-  if (c.phase === "angle"){ c.lock.angle = compAngleAt(now - c.t0); compSetPhase("height", now); compMsg(`${angleText(c.lock.angle)} locked. Now tap to lock the height: the dotted line shows the flight.`); }
-  else if (c.phase === "height"){ c.lock.height = compHeightAt(now - c.t0); compSetPhase("power", now); compMsg(`${angleText(c.lock.angle)}, ${heightText(c.lock.height)}. Hold the button for the run-up and let go at the top of the bar.`); }
+  if (c.phase === "angle"){ c.lock.angle = compAngleAt(now - c.t0); compSetPhase("height", now); compMsg(`${angleText(c.lock.angle)}. Tap to lock the height.`); }
+  else if (c.phase === "height"){ c.lock.height = compHeightAt(now - c.t0); compSetPhase("power", now); compMsg(`Hold, then let go at the top of the bar.`); }
   else if (c.phase === "power") compHoldStart();
 }
 function compHoldStart(){
@@ -7108,7 +7149,7 @@ function compRelease(ts){
   if (!c || c.phase !== "hold") return;
   const b = document.getElementById("comp-throw"); if (b) b.classList.remove("held");
   const now = performance.now(), t = Math.min(now - c.hold.t0, COMP_RISE + COMP_FALL), tm = compTiming(t);
-  if (tm.early && tm.bar < COMP_MIN_BAR){ c.lastPose = compPose(now); c.phase = "power"; c.hold = null; c.readyT = now; compMsg("Hold it longer: let go when the bar reaches the top."); return; }
+  if (tm.early && tm.bar < COMP_MIN_BAR){ c.lastPose = compPose(now); c.phase = "power"; c.hold = null; c.readyT = now; compMsg("Hold longer: let go at the top."); return; }
   const ga = c.lock, aim = c.aim + tm.off;
   const f = compFlight(tm.power, aim, ga.angle, ga.height, c.wind);
   // Before the plant he hurries the throw; after it the disc just leaves his hand where it is.
@@ -7155,7 +7196,7 @@ function compLand(){
   const why = (f.ob ? (f.x > 0 ? "It finished right of the line. " : "It finished left of the line. ") : "") + shape;
   const stack = res.top ? (res.rethrow ? " The rethrow made it: spin Risk It again!" : " All seven in a row: the stack is complete! Spin the wheel.") : res.rethrow ? " The rethrow came up short: the ladder starts over." : res.rung > 0 ? ` That’s ${res.rung + 1} in a row.` : res.broke ? (res.rung === 0 ? " The stack broke, and this throw starts a new one." : " The stack broke.") : "";
   c.banner = {main: f.ob ? "OB" : f.ft + " ft", sub: res.pay ? "+" + fmtMoney(res.pay) + (res.rung > 0 ? " · " + (res.rung + 1) + " in a row" : "") : res.broke ? "Stack broken" : res.pb ? "Personal best" : "", t: performance.now(), ob: f.ob, bad: !res.pay && res.broke};
-  compMsg(`${f.ob ? "OB." : f.ft + " ft."} ${why}${res.pay ? " You won " + fmtMoney(res.pay) + "." : ""}${stack}${res.pb ? " New personal best." : ""} Released ${angleText(fl.angle)}, ${heightText(fl.height)}, ${Math.round(fl.power * 100)}% power${fl.bar >= COMP_SWEET ? "" : fl.early ? " (early)" : " (late)"}.`);
+  compMsg(`${f.ob ? "OB." : f.ft + " ft."} ${why}${res.pay ? " You won " + fmtMoney(res.pay) + "." : ""}${stack}${res.pb ? " New personal best." : ""}${fl.bar >= COMP_SWEET ? "" : fl.early ? " Early." : " Late."}`);
   const me = meLoad(), d = compDay(me);
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set("cs-best", d.best ? d.best + " ft" : "–"); set("cs-pb", me.compBest ? me.compBest + " ft" : "–"); set("cs-stack", (me.compStackBest || 0) + " of " + COMP_LADDER.length); set("cs-paid", fmtMoney(d.paid));
@@ -10750,7 +10791,7 @@ function viewHome(){
     ${lvl ? `<section class="hub-hero slim" aria-label="Career">
       <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} fans</small><b>${esc(lvl.name)}</b>${cur ? `<span>${esc(cur.name)} in progress</span>` : ""}</button>
       <div class="hub-btns"><button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${can.id}">${cur ? "Resume" : can.home ? `Play ${esc(can.name)}${tripCost(can, me.home || "").total ? " · " + fmtMoney(tripCost(can, me.home || "").total) : ""}` : "Events"}</button><button class="btn hub-mgr" id="hub-manager" data-act="go" data-screen="manager">Manager</button></div>
-      ${!cur && !L.played ? `<p class="hub-hint">New here? Play the Mini. Fieldwork and the Putting Green raise your rating.</p>` : ""}
+      ${!cur && !L.played ? `<p class="hub-hint">New? Start with the Mini.</p>` : ""}
       ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
       <ol class="hub-steps" aria-label="Rung ${lvl.level + 1} of ${LADDER.length}">${LADDER.map((t, i) => `<li class="${i < L.level ? "done" : i === L.level ? "now" : ""}" title="${esc(t.name)}"></li>`).join("")}</ol>
     </section>` : ""}
@@ -10873,14 +10914,14 @@ function viewMe(){
           ${prices.map(pr => `<div class="dw-row"><span class="dw-tag">${fmtMoney(pr)}</span><div class="dw-discs">${left.filter(i => CLOTHES[part][i].p === pr).map(i => clothBtn(part, i)).join("")}</div></div>`).join("")}
         </div>${ui.clothBuy && ui.clothBuy.part === part && CLOTHES[part][ui.clothBuy.i] ? `<div class="dw-confirm cl-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(CLOTHES[part][ui.clothBuy.i].n)}</b> for <b>${fmtMoney(CLOTHES[part][ui.clothBuy.i].p)}</b>? You’ll have ${fmtMoney(bal - CLOTHES[part][ui.clothBuy.i].p)} left.</p><div class="actions"><button class="btn primary" id="cloth-buy" data-act="clothBuy">Buy it</button><button class="btn" id="cloth-cancel" data-act="clothCancel">Cancel</button></div></div>` : ""}`;
       }).join("")}
-      <p class="fine">Buy once, wear any time.</p>`;
+`;
   else if (tab === "discs") panel = `
       <h3 class="dw-h">Discs owned</h3>
       <div class="disc-wall dw-owned" id="discs-owned"><div class="dw-row"><div class="dw-discs">${owned.map(discBtn).join("")}</div></div></div>
       ${shelf(false) ? `<h3 class="dw-h">On the shelf</h3><div class="disc-wall" id="discs-shelf">${shelf(false)}</div>` : `<p class="fine">You own every disc on the shelf.</p>`}
       ${shelf(true) ? `<h3 class="dw-h">Seasonal</h3><div class="disc-wall dw-season" id="discs-season">${shelf(true)}</div>` : ""}
       ${ui.discBuy != null && DISCS[ui.discBuy] ? `<div class="dw-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(DISCS[ui.discBuy].name)}</b> disc for <b>${fmtMoney(DISCS[ui.discBuy].price)}</b>? You’ll have ${fmtMoney(bal - DISCS[ui.discBuy].price)} left.</p><div class="actions"><button class="btn primary" id="disc-buy" data-act="discBuy">Buy it</button><button class="btn" id="disc-cancel" data-act="discCancel">Cancel</button></div></div>` : ""}
-      <p class="fine">Buy once, throw it everywhere.</p>`;
+`;
   else panel = `
       <div class="receipt">
         <p class="rc-head">18 DOWN PRO SHOP<br><small>${esc(meName(me))} · ${esc(fmtDate(day))}</small></p>
@@ -11263,7 +11304,7 @@ function leagueHTML(){
   if (LG.status !== "ready") return `<p class="fine">Loading…</p>`;
   if (!LG.rows.length) return `<p class="fine">No Classic scores yet this week. Play today’s to get on the board.</p>`;
   return `<ol class="dl-list">${LG.rows.map((r, i) => `<li class="${r.you ? "you" : ""}"><span class="dl-place tnum">${i + 1}</span><span class="dl-who"><b>${esc(r.you ? "You" : r.name)}</b><small>${r.played} day${r.played === 1 ? "" : "s"} played · best ${fmtTotal(r.best)}</small></span><b class="dl-total tnum">${r.pts} pts</b></li>`).join("")}</ol>
-    <p class="fine">Daily: 10, 7, 5, 3, 2, 1 pts. Resets Monday.</p>`;
+    <p class="fine">${infoTip("Each day's Classic: 10, 7, 5, 3, 2, 1 points. Resets Monday.", "League points")}</p>`;
 }
 function leagueDraw(){ const el = document.getElementById("league"); if (el) el.innerHTML = leagueHTML(); }
 
@@ -11334,8 +11375,7 @@ function collAdd(ids){
 function viewCollection(){
   const have = new Set(collLoad()), years = [...new Set(SEASONS.map(s => s.year))].sort((a, b) => b - a);
   return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Collection</b>${have.size} of ${SEASONS.length}</span></div>
-    <p class="fine">Finish a round with a pro to collect them.</p>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Collection ${infoTip("Finish a round with a pro to collect them.", "How to collect")}</b>${have.size} of ${SEASONS.length}</span></div>
     ${years.map(y => { const list = SEASONS.filter(s => s.year === y).sort((a, b) => a.name.localeCompare(b.name)), got = list.filter(s => have.has(s.id)).length;
       return `<details class="coll-year"${got ? " open" : ""}><summary>${y} <small>${got} of ${list.length}</small></summary><div class="coll-grid">${list.map(s => `<span class="${have.has(s.id) ? "got" : ""}">${esc(have.has(s.id) ? s.name : "?")}</span>`).join("")}</div></details>`; }).join("")}
     <div class="row"><button class="btn small" data-act="go" data-screen="bulletin">Back to Tournaments</button></div>
