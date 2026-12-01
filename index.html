@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit c1745b8 -->
+<!-- 18 Down test build: branch graphics, commit f6fa153 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5012,7 +5012,7 @@ function viewResult(){
   const daily = state.mode === "daily";
   const title = daily ? "Classic, " + fmtDate(state.dateKey) + (state.replay ? " (replay)" : "") : state.mode === "picker" ? "Picker" : "Mini";
   const cPrize = classicPrize(r.total), cNext = classicNext(r.total), cPaid = cPrize && state.classicPay !== 0;
-  const pay = daily ? {label: "Classic prize", amt: cPaid ? cPrize : 0, note: !cPrize ? "Shoot 10 down for $150, up to $7,000 for 18 down (pays once a day)."
+  const pay = daily ? {label: "Classic prize", amt: cPaid ? cPrize : 0, note: !cPrize ? "Shoot 10 down for $10, up to $350 for 18 down (pays once a day)."
       : state.classicPay === 0 ? fmtTotal(r.total) + " would pay " + fmtMoney(cPrize) + ", but today’s Classic prize is already paid. This one is for bragging rights."
       : fmtTotal(r.total) + " pays " + fmtMoney(cPrize) + "." + (cNext ? " " + cNext.d + " down pays " + fmtMoney(cNext.amt) + "." : " The top prize.")}
     : state.mode === "free" && state.miniPay ? {label: "Mini payout", amt: state.miniPay.pay, note: state.miniPay.want ? "The more under par, the bigger the payout: $700 for 18 down." : "Get under par to get paid."} : null;
@@ -5577,10 +5577,10 @@ function meLoad(){
 }
 function meSave(me){ storeSet("18down.me", JSON.stringify(me)); }
 function meBalance(me){ return (me.careerNet || 0) + career().total + (me.challengeTotal || 0) + (me.miniTotal || 0) + (me.classicTotal || 0) + (me.bonusTotal || 0) + (me.compTotal || 0) + (me.runnerTotal || 0) + (me.contestNet || 0) + (me.teachTotal || 0) - (me.spent || 0); }
-/* Classic (the daily draft) pays on a ladder, once a day: $7,000 for 18 down or better, down to $150 for 10 down (a third of
-   what it was until 2026-11-28). */
-const CLASSIC_PRIZE = 7000, CLASSIC_BACK_DAYS = ["2026-11-13", "2026-11-14"];
-const CLASSIC_LADDER = {18: 7000, 17: 3500, 16: 1700, 15: 1000, 14: 700, 13: 500, 12: 350, 11: 250, 10: 150};
+/* Classic (the daily draft) pays on a ladder, once a day: $350 for 18 down or better, down to $10 for 10 down (a twentieth of
+   what it was until 2026-11-30, like the daily tournaments: Kade, "scale Classic too"). */
+const CLASSIC_PRIZE = 350, CLASSIC_BACK_DAYS = ["2026-11-13", "2026-11-14"];
+const CLASSIC_LADDER = {18: 350, 17: 175, 16: 85, 15: 50, 14: 35, 13: 25, 12: 20, 11: 15, 10: 10};
 function classicPrize(total){ return total <= -18 ? CLASSIC_PRIZE : CLASSIC_LADDER[-total] || 0; }
 function classicNext(total){ for (let d = Math.max(10, 1 - total); d <= 18; d++) if (CLASSIC_LADDER[d] > classicPrize(total)) return {d, amt: CLASSIC_LADDER[d]}; return null; }
 function payClassic(total, day){
