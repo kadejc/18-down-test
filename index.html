@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 3c3d707 -->
+<!-- 18 Down test build: branch graphics, commit b7f03c8 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -12196,9 +12196,10 @@ function achvScan(me){
   if (ACHV_SCAN) return; ACHV_SCAN = true;
   try {
     me = me || meLoad();
+    if (!me.levelsKept){   // the test-site max skill (?maxskill) earns no rating or tier achievements
     const r = meRating(me); for (const n of [950, 1000, 1025, 1050, 1100]) if (r >= n) achieve("r" + n);
     const lv = SLOTS.map(k => (me.levels && me.levels[k]) || 0), top = Math.max(0, ...lv); for (const n of [10, 25, 50]) if (top >= n) achieve("tier" + n);
-    if (Math.min(...lv) >= ME_TIERS) achieve("alltier50");
+    if (Math.min(...lv) >= ME_TIERS) achieve("alltier50"); }
     for (const n of [500, 600, 700]) if ((me.compBest || 0) >= n) achieve("comp" + n);
     for (let n = 1; n <= mePrestige(me); n++) achieve("pr" + n);
     // career events are kept through every prestige, so wins add up across careers
@@ -12245,4 +12246,12 @@ function viewAchievements(){
     <div class="row"><button class="btn small" data-act="go" data-screen="manager">Back</button></div>
   </div>`;
 }
+
+/* TEST SITE ONLY (Kade, 2026-12-01: "give me perfect skill for now"). Open the game with ?maxskill to put every My Player
+   skill at tier 50; your own tiers are kept, and ?restoreskill puts them back. Take this out before it goes to main. */
+(function(){ try {
+  const q = location.search, say = t => setTimeout(() => { ui.notice = t; showToast(); }, 900);
+  if (/[?&]maxskill\b/.test(q)){ const me = meLoad(); if (!me.levelsKept) me.levelsKept = Object.assign({}, me.levels); for (const k of SLOTS) me.levels[k] = ME_TIERS; meSave(me); say("Test mode: every skill at tier 50"); }
+  else if (/[?&]restoreskill\b/.test(q)){ const me = meLoad(); if (me.levelsKept){ me.levels = me.levelsKept; delete me.levelsKept; meSave(me); say("Your own skill tiers are back"); } }
+} catch (e) {} })();
 </script>
