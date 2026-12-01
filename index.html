@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit f6fa153 -->
+<!-- 18 Down test build: branch graphics, commit 55d8444 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1640,7 +1640,7 @@ html, body { margin: 0; }
 .fw-sk { display: grid; } .fw-sk b { font-size: 15px; } .fw-sk small { font-size: 12px; opacity: .85; }
 .fw-pts { position: relative; height: 22px; border: 2px solid var(--ink); border-radius: 11px; background: var(--pond-2); overflow: hidden; }
 .fw-fill { position: absolute; inset: 0 auto 0 0; background: var(--gold, #ffd23f); transition: width .4s; }
-.fw-pts em { position: relative; display: block; text-align: center; font-style: normal; font-size: 12px; font-weight: 800; line-height: 18px; color: var(--chalk); text-shadow: 0 1px 0 var(--ink); }
+.fw-pts em { position: relative; display: block; text-align: center; font-style: normal; font-size: 12px; font-weight: 800; line-height: 18px; color: var(--chalk); text-shadow: -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink), 1px 1px 0 var(--ink), 0 0 3px var(--ink); }
 .fw-today { display: grid; text-align: center; } .fw-today b { font-size: 15px; } .fw-today small { font-size: 11px; opacity: .85; }
 .fw-today.done b { color: #5ac46a; }
 .fw-game { display: grid; gap: 10px; padding: 10px; background: rgba(0,0,0,.12); border-radius: 8px; }
@@ -3278,12 +3278,18 @@ function ladderLoad(){
    numbers its events after the highest one still saved here. */
 function ladderPlayedBefore(){
   let n = 0;
-  try { for (let i = 0; i < localStorage.length; i++){ const m = /^18down\.(?:t|fx)\.c:(\d+):/.exec(localStorage.key(i) || ""); if (m) n = Math.max(n, +m[1]); } } catch (e) {}
-  if (typeof MEM_STORE !== "undefined") for (const k of MEM_STORE.keys()){ const m = /^18down\.(?:t|fx)\.c:(\d+):/.exec(k); if (m) n = Math.max(n, +m[1]); }
+  try { for (let i = 0; i < localStorage.length; i++){ const m = /^18down\.(?:t|fx)\.c:(\d+)[a-z]*:/.exec(localStorage.key(i) || ""); if (m) n = Math.max(n, +m[1]); } } catch (e) {}
+  if (typeof MEM_STORE !== "undefined") for (const k of MEM_STORE.keys()){ const m = /^18down\.(?:t|fx)\.c:(\d+)[a-z]*:/.exec(k); if (m) n = Math.max(n, +m[1]); }
   return n;
 }
 function ladderSave(v){ storeSet("18down.ladder", JSON.stringify(v)); }
-function ladderKey(n, id, venue){ return "c:" + n + ":" + id + (venue ? ":" + venue : ""); }   // venue: home state, or the tour course id
+function ladderKey(n, id, venue){ return "c:" + n + careerSalt() + ":" + id + (venue ? ":" + venue : ""); }
+/* A few letters made once per phone: career event n here isn't event n anywhere else. Ranked and daily rounds don't use it. */
+function careerSalt(){
+  let s = storeGet("18down.salt");
+  if (!s || !/^[a-z]{4}$/.test(s)){ s = ""; for (let i = 0; i < 4; i++) s += "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]; storeSet("18down.salt", s); }
+  return s;
+}   // venue: home state, or the tour course id
 function keyVenue(key){ return String(key).split(":")[3] || ""; }
 function ladderTierOf(key){ return typeof key === "string" && key.startsWith("c:") ? LADDER_BY_ID[key.split(":")[2]] || null : null; }
 
@@ -3767,7 +3773,7 @@ let playToken = 0;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function fmtTotal(t){ return t === 0 ? "E" : t < 0 ? "−" + Math.abs(t) : "+" + t; }
-function fmtSlot(slot, v){ const r = Math.round(v * 10) / 10; return slot === "c1" || slot === "c2" ? (Number.isInteger(r) ? String(r) : r.toFixed(1)) : String(Math.round(v)); }
+function fmtSlot(slot, v){ const r = Math.round(v * 10) / 10; return String(Math.round(v)); }
 let LOCAL_COURSES = null;
 function localCourses(){
   if (!LOCAL_COURSES) LOCAL_COURSES = typeof LOCAL_COURSE_ROWS === "undefined" ? [] : makeCourses([].concat(...Object.values(LOCAL_COURSE_ROWS)), {});
@@ -7722,7 +7728,7 @@ function fieldAward(k, pts){
   const me = meLoad(), d = fieldDay(me), bonus = Math.min(Math.max(0, FIELD_BONUS - (d[k] || 0)), pts), got = pts + bonus;
   let up = 0;
   if (got > 0){
-    d[k] = (d[k] || 0) + pts; me.spDay = d;
+    d[k] = (d[k] || 0) + pts; d.e = Object.assign({}, d.e, {[k]: ((d.e && d.e[k]) || 0) + got}); me.spDay = d;   // d.e: earned, doubles included (the home sign)
     me.sp = Object.assign({}, me.sp); me.sp[k] = (me.sp[k] || 0) + got;
     while (me.levels[k] < ME_TIERS && me.sp[k] >= fieldNeed(me.levels[k])){ me.sp[k] -= fieldNeed(me.levels[k]); me.levels[k]++; up++; }
     if (me.levels[k] >= ME_TIERS) me.sp[k] = 0;
@@ -8346,7 +8352,7 @@ function runRecord(ft){
   d.best = Math.max(d.best, ft);
   me.runnerBest = Math.max(before, ft);
   meSave(me);
-  if (typeof meTrain === "function"){ meTrain("fh", .2 * Math.floor(ft / 1000)); meTrain("ap", .2 * Math.floor(ft / 1000)); }   // practice: every 1,000 ft through the woods trains the forehand and scrambling
+  if (typeof meTrain === "function" && run && run.steered){ meTrain("fh", .2 * Math.floor(ft / 1000)); meTrain("ap", .2 * Math.floor(ft / 1000)); }   // practice: every 1,000 ft through the woods trains the forehand and scrambling
   return {pb: ft > before, before};
 }
 
@@ -8394,7 +8400,7 @@ function runReset(){
   const r = run;
   { const ct = typeof ctFor === "function" ? ctFor("runner") : null; r.ct = !!ct; r.seedKey = ct ? ct.seed + ":" + ct.used : null; r.rng = ct ? mulberry32(hashStr(r.seedKey)) : null; if (ct) r.fh = 50; }
   Object.assign(r, {phase: "ready", t0: 0, trees: [], coins: [], baskets: [], rows: [], pops: [], slabZ: 24, corridor: 0, next: {10: 260 + runRnd() * 150, 25: 0, 50: 0}, nextGold: 3 * RUN_FIELD_EVERY + 1500 + runRnd() * 1500, blackLevel: 0, nextBlack: 0, mandoLevel: 0, mandoZ: [], mandoKind: [], mandos: [], roulettes: [], bags: [], bagLevel: 0, bagZ: [], meatZ: [], fx: null, flyClock: 0, bagShow: null, clearZones: [], banner: null, dogs: [], dogZ: [], dogLevel: 0, dogClear: -1, gates: [], tunK: 0, tun: null, tunEnd: null, nextTunnelZ: 0,
-    d: {x: 0, y: 3.5, z: 1.8, vx: 0, bank: 0}, cam: {x: -1.5, z: -RUN_CAM.back}, tufts: [], lanes: [], gx: -1.5, runCoins: 0, crashT: 0, hitTree: null, result: null});
+    d: {x: 0, y: 3.5, z: 1.8, vx: 0, bank: 0}, cam: {x: -1.5, z: -RUN_CAM.back}, tufts: [], lanes: [], gx: -1.5, runCoins: 0, crashT: 0, hitTree: null, result: null, steered: false});
   while (r.slabZ < RUN_VIEW) runSpawn();
 }
 function runSize(){
@@ -8641,11 +8647,13 @@ function runMove(ev){
   const r = run; if (!r || !r.drag) return;
   const p = runPoint(ev);
   r.steer = Math.max(-1, Math.min(1, r.drag.base + (p.x - r.drag.x0) / (r.W * 0.2)));
+  if (r.phase === "fly" && Math.abs(r.steer) > .15) r.steered = true;
 }
 function runUp(){ const r = run; if (!r) return; r.drag = null; r.steer = 0; }
 function runKey(ev){
   const r = run; if (!r || !document.body.contains(r.cv)) return;
   const down = ev.type === "keydown";
+  if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && down && r.phase === "fly") r.steered = true;
   if (ev.key === "ArrowLeft"){ r.keys.l = down; ev.preventDefault(); }
   else if (ev.key === "ArrowRight"){ r.keys.r = down; ev.preventDefault(); }
   else if ((ev.key === " " || ev.key === "Enter") && down && (r.phase === "ready" || r.phase === "done")){ ev.preventDefault(); runDown({preventDefault(){}, pointerId: 0, clientX: 0, clientY: 0}); }
@@ -10134,8 +10142,8 @@ function parkNotes(){
   return {
     runner: me.runnerBest ? `Longest ${me.runnerBest.toLocaleString("en-US")} ft` : "Forehand through the woods",
     comp: cd.best ? `Today ${cd.best} ft · ${compWindShort(w)}` : `Wind ${compWindShort(w)}`,
-    field: `${["bh", "fh", "ap"].reduce((a, k) => a + (fieldDay(me)[k] || 0), 0)} pts today`,
-    putt: `${fieldDay(me).c1 || 0} pts today`,
+    field: `${["bh", "fh", "ap"].reduce((a, k) => a + ((fieldDay(me).e || {})[k] || 0), 0)} pts today`,
+    putt: `${(fieldDay(me).e || {}).c1 || 0} pts today`,
     board: ts && ts.done ? `Done: ${fmtPlace(ts.place, ts.tied)}, ${fmtMoney(ts.pay)}` : ts && ts.scores && ts.scores.length ? `Round ${ts.scores.length + 1} waiting` : `Today: ${tc.t.name}`,
     shop: `Rated ${meRating(me)}`,
     tourneyOpen: !(ts && ts.done),
@@ -10509,7 +10517,7 @@ function viewBulletin(){
         <i class="tack" aria-hidden="true"></i>
         <span class="flyer-kicker">Once a day</span>
         <b class="flyer-title">Classic</b>
-        <span class="flyer-status">${(() => { const d = dailySaved(key); return d ? `${ico("trophy", "Played today")} <span class="tnum">${esc(fmtTotal(d.total))}</span>${classicPrize(d.total) ? " · " + fmtMoney(classicPrize(d.total)) : ""}` : `${ico("same", "Same spins for everyone today")} ${ico("hidden", "Ratings hidden")} <span class="tnum" title="10 down pays $500, up to $20,000 for 18 down">−10 $500 · −18 $20,000</span>`; })()}</span>
+        <span class="flyer-status">${(() => { const d = dailySaved(key); return d ? `${ico("trophy", "Played today")} <span class="tnum">${esc(fmtTotal(d.total))}</span>${classicPrize(d.total) ? " · " + fmtMoney(classicPrize(d.total)) : ""}` : `${ico("same", "Same spins for everyone today")} ${ico("hidden", "Ratings hidden")} <span class="tnum" title="10 down pays ${fmtMoney(CLASSIC_LADDER[10])}, up to ${fmtMoney(CLASSIC_PRIZE)} for 18 down">−10 ${fmtMoney(CLASSIC_LADDER[10])} · −18 ${fmtMoney(CLASSIC_PRIZE)}</span>`; })()}</span>
       </button>
       <button class="flyer f-comp" id="comp" data-act="comp">
         <i class="tack" aria-hidden="true"></i>
