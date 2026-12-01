@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 0d9f4f6 -->
+<!-- 18 Down test build: branch graphics, commit 2759116 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1762,6 +1762,7 @@ html, body { margin: 0; }
 .it-wrap .dw-disc { width: 80px; } .it-wrap .dw-disc .disc-art { width: 60px; height: 60px; } .it-wrap .cl-item .cl-art { width: 74px; height: 62px; }
 .fw-easy { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mute); }
 .fw-easy .chip { font-size: 13px; padding: 4px 10px; }
+.fw-easy-t { font-family: var(--label); font-size: 14px; color: var(--ob); text-transform: uppercase; letter-spacing: .04em; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -8416,7 +8417,7 @@ function fieldEasierHTML(){
   const list = FIELD_DIST[g], i = list.findIndex(x => x.id === fieldDist().id), shorter = i > 0 ? list[i - 1] : null;
   const wider = g === "scr" ? {tight: "mid", mid: "wide"}[ui.scrGap || "mid"] : null;
   if (!shorter && !wider) return "";
-  return `<p class="fw-easy" id="fw-easy"><span>${n} misses in a row. Try</span>${wider ? `<button type="button" class="chip" data-act="fieldGap" data-gap="${wider}">${FIELD_GAPS[wider].name} gap</button>` : ""}${shorter ? `<button type="button" class="chip" data-act="fieldDist" data-dist="${shorter.id}">${shorter.name}</button>` : ""}</p>`;
+  return `<p class="fw-easy" id="fw-easy"><b class="fw-easy-t">Skill Issue</b><span>Try</span>${wider ? `<button type="button" class="chip" data-act="fieldGap" data-gap="${wider}">${FIELD_GAPS[wider].name} gap</button>` : ""}${shorter ? `<button type="button" class="chip" data-act="fieldDist" data-dist="${shorter.id}">${shorter.name}</button>` : ""}</p>`;
 }
 function fieldShow(R, sound){
   if (!(R.g === "putt" && typeof ctFor === "function" && ctFor("putting"))){ FS.miss = FS.miss || {}; const k = fieldMissKey(); FS.miss[k] = R.good ? 0 : (FS.miss[k] || 0) + 1; }
