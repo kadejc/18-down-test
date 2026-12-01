@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 752aa88 -->
+<!-- 18 Down test build: branch graphics, commit 8b39d66 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3324,10 +3324,12 @@ function localSeason(name, rating, i){
     bh: at("bh", 35, 95), fh: at("fh", 35, 95), ap: Math.round((at("bh", 35, 95) + at("fh", 35, 95)) / 2), c1: at("c1", 55, 92), c2: at("c2", 6, 40), tee: null, teeBase: null, stats: null, legend: null, local: true};
 }
 function localField(t, key, n){
-  const rng = mulberry32(hashStr("local|" + key)), used = new Set(), out = [];
-  for (let i = 0; out.length < n && i < n * 4; i++){
-    const name = LOCAL_FIRST[Math.floor(rng() * LOCAL_FIRST.length)] + " " + String.fromCharCode(65 + Math.floor(rng() * 26)) + ".";
-    if (used.has(name)) continue; used.add(name);
+  const rng = mulberry32(hashStr("local|" + key)), used = new Set(), out = [], firsts = new Set();
+  for (let i = 0; out.length < n && i < n * 8; i++){
+    const first = LOCAL_FIRST[Math.floor(rng() * LOCAL_FIRST.length)], name = first + " " + String.fromCharCode(65 + Math.floor(rng() * 26)) + ".";
+    // tester, 2026-11-30: three Trevors on one leaderboard. A first name repeats only once all of them are used
+    if (firsts.has(first) && firsts.size < LOCAL_FIRST.length) continue;
+    if (used.has(name)) continue; used.add(name); firsts.add(first); if (firsts.size >= LOCAL_FIRST.length) firsts.clear();
     const r = Math.round(t.local[0] + (t.local[1] - t.local[0]) * Math.pow(rng(), 1.3));
     const s = localSeason(name, r, out.length);
     out.push({name, season: s, build: {bh: s, fh: s, ap: s, c1: s}});
@@ -3364,7 +3366,9 @@ function openCareerEvent(id, venue){
     if (!t.home && !venue) return false;   // pick a venue on the ladder first
     const v = t.home ? (meLoad().home || "") : venue, cost = tripCost(t, v);
     if (meBalance(meLoad()) < cost.total) return false;
-    L.played = (L.played || 0) + 1; key = ladderKey(L.played, id, v); L.current = key; L.paidIn = {key, total: cost.total}; ladderSave(L);
+    L.played = (L.played || 0) + 1; key = ladderKey(L.played, id, v); L.current = key;
+    // tester, 2026-11-30: a fresh career lost its first three Minis out of the money and never saw a clutch putt
+    if (id === "mini" && L.level === 0) L.easy = Object.assign({}, L.easy, {[key]: 1}); L.paidIn = {key, total: cost.total}; ladderSave(L);
     careerMoney(-cost.total);
   }
   openTourney(key);
@@ -3444,6 +3448,7 @@ function sceneOf(st){
 function sceneStars(x){ return 1 + Math.round(x * 4); }
 function sceneMods(st){ const c = sceneOf(st), x = c == null ? .5 : c; return {cal: x, shift: Math.round((x - .5) * 20), fans: .7 + .7 * x, purse: .8 + .45 * x}; }
 /* The tier as played at a given event: home tiers take the home scene's locals and purse. */
+const EASY_MINI = 40;   // rating points off the locals at a new career's Minis, until the C-Tier is earned
 function careerTier(lt, key){
   let t = lt;
   if (lt.home){
@@ -4127,7 +4132,7 @@ function viewDraft(){
       <section class="draw" aria-label="The draw">
         ${done ? `<p class="lede">${ico("hole")} ${esc(c.name)}</p>
           <button class="btn primary full" id="play" data-act="play">${state.mode === "tourney" ? "Play round 1" : state.mode === "ctc" && typeof CT !== "undefined" && CT ? `Lock it in: play round 1 of ${CT.attempts}` : "Play the round"}</button>${state.mode === "ctc" ? `${iconFacts([["once", "Every round", "This team plays every round of the contest"]])}` : ""}` : `
-        ${slotBanner()}${needMeSlot() ? meSlotHTML() : `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && spin.sponsor)}${reel("reel-year", "Year", spin && String(spin.year))}</div>
+        ${slotBanner()}${needMeSlot() ? meSlotHTML() : `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && sponsorLabel(spin.sponsor))}${reel("reel-year", "Year", spin && String(spin.year))}</div>
         ${state.spinErr ? `<p class="fine">${esc(state.spinErr)}</p>` : ""}${!spin || state.spinning ? spinBtns(n) : `
         ${spin.me ? meDrawHTML() : `${state.mode === "ctc" ? `${iconFacts([typeof CT !== "undefined" && CT && CT.server ? ["same", "Same spins", "Everyone in this contest gets these same spins, revealed one pick at a time"] : null, ["dice", "No re-spins", "No re-spins. Leaving doesn’t re-roll your spins."]])}` : `<div class="skips">
           ${skipBtn("sponsor", "skip-sponsor", "skipSponsor", "New sponsor", altSponsor)}
@@ -4187,14 +4192,16 @@ function animateReel(id, items, final, delay){
   });
 }
 const SPONSOR_NAMES = [...REEL_SPONSORS, "Other sponsors"];
+/* What the draft shows for a sponsor: the catch-all pool is "Independent" (tester, 2026-11-30: "Other sponsors" read like a placeholder). */
+function sponsorLabel(s){ return s === "Other sponsors" ? "Independent" : s; }
 function runSpin(draw, which){
   state.spin = draw;
   state.spinning = true;
   render();
-  const padS = shuffled(SPONSOR_NAMES, Math.random).concat(shuffled(SPONSOR_NAMES, Math.random));
+  const padS = shuffled(SPONSOR_NAMES, Math.random).concat(shuffled(SPONSOR_NAMES, Math.random)).map(sponsorLabel);
   const padY = shuffled(["2019","2020","2021","2022","2023","2024","2025","2026"], Math.random).concat(["2019","2023"]);
   const jobs = [];
-  if (which !== "year") jobs.push(animateReel("reel-sponsor", padS, draw.sponsor, 0));
+  if (which !== "year") jobs.push(animateReel("reel-sponsor", padS, sponsorLabel(draw.sponsor), 0));
   if (which !== "sponsor") jobs.push(animateReel("reel-year", padY, String(draw.year), 260));
   const token = ++playToken;
   Promise.all(jobs).then(() => {
@@ -4708,7 +4715,7 @@ function updateRoundCard(step){
 }
 /* A one-line verdict for each pro, from how he's playing: five tiers, a few lines each. */
 const FORM_LINES = [
-  ["Choked", "Got unlucky", "Needs better discs", "Couldn’t catch a break"],
+  ["Rough day", "Got unlucky", "Needs better discs", "Couldn’t catch a break", "Bounced out a few", "Tomorrow’s another round"],
   ["A little off", "Not their best stuff", "Off the pace"],
   ["Meh", "Fine", "Mid af"],
   ["Not bad", "Played good", "If not for the bad breaks, would’ve shot way better!", "Not shabby"],
@@ -5115,7 +5122,8 @@ function tourneyCtx(key){
   const lt = typeof ladderTierOf === "function" && ladderTierOf(key);   // a career event: its own tier and field
   const t = lt ? careerTier(lt, key) : tourneyFor(key);   // home tiers: the home scene's locals and purse
   const c = lt ? careerCourse(lt, key) : dailyCourse(COURSES, key);   // career keys aren't dates
-  const field = lt ? ladderField(Object.assign({}, lt, {field: t.field}), key) : tourneyField(SEASONS, key, t);
+  const easy = lt && lt.id === "mini" && (ladderLoad().easy || {})[key] ? EASY_MINI : 0;   // a new career's Minis (see EASY_MINI)
+  const field = lt ? ladderField(Object.assign({}, lt, {field: t.field}, easy ? {local: [lt.local[0] - easy, lt.local[1] - easy]} : {}), key) : tourneyField(SEASONS, key, t);
   const rows = playField(c, field, key, t.rounds);
   const ctx = {key, t, c, field, rows, pay: payTable(t)};
   tCache.set(key, ctx);
@@ -5276,7 +5284,7 @@ function viewSwap(){
     <h1 class="verdict">Swap one pro</h1>
     <p class="fine">Once per event. Pick a spot, then spin.</p>
     <div class="sb-chips sb-choose" role="group" aria-label="Spot to swap">${slots.map(k => `<button type="button" class="s-${k}${sw.slot === k ? " on" : ""}" data-act="swapSlot" data-slot="${k}" aria-pressed="${sw.slot === k}" ${spin ? "disabled" : ""}>${SLOT_FULL[k]}: ${esc(b[k].short || b[k].name)} ${tierBadge(b[k], k)}</button>`).join("")}</div>
-    ${sw.slot ? `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && spin.sponsor)}${reel("reel-year", "Year", spin && String(spin.year))}</div>` : ""}
+    ${sw.slot ? `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && sponsorLabel(spin.sponsor))}${reel("reel-year", "Year", spin && String(spin.year))}</div>` : ""}
     ${sw.slot && !spin ? `<button class="btn primary full" id="swap-spin" data-act="swapSpin">Spin for a new ${SLOT_FULL[sw.slot].toLowerCase()}</button>` : ""}
     ${pool.length ? `<div class="pool" id="pool">${pool.map(s => `<button class="cell pro-row s-${sw.slot}" id="swap-${s.id}" data-act="swapPick" data-id="${s.id}"><span class="pr-who"><strong>${esc(s.name)}${legendTag(s)}</strong><small>${esc(knownFor(s))}</small></span>${tierBadge(s, sw.slot)}</button>`).join("")}</div>` : ""}
     <button class="btn small full" id="swap-cancel" data-act="swapCancel">${spin ? "Keep my team (the swap is used)" : "Keep my team"}</button>
@@ -10914,10 +10922,10 @@ bootApp();
 
 /* ---------- This week: streak, weekly challenges, weekly league ----------
    Streak: days in a row you've played the daily Classic.
-   Challenges: three a week, the same for everyone (picked from the week's date), $2,000 each, kept on this phone.
+   Challenges: three a week, the same for everyone (picked from the week's date), $35 each, kept on this phone.
    League: your friends' daily Classic scores this week turned into points, using the leaderboard table
    (supabase/2026-11-26-daily-leaderboard.sql); you see a day's results once you've played that day yourself. */
-const CHALLENGE_PRIZE = 700;   // a third of the old $2,000 (2026-11-28)
+const CHALLENGE_PRIZE = 35;   // a twentieth of $700 (2026-11-30, with the daily prizes: a challenge paid six Mini wins)
 
 function dayShift(key, days){ const d = new Date(key + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); }
 function weekStart(key){ const d = new Date(key + "T12:00:00Z"); return dayShift(key, -((d.getUTCDay() + 6) % 7)); }   // Monday
