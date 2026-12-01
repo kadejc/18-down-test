@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit f349c00 -->
+<!-- 18 Down test build: branch graphics, commit 3c3d707 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1783,7 +1783,7 @@ html, body { margin: 0; }
 .sk-msg { margin: 4px 0 2px; font-size: 15px; line-height: 1.3; }
 .sk-msg:empty, .wh-ov.skill .wh-res:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .sk-bob, .sk-bob2, .sk-doing { animation: none; } .sk-say, .sk-pop { animation-duration: .01s; } }
-.focus-luck { position: absolute; top: 0; bottom: 0; background: #ffd23f; opacity: .85; }   /* the luck zone round the green (2026-12-01) */
+.focus-luck { position: absolute; top: 0; bottom: 0; opacity: .9; }   /* the green and its luck zone, one gradient strip (2026-12-01) */
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -8336,6 +8336,12 @@ function fieldTapQ(off, band, noLuck){
   if (off <= band * FIELD_LUCK){ const p = Math.round(90 - 80 * (off - band * FIELD_GREEN) / (band * (FIELD_LUCK - FIELD_GREEN))), won = Math.random() * 100 < p; return {q: won ? 2 : 1, luck: {p, won}}; }
   return {q: off < band * 1.6 ? 1 : 0, luck: null};
 }
+/* One strip for the green and the luck zone, as a gradient (Kade, 2026-12-01): solid green where every tap counts, blending
+   into yellow at the green's edge, and the yellow fading out toward the outer edge as the odds drop from 90% to 10%. */
+function fieldLuckGrad(){
+  const g0 = (FIELD_LUCK - FIELD_GREEN) / (2 * FIELD_LUCK) * 100, g1 = 100 - g0, p = v => v.toFixed(1) + "%";
+  return `linear-gradient(90deg, rgba(255,210,63,.08) 0%, rgba(255,210,63,.95) ${p(g0 - 3)}, #2fbf6a ${p(g0 + 2)}, #0f7a4b 50%, #2fbf6a ${p(g1 - 2)}, rgba(255,210,63,.95) ${p(g1 + 3)}, rgba(255,210,63,.08) 100%)`;
+}
 function fieldLuckWord(L, q, early){ return L ? (L.won ? `Lucky! (${L.p}%)` : `Unlucky (${L.p}%)`) : fieldWord(q, early); }
 function fieldWord(q, early){
   if (q === 3) return "Perfect!";
@@ -8368,7 +8374,7 @@ function fieldBar(id, label, H, center, o){
   // the marker only runs over the part your arm reaches, the rest is locked, and the green sits out in the locked part where you can't get to it
   const reach = o && o.reach < 1 ? o.reach : 1, pc = v => (v * 100).toFixed(1) + "%";
   const sweet = c => reach < 1 || H.noLuck ? `<i class="focus-sweet${reach < 1 ? " fw-ghost" : ""}" style="left:${pc(c - H.band)};width:${pc(H.band * 2)}"></i>`
-    : `<i class="focus-luck" style="left:${pc(c - H.band * FIELD_LUCK)};width:${pc(H.band * FIELD_LUCK * 2)}"></i><i class="focus-sweet" style="left:${pc(c - H.band * FIELD_GREEN)};width:${pc(H.band * FIELD_GREEN * 2)}"></i>`;
+    : `<i class="focus-luck" style="left:${pc(c - H.band * FIELD_LUCK)};width:${pc(H.band * FIELD_LUCK * 2)};background:${fieldLuckGrad()}"></i>`;
   return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>Hole ${o.need} ft</b></i>` : sweet(center)}<i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
