@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 94d4adb -->
+<!-- 18 Down test build: branch graphics, commit 208e1d0 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1745,6 +1745,7 @@ html, body { margin: 0; }
 .achv-near .an-bar i { display: block; height: 100%; background: var(--band); border-radius: 4px; transition: width .3s ease; }
 .achv-near small { font-size: 11px; color: var(--mute); text-align: right; }
 @media (prefers-reduced-motion: reduce) { .achv-near { transition: none; } }
+.achv-card em.achv-rw { color: var(--band); opacity: .9; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -5590,7 +5591,13 @@ const DISCS = [
   // added after the seasonal pair (always add on the end)
   {name: "Halo 21", c: "#e4f4f4", price: 20000, pat: "halo"}, {name: "The Spinner", c: "#8fe0ec", price: 20000, pat: "turbine"},
   // prestige discs: earned by restarting your career after winning Worlds
-  {name: "Gold", c: "#d4af37", price: 25000, pr: 1}, {name: "Platinum", c: "#e5e4e2", price: 50000, pr: 2}, {name: "Diamond", c: "#b9f2ff", price: 100000, pat: "glow", pr: 3}
+  {name: "Gold", c: "#d4af37", price: 25000, pr: 1}, {name: "Platinum", c: "#e5e4e2", price: 50000, pr: 2}, {name: "Diamond", c: "#b9f2ff", price: 100000, pat: "glow", pr: 3},
+  // achievement discs (Kade, 2026-12-01): an achievement unlocks the right to buy one (ach: its id)
+  {name: "Chain Link", c: "#9aa3a8", price: 10000, ach: "putt10"}, {name: "Automatic", c: "#ffe066", price: 25000, pat: "glow", ach: "putt25"},
+  {name: "Sniper", c: "#2c3e8c", price: 15000, ach: "prl10"}, {name: "Thousand Makes", c: "#7dff9a", price: 40000, pat: "glow", ach: "pm1000"},
+  {name: "Needle", c: "#c0e8d5", price: 15000, ach: "intight"}, {name: "Throw-in", c: "#a3e635", price: 20000, ach: "si25"},
+  {name: "Backhand Ace", c: "#ff8a3d", price: 25000, pat: "glow", ach: "ace_bh"}, {name: "Forehand Ace", c: "#5ec8ff", price: 25000, pat: "glow", ach: "ace_fh"},
+  {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace"}
 ];
 const LEAVES = [[-14, -16, 0.5, "#c8421c"], [12, -18, -0.7, "#e08a1e"], [-20, 6, 2.2, "#8a4b20"], [3, -2, 1.2, "#d9a514"], [19, 4, -2.0, "#c8421c"], [-6, 19, 0.2, "#e08a1e"], [13, 21, 2.7, "#8a4b20"], [-24, -6, -1.1, "#d9a514"], [24, -9, 1.9, "#8a4b20"]];   // x, y, turn, color on a disc of radius 34
 const SPARKS = [[-22, -18, 3.2], [23, -15, 2.6], [-25, 9, 2.4], [24, 13, 3.2], [0, 25, 2.6], [1, -27, 2.2]];
@@ -5742,26 +5749,39 @@ function eggSpin(el){
 function discArtFlat(g, i, x, y, rx, ry){ if (!DISCS[i] || !DISCS[i].pat) return; g.save(); g.translate(x, y); g.scale(1, ry / rx); discArt(g, i, rx); g.restore(); }
 /* Clothes in the pro shop. The first six of each keep their old spots so saves still point at the same thing.
    n name, c main color (what the small figures wear), p price, s the style drawn on the big figures. */
-const CL = (n, c, p, s, pr) => ({n, c, p, s: s || null, pr: pr || 0});   // pr: prestige needed to buy it
+const CL = (n, c, p, s, pr, ach) => ({n, c, p, s: s || null, pr: pr || 0, ach: ach || null});   // pr: prestige needed to buy it; ach: achievement needed
 const CLOTHES = {
   cap: [CL("Yellow cap", "#ffd23f", 0), CL("Pink cap", "#f2417f", 1000), CL("Blue cap", "#3a98d4", 1000), CL("White cap", "#ffffff", 1000), CL("Black cap", "#1d1d1f", 1000), CL("Green cap", "#5ac46a", 1000),
     CL("Red cap", "#e4503f", 1000), CL("Purple cap", "#7a4cc2", 1000), CL("Orange cap", "#ff6b2c", 1000),
     CL("Beanie", "#e4503f", 10000, "beanie"), CL("Visor", "#ffffff", 10000, "visor"), CL("Bucket hat", "#c9b48a", 10000, "bucket"),
     CL("Cowboy hat", "#8a5a35", 20000, "cowboy"), CL("Pinwheel hat", "#ffd23f", 20000, "pinwheel"), CL("Santa hat", "#c8102e", 20000, "santa"),
     CL("Viking helmet", "#a7adb2", 50000, "viking"), CL("Sombrero", "#e8c36a", 50000, "sombrero"),
-    CL("Champion cap", "#d4af37", 25000, null, 1), CL("Worlds visor", "#d4af37", 40000, "visor", 2), CL("Platinum beanie", "#e5e4e2", 60000, "beanie", 3)],
+    CL("Champion cap", "#d4af37", 25000, null, 1), CL("Worlds visor", "#d4af37", 40000, "visor", 2), CL("Platinum beanie", "#e5e4e2", 60000, "beanie", 3),
+    // achievement hats (2026-12-01)
+    CL("Bronze cap", "#b87333", 5000, null, 0, "r950"), CL("Silver cap", "#c0c0c0", 10000, null, 0, "r1000"), CL("1025 visor", "#e6be3a", 20000, "visor", 0, "r1025"), CL("Diamond beanie", "#b9f2ff", 40000, "beanie", 0, "r1050"),
+    CL("Hundred visor", "#2f8a5c", 10000, "visor", 0, "pm100"), CL("Houdini bucket", "#3c3a2a", 15000, "bucket", 0, "sr10"), CL("18 Down visor", "#0b3a40", 25000, "visor", 0, "eighteen"),
+    CL("Cannon cap", "#6b6b6b", 15000, null, 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie", 0, "coll100")],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
     CL("Tuxedo", "#1d1d1f", 20000, "tux"), CL("Chainwreck", "#c8102e", 20000, "chainwreck"), CL("The Freeman", "#fff1f3", 20000, "freeman"), CL("Just the Chain", "#ffd23f", 20000, "bare"),
     CL("Super Hero", "#2456b8", 50000, "hero"), CL("Football Pads", "#7a2335", 50000, "pads"),
-    CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 50000, "flames", 2), CL("Platinum", "#e5e4e2", 75000, "tux", 3)],
+    CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 50000, "flames", 2), CL("Platinum", "#e5e4e2", 75000, "tux", 3),
+    // achievement jerseys (2026-12-01): one for each career tier won, and the rated rounds
+    CL("Mini Champ", "#a7e8ff", 5000, null, 0, "w_mini"), CL("C-Tier Champ", "#8cd96b", 7500, null, 0, "w_c"), CL("B-Tier Champ", "#6fa8ff", 10000, null, 0, "w_b"), CL("A-Tier Champ", "#ff8f8f", 15000, null, 0, "w_a"),
+    CL("Jomez Champ", "#3b3b3b", 20000, null, 0, "w_jomez"), CL("DGPT Champ", "#0e3b6e", 25000, null, 0, "w_dgpt"), CL("DGPT+ Champ", "#6a1b9a", 30000, null, 0, "w_dgptp"), CL("Major Champ", "#8b0000", 40000, null, 0, "w_major"),
+    CL("Playoffs Champ", "#ff9f1c", 40000, null, 0, "w_playoff"), CL("Championship", "#00a6a6", 50000, null, 0, "w_champ"),
+    CL("Thousand", "#1aa39a", 10000, null, 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, null, 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, null, 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, null, 0, "rr1100"),
+    CL("Historian", "#8a6d4b", 25000, null, 0, "coll250")],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
     CL("Cow print", "#fbf8ee", 20000, "cow"), CL("Kilt", "#2f6a3a", 20000, "kilt"), CL("Speedo", "#c8102e", 20000, "speedo"),
     CL("Disco Pants", "#c9ccd3", 20000, "disco"), CL("Assless Chaps", "#7a4a24", 20000, "chaps"),
-    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Platinum", "#e5e4e2", 50000, null, 3)],
+    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Platinum", "#e5e4e2", 50000, null, 3),
+    // achievement shorts (2026-12-01)
+    CL("Escape", "#4a5332", 10000, null, 0, "sr5"), CL("Fairway", "#3d8b37", 20000, null, 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, null, 0, "df20_fh"),
+    CL("Bogey-free", "#f4f4f4", 10000, null, 0, "clean")],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -5913,7 +5933,16 @@ function formFromEvent(place, of, tierId){
   const base = place === 1 ? 2 : p <= .05 ? 1 : p <= .15 ? .5 : p <= .35 ? .2 : p <= .6 ? -.2 : -.6;
   return Math.round(base * (FORM_CALIBER[tierId] || 1) * 10) / 10;
 }
-function prestigeLocked(it){ return (it && it.pr || 0) > mePrestige(meLoad()); }
+/* Locked: the prestige it needs, or the achievement (Kade, 2026-12-01: "should we make it so it unlocks so you can buy it?"). */
+function prestigeLocked(it){ return (it && it.pr || 0) > mePrestige(meLoad()) || !!(it && it.ach && typeof achvLoad === "function" && !achvLoad()[it.ach]); }
+/* What a locked item says on the shelf: the achievement or prestige that opens it, else Locked (not enough money). */
+function lockWhy(it){
+  if (it && it.ach && typeof achvLoad === "function" && !achvLoad()[it.ach]){ const a = ACHV_BY_ID.get(it.ach); return "★ " + (a ? a.name : "Achievement"); }
+  if (it && (it.pr || 0) > mePrestige(meLoad())) return "Prestige " + it.pr;
+  return "Locked";
+}
+/* The shop items an achievement opens, for the Achievements screen. */
+function achvRewards(id){ return [].concat(DISCS.filter(d => d.ach === id).map(d => d.name + " disc"), ...Object.values(CLOTHES).map(list => list.filter(x => x.ach === id).map(x => x.n))); }
 function meStat(me, k){ const [lo, hi] = ME_SCALE[k]; const v = lo + (hi - lo) * meLv(me, k === "c2" ? "c1" : k) / ME_TIERS; return Math.round(v * 10) / 10; }
 function meFmt(k, v){ const r = Math.round(v * 10) / 10; return k === "bh" || k === "fh" || k === "ap" ? String(Math.round(v)) : (Number.isInteger(r) ? r : r.toFixed(1)) + "%"; }
 /* Results rating (Kade, 2026-11-30: "wins add rating"): a career win adds WIN_RATING, a podium PODIUM_RATING, up to REP_MAX in
@@ -10966,10 +10995,10 @@ function viewMe(){
   const hot = (cls, t, label) => `<button class="hot ${cls}" data-act="shopTab" data-tab="${t}" aria-label="${label}"></button>`;
   const swatches = parts => parts.map(part => `<div class="look-row"><span>${part === "pants" ? "Shorts" : LOOK_NAME[part]}</span><div class="swatches">${LOOKS[part].map((c, i) => `<button class="swatch ${me.look[part] === i ? "on" : ""}" style="background:${c}" data-act="look" data-part="${part}" data-i="${i}" aria-label="${part === "pants" ? "Shorts" : LOOK_NAME[part]} color ${i + 1}" aria-pressed="${me.look[part] === i}"></button>`).join("")}</div></div>`).join("");
   const clothBtn = (part, i) => { const it = CLOTHES[part][i], own = clothOwned(me, part, i), on = me.look[part] === i, can = bal >= it.p && !prestigeLocked(it), pk = ui.clothBuy && ui.clothBuy.part === part && ui.clothBuy.i === i;
-    return `<button class="dw-disc cl-item ${on ? "on" : ""} ${own ? "own" : can ? "" : "locked"} ${pk ? "picked" : ""}" id="cl-${part}-${i}" data-act="cloth" data-part="${part}" data-i="${i}" aria-pressed="${on}" ${own || can ? "" : `aria-disabled="true"`} aria-label="${esc(it.n)}, ${own ? (on ? "wearing" : "owned") : fmtMoney(it.p) + (can ? "" : ", not enough money yet")}">${clThumb(me, part, i)}<b>${esc(it.n)}</b><small>${on ? "Wearing" : own ? "Wear" : can ? "Buy" : "Locked"}</small></button>`; };
+    return `<button class="dw-disc cl-item ${on ? "on" : ""} ${own ? "own" : can ? "" : "locked"} ${pk ? "picked" : ""}" id="cl-${part}-${i}" data-act="cloth" data-part="${part}" data-i="${i}" aria-pressed="${on}" ${own || can ? "" : `aria-disabled="true"`} aria-label="${esc(it.n)}, ${own ? (on ? "wearing" : "owned") : fmtMoney(it.p) + (can ? "" : ", not enough money yet")}">${clThumb(me, part, i)}<b>${esc(it.n)}</b><small>${on ? "Wearing" : own ? "Wear" : can ? "Buy" : lockWhy(it)}</small></button>`; };
   let panel = "";
   const discBtn = i => { const d = DISCS[i], own = discOwned(me, i), on = me.look.disc === i, can = bal >= d.price && !prestigeLocked(d);
-    return `<button class="dw-disc ${on ? "on" : ""} ${own ? "own" : can ? "" : "locked"} ${ui.discBuy === i ? "picked" : ""}" id="disc-${i}" data-act="disc" data-i="${i}" aria-pressed="${on}" ${own || can ? "" : `aria-disabled="true"`} aria-label="${esc(d.name)} disc, ${own ? (on ? "in use" : "owned") : fmtMoney(d.price) + (can ? "" : ", not enough money yet")}">${discSVG(i)}<b>${esc(d.name)}</b><small>${on ? "Using" : own ? "Use" : can ? "Buy" : "Locked"}</small></button>`; };
+    return `<button class="dw-disc ${on ? "on" : ""} ${own ? "own" : can ? "" : "locked"} ${ui.discBuy === i ? "picked" : ""}" id="disc-${i}" data-act="disc" data-i="${i}" aria-pressed="${on}" ${own || can ? "" : `aria-disabled="true"`} aria-label="${esc(d.name)} disc, ${own ? (on ? "in use" : "owned") : fmtMoney(d.price) + (can ? "" : ", not enough money yet")}">${discSVG(i)}<b>${esc(d.name)}</b><small>${on ? "Using" : own ? "Use" : can ? "Buy" : lockWhy(d)}</small></button>`; };
   const discIdx = DISCS.map((d, i) => i), owned = discIdx.filter(i => discOwned(me, i));
   // what is still for sale: bought discs come off the shelf
   const shelf = seasonal => { const left = discIdx.filter(i => !discOwned(me, i) && !DISCS[i].gone && !!DISCS[i].seasonal === seasonal);
@@ -11637,7 +11666,7 @@ function viewAchievements(){
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Achievements</b>${got} of ${ACHIEVEMENTS.length}</span></div>
     ${ACHV_GROUPS.map(g => { const list = ACHIEVEMENTS.filter(x => x.group === g), n = list.filter(x => a[x.id]).length;
-      return `<section class="achv-group"><h2>${g} <small>${n} of ${list.length}</small></h2><div class="achv-grid">${list.map(x => `<div class="achv-card${a[x.id] ? " got" : ""}"><span class="achv-star" aria-hidden="true">${a[x.id] ? "★" : "☆"}</span><b>${esc(x.name)}</b><small>${esc(x.how)}</small>${a[x.id] ? `<em>${day(a[x.id])}</em>` : ""}</div>`).join("")}</div></section>`; }).join("")}
+      return `<section class="achv-group"><h2>${g} <small>${n} of ${list.length}</small></h2><div class="achv-grid">${list.map(x => `<div class="achv-card${a[x.id] ? " got" : ""}"><span class="achv-star" aria-hidden="true">${a[x.id] ? "★" : "☆"}</span><b>${esc(x.name)}</b><small>${esc(x.how)}</small>${achvRewards(x.id).length ? `<em class="achv-rw">${a[x.id] ? "In the shop" : "Opens"}: ${esc(achvRewards(x.id).join(", "))}</em>` : ""}${a[x.id] ? `<em>${day(a[x.id])}</em>` : ""}</div>`).join("")}</div></section>`; }).join("")}
     <div class="row"><button class="btn small" data-act="go" data-screen="manager">Back</button></div>
   </div>`;
 }
