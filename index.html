@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit de7aa83 -->
+<!-- 18 Down test build: branch graphics, commit 33e3b7d -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8074,13 +8074,16 @@ function fieldResult(S){
       R.kind = "near";
       R.ft = s.q === 3 && pw.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : Math.round(Math.sqrt(121 + Math.random() * (400 - 121)))   /* both greens: inside 20 ft (Kade, 2026-11-29) */;
       R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket`;
+      // Kade, 2026-12-01: "give perfect shots a chance of going in". A Perfect on both bars holes out about 1 in 4 from 40 ft,
+      // 1 in 6 from 100 and 1 in 13 from 140
+      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In the basket!`; }
     } else {
       // through the gap, but the power was off: it comes up short or runs long by what it carried past or short of the basket
       R.kind = "off"; R.long = carry > L.dist; R.ft = Math.max(34, Math.abs(carry - L.dist));
       R.text = `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
     }
-    R.good = R.kind === "near";
-    R.sfx = R.kind === "tree" ? "tree" : "land";   // only a tree hit sounds like a tree
+    R.good = R.kind === "near" || R.kind === "in";
+    R.sfx = R.kind === "tree" ? "tree" : R.kind === "in" ? "chains" : "land";   // only a tree hit sounds like a tree
   } else {
     const s = r[0]; R.good = s.q >= 2; R.pts = s.q; R.ft = S.ft;
     FS.run = R.good ? FS.run + 1 : 0;
@@ -8280,6 +8283,7 @@ function fw2dPlay(R){
     if (R.kind === "tree"){ const gt = Wd.trees.filter(t => t.gapTree).sort(() => Math.random() - .5)[0]; hit = gt; to = gt ? {x: gt.x - Math.sign(gt.x - G.x) * gt.r, y: 6, z: gt.z - 1} : {x: G.x, y: 0, z: G.z}; }
     else if (R.kind === "branch") to = {x: G.x * .5 + (Math.random() < .5 ? -1 : 1) * 10, y: .3, z: Wd.basket - R.ft};
     else if (R.kind === "off") to = {x: (Math.random() - .5) * 8, y: .3, z: Math.max(G.z + 6, Wd.basket + (R.long ? R.ft : -R.ft))};
+    else if (R.kind === "in") to = {x: Wd.bx, y: 4.2, z: Wd.basket};   // into the cage
     else to = {x: Math.cos(R.ang) * R.ft, y: .3, z: Wd.basket + Math.sin(R.ang) * R.ft};   // anywhere round the basket, short, long or to the side
     // the more power, the quicker it gets there
     const sp = 45 + 75 * (FS.res[1] ? FS.res[1].x : .5);
@@ -8300,8 +8304,9 @@ function fw2dPlay(R){
         else if (R.q === 1){ sfx("clank"); setTimeout(() => fwSfx("skip"), 380); S.shakeT = now; S.post = {a: d, b: {x: d.x * 3, y: .1, z: Wd.basket - 3 - Math.random() * 2}, t0: now, ms: 420, fall: true, hop: .8}; }
         else { fwSfx("grass"); setTimeout(() => fwSfx("skip"), 160); S.puff = {x: to.x, y: 0, z: to.z, t: now}; }
       }
+      else if (g === "scr" && R.kind === "in"){ const now = performance.now(); sfx("chains"); setTimeout(() => fwSfx("rattle"), 220); S.shakeT = now; S.post = {a: {x: S.d.x, y: S.d.y, z: S.d.z}, b: {x: Wd.bx, y: 3.05, z: Wd.basket}, t0: now, ms: 220, fall: true}; }
       else { fwSfx("grass"); S.puff = {x: to.x, y: 0, z: to.z, t: performance.now()}; }
-      fw2dStamp(g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.kind === "branch" ? R.ft + " FT OUT" : g === "scr" && R.kind === "off" ? R.ft + (R.long ? " FT LONG" : " FT SHORT") : g === "drive" ? (R.where === "Parked" ? "PARKED!" : R.where.toUpperCase()) : (fieldNear(R.ft) === "Parked" ? "PARKED!" : fieldNear(R.ft) || R.ft + " FT").toUpperCase(), R.good ? "good" : "bad");
+      fw2dStamp(g === "scr" && R.kind === "in" ? "IN THE CHAINS!" : g === "putt" ? (R.good ? (R.q === 3 ? "PERFECT!" : "CHAINS!") : "MISS") : hit ? "TREE" : g === "scr" && R.kind === "branch" ? R.ft + " FT OUT" : g === "scr" && R.kind === "off" ? R.ft + (R.long ? " FT LONG" : " FT SHORT") : g === "drive" ? (R.where === "Parked" ? "PARKED!" : R.where.toUpperCase()) : (fieldNear(R.ft) === "Parked" ? "PARKED!" : fieldNear(R.ft) || R.ft + " FT").toUpperCase(), R.good ? "good" : "bad");
       setTimeout(() => res(true), 650);
     }};
   });
