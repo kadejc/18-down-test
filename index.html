@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit b518bf7 -->
+<!-- 18 Down test build: branch graphics, commit be1d235 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8874,24 +8874,24 @@ function fwGround(S, Wd, now){
 /* A tree's sprite cache: each tree is painted once per size step (a power of two in pixels per foot) and haze step, then
    drawn with drawImage. The oldest sprites go first past FW_SPRITE_MAX. Big trees close to the camera, and a tree still
    shaking from a hit, are painted live. */
-const FW_SPRITES = new Map(), FW_SPRITE_MAX = 500, FW_SPRITE_PX = 14;
-function fwTree(S, Wd, t, now, proj){   // proj: another view's projection (Disc Runner passes rProj)
-  const g = S.ctx, sc = t.sc || Wd.scene, base = (proj || fw2dP)(t.x, 0, t.z); if (!base || base.dz > 560) return;
+const FW_SPRITES = new Map(), FW_SPRITE_MAX = 1500, FW_SPRITE_PX = 14;   // 1,500: Disc Runner's woods share looks, but at many sizes
+function fwTree(S, Wd, t, now, proj, look){   // proj: another view's projection (Disc Runner passes rProj); look: a shared look to draw t with
+  const g = S.ctx, L0 = look || t, sc = t.sc || Wd.scene, base = (proj || fw2dP)(t.x, 0, t.z); if (!base || base.dz > 560) return;
   const s = base.s, fog = Math.max(0, Math.min(1, (base.dz - 110) / 420 * (sc.haze || 1))) * .85, L = sc.light;
   // cast shadow on the ground, away from the light (longer at golden hour); drawn live, it moves with the camera
-  if (base.dz < 300 && !sc.stars){ const len = (sc.long ? 2.6 : 1.2) * (t.sp === "shrub" ? .5 : 1); g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(base.x - L * t.cr * s * len * .5, base.y + s * .2, Math.max(2, t.cr * s * len * .6), Math.max(1, t.cr * s * .18), 0, 0, Math.PI * 2); g.fill(); }
+  if (base.dz < 300 && !sc.stars){ const len = (sc.long ? 2.6 : 1.2) * (L0.sp === "shrub" ? .5 : 1); g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(base.x - L * L0.cr * s * len * .5, base.y + s * .2, Math.max(2, L0.cr * s * len * .6), Math.max(1, L0.cr * s * .18), 0, 0, Math.PI * 2); g.fill(); }
   const shaking = t.hitT && now - t.hitT < 500, dpr = Math.min(3, window.devicePixelRatio || 1), px = s * dpr;
   if (shaking || px > FW_SPRITE_PX || typeof document === "undefined"){
     const shake = shaking ? Math.sin((now - t.hitT) / 30) * (1 - (now - t.hitT) / 500) * .6 : 0;
-    return fwTreePaint(g, base.x, base.y, s, t, sc, fog, shake);
+    return fwTreePaint(g, base.x, base.y, s, L0, sc, fog, shake);
   }
-  const k = Math.max(-3, Math.ceil(Math.log2(px))), fb = Math.round(fog * 20), key = t.id + "|" + k + "|" + fb;
+  const k = Math.max(-3, Math.ceil(Math.log2(px))), fb = Math.round(fog * 20), key = L0.id + "|" + k + "|" + fb;
   let sp = FW_SPRITES.get(key);
   if (sp){ FW_SPRITES.delete(key); FW_SPRITES.set(key, sp); }   // most recently used goes last
   else {
-    const ppf = Math.pow(2, k), halfW = t.cr * 1.7 + Math.abs(t.lean) * t.h + t.h * .3 + 2, up = t.h + t.cr * 1.3 + 3, down = 2;
+    const ppf = Math.pow(2, k), halfW = L0.cr * 1.7 + Math.abs(L0.lean) * L0.h + L0.h * .3 + 2, up = L0.h + L0.cr * 1.3 + 3, down = 2;
     const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.ceil(halfW * 2 * ppf)); cv.height = Math.max(2, Math.ceil((up + down) * ppf));
-    const c2 = cv.getContext("2d"); fwTreePaint(c2, halfW * ppf, up * ppf, ppf, t, sc, fb / 20, 0, Math.max(1, .1 * ppf));
+    const c2 = cv.getContext("2d"); fwTreePaint(c2, halfW * ppf, up * ppf, ppf, L0, sc, fb / 20, 0, Math.max(1, .1 * ppf));
     sp = {cv, ppf, ox: halfW * ppf, oy: up * ppf};
     FW_SPRITES.set(key, sp);
     if (FW_SPRITES.size > FW_SPRITE_MAX) FW_SPRITES.delete(FW_SPRITES.keys().next().value);
@@ -9010,6 +9010,24 @@ function runSceneMix(z){
   const lv = runLevel(z), a0 = (lv - 1) * RUN_FIELD_EVERY, b = runSceneOf(lv);
   if (lv > 1 && z < a0 + RUN_FIELD_LEN) return {a: runSceneOf(lv - 1), b, t: Math.max(0, (z - a0) / RUN_FIELD_LEN)};
   return {a: b, b, t: 1};
+}
+/* Tree looks (2026-12-01: "it feels less responsive"): a tree of its own for every trunk meant a cached drawing for every
+   trunk at every size, hundreds a frame deep in a run. Trees now share a look: 8 per scene for each trunk size (thin, medium,
+   thick, mando, low hanger), so the cache holds them and a frame stays a few milliseconds. */
+const RUN_LOOKS = new Map();
+function runLook(sc, scId, t){
+  const q = mulberry32(hashStr("rt|" + Math.round(t.x * 10) + "|" + Math.round(t.z * 10))), idx = Math.floor(q() * 8);
+  const rb = t.low ? "low" : t.r >= 2.4 ? "big" : t.r < 1.3 ? 0 : t.r < 1.7 ? 1 : 2, key = scId + "|" + idx + "|" + rb;
+  let L = RUN_LOOKS.get(key); if (L) return L;
+  const q2 = mulberry32(hashStr("look|" + key));
+  let sp = rb === "low" ? "oak" : fwPickSpecies(sc, q2);
+  if (sp === "shrub") sp = sc.trees.pine ? "pine" : sc.trees.palm ? "palm" : "oak";
+  if (sp === "willow") sp = "oak";   // willow strands would hang across the lane
+  const r0 = rb === "big" ? 2.6 : rb === "low" ? 1.2 : [1.1, 1.5, 1.9][rb];
+  const h = rb === "big" ? 42 : rb === "low" ? 12 : sp === "pine" ? 36 + q2() * 8 : 24 + q2() * 10;   // pines tall enough that their lowest branches clear the disc
+  L = {id: "rl|" + key, sp, r: r0, h, cr: rb === "big" ? 13 : rb === "low" ? 8 : 6 + q2() * 5, lean: (q2() - .5) * .1, seed: q2(),
+    leaf: sp === "blossom" && sc.bloom ? sc.bloom[Math.floor(q2() * sc.bloom.length)] : sc.leaf[Math.floor(q2() * sc.leaf.length)]};
+  RUN_LOOKS.set(key, L); return L;
 }
 function runSpeed(z, fh){ const ramp = 1 - 0.3 * (fh - 50) / 50; return Math.min(250, 80 + 0.8 * Math.min(RUN_PLATEAU, Math.max(0, z)) / 100 * ramp); }
 /* 0 outside a field; 1 inside one; in between over the 150 ft where the woods thin out and fill back in */
@@ -9630,14 +9648,9 @@ function runTree(t, now){
   const grow = t.born ? Math.min(1, 0.15 + 0.85 * (1 - Math.pow(1 - Math.max(0, Math.min(1, (now - t.born) / 380)), 2))) : 1;   // new trees rise out of the ground
   if (typeof fwTree === "function"){
     const lv = runLevel(t.z), sc = runSceneOf(lv);
-    if (t.scLv !== lv){   // its species and colors for this level's scene, the same every time it's drawn
-      const q = mulberry32(hashStr("rt|" + Math.round(t.x * 10) + "|" + Math.round(t.z * 10)));
-      let sp = t.low ? "oak" : fwPickSpecies(sc, q); if (sp === "shrub") sp = sc.trees.pine ? "pine" : sc.trees.palm ? "palm" : "oak"; if (sp === "willow") sp = "oak";   // willow strands would hang across the lane
-      if (sp === "pine") t.h = Math.max(t.h, 36);   // its lowest branches clear the disc (they start at a fifth of the height)
-      Object.assign(t, {scLv: lv, sc, id: ++FW_TREE_ID, sp, leaf: sp === "blossom" && sc.bloom ? sc.bloom[Math.floor(q() * sc.bloom.length)] : sc.leaf[Math.floor(q() * sc.leaf.length)], lean: (q() - .5) * .1, seed: q()});
-    }
-    if (grow < 1){ const fog = Math.max(0, Math.min(1, (base.dz - 110) / 420 * (sc.haze || 1))) * .85; fwTreePaint(g, base.x, base.y, base.s, Object.assign({}, t, {h: t.h * grow, cr: t.cr * grow}), sc, fog, shake); }
-    else fwTree({ctx: g}, {scene: sc}, t, now, rProj);
+    if (t.scLv !== lv){ t.scLv = lv; t.sc = sc; t.look = runLook(sc, RUN_SCENES[(lv - 1) % RUN_SCENES.length], t); }
+    if (grow < 1){ const fog = Math.max(0, Math.min(1, (base.dz - 110) / 420 * (sc.haze || 1))) * .85; fwTreePaint(g, base.x, base.y, base.s, Object.assign({}, t.look, {h: t.look.h * grow, cr: t.look.cr * grow}), sc, fog, shake); }
+    else fwTree({ctx: g}, {scene: sc}, t, now, rProj, t.look);
     if (t.mando) runMandoSign(t, base, grow, fogK);
     return;
   }
