@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 1fec03b -->
+<!-- 18 Down test build: branch graphics, commit c7806f5 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -7961,7 +7961,7 @@ function viewField(){
   const tab = g === "scr" ? "scr" : fieldHandK();
   const mx = m => m === .5 ? "½" : m === .75 ? "¾" : String(m);
   const dist = seg("fieldDist", "dist", FIELD_DIST[g].map(d => [d.id, `${d.name} <small>×${mx(d.m)}</small>`]), fieldDist().id);
-  const opts = g === "scr" ? seg("fieldGap", "gap", Object.entries(FIELD_GAPS).map(([v, x]) => [v, x.name]), ui.scrGap || "mid") + dist : dist;
+  const opts = g === "scr" ? seg("fieldGap", "gap", Object.entries(FIELD_GAPS).map(([v, x]) => [v, `${x.name} <small>up to ${x.pts[0]}</small>`]), ui.scrGap || "mid") + dist : dist;
   setTimeout(fieldStart, 0);
   // one screen, no scrolling; tap anywhere under the header to stop the marker (Kade, 2026-11-28)
   return `<div class="wrap fw-page${g === "putt" ? " no-tabs" : ""}" id="fw-page">
