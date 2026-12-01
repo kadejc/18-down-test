@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 5a05aa3 -->
+<!-- 18 Down test build: branch graphics, commit c98537d -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5595,15 +5595,15 @@ const DISCS = [
   {name: "Light blue", c: "#7fd0f2", price: 5000}, {name: "Pink", c: "#f2417f", price: 5000},
   {name: "Purple", c: "#8e5bd6", price: 5000}, {name: "Red", c: "#e0352b", price: 5000},
   {name: "White", c: "#fbf8ee", price: 10000}, {name: "Black", c: "#23292b", price: 10000},
-  {name: "Dartboard", c: "#d4312a", price: 50000, pat: "dart"}, {name: "Tie-dye", c: "#f2417f", price: 50000, pat: "tiedye"},
-  {name: "Sunburst", c: "#ffd23f", price: 50000, pat: "burst", gone: true}, {name: "Glow", c: "#d6ff8f", price: 20000, pat: "glow"},   // Sunburst is off the wall; anyone who bought it keeps it
+  {name: "Dartboard", c: "#d4312a", price: 60000, pat: "dart", pr: 2, ach: "putt50ft"}, {name: "Tie-dye", c: "#f2417f", price: 50000, pat: "tiedye"},
+  {name: "Sunburst", c: "#ffd23f", price: 50000, pat: "burst", gone: true}, {name: "Glow", c: "#d6ff8f", price: 80000, pat: "glow", pr: 3, ach: "in70"},   // Sunburst is off the wall; anyone who bought it keeps it
   {name: "FR PD", c: "#e0352b", price: 50000, pat: "half"},
   // added later: new discs go on the end so the discs people already own keep their numbers
   {name: "The Big D", c: "#e0352b", price: 20000, pat: "bigd"}, {name: "Yahoo", c: "#1f2f6b", price: 20000, pat: "star"}, {name: "Tennis", c: "#d3ee3a", price: 20000, pat: "tennis"},
   // seasonal: on their own shelf
   {name: "Happy Holidays", c: "#c8102e", price: 10000, pat: "holiday", seasonal: true}, {name: "Autumn Leaves", c: "#f0d9a0", price: 5000, pat: "leaf", seasonal: true},
   // added after the seasonal pair (always add on the end)
-  {name: "Halo 21", c: "#e4f4f4", price: 20000, pat: "halo"}, {name: "The Spinner", c: "#8fe0ec", price: 20000, pat: "turbine"},
+  {name: "Halo 21", c: "#e4f4f4", price: 85000, pat: "halo", pr: 3, ach: "clean"}, {name: "The Spinner", c: "#8fe0ec", price: 55000, pat: "turbine", pr: 2, ach: "dp10_fh"},
   // prestige discs: earned by restarting your career after winning Worlds
   {name: "Gold", c: "#d4af37", price: 25000, pr: 1}, {name: "Platinum", c: "#e5e4e2", price: 50000, pr: 2}, {name: "Diamond", c: "#b9f2ff", price: 100000, pat: "glow", pr: 3},
   // achievement discs (Kade, 2026-12-01): an achievement unlocks the right to buy one (ach: its id)
@@ -5816,8 +5816,8 @@ const CLOTHES = {
   cap: [CL("Yellow cap", "#ffd23f", 0), CL("Pink cap", "#f2417f", 1000), CL("Blue cap", "#3a98d4", 1000), CL("White cap", "#ffffff", 1000), CL("Black cap", "#1d1d1f", 1000), CL("Green cap", "#5ac46a", 1000),
     CL("Red cap", "#e4503f", 1000), CL("Purple cap", "#7a4cc2", 1000), CL("Orange cap", "#ff6b2c", 1000),
     CL("Beanie", "#e4503f", 10000, "beanie"), CL("Visor", "#ffffff", 10000, "visor"), CL("Bucket hat", "#c9b48a", 10000, "bucket"),
-    CL("Cowboy hat", "#8a5a35", 20000, "cowboy"), CL("Pinwheel hat", "#ffd23f", 20000, "pinwheel"), CL("Santa hat", "#c8102e", 20000, "santa"),
-    CL("Viking helmet", "#a7adb2", 50000, "viking"), CL("Sombrero", "#e8c36a", 50000, "sombrero"),
+    CL("Cowboy hat", "#8a5a35", 55000, "cowboy", 2, "comp600"), CL("Pinwheel hat", "#ffd23f", 50000, "pinwheel", 2, "sp10"), CL("Santa hat", "#c8102e", 20000, "santa"),
+    CL("Viking helmet", "#a7adb2", 115000, "viking", 4, "slam"), CL("Sombrero", "#e8c36a", 85000, "sombrero", 3, "ace_fh"),
     CL("Champion cap", "#d4af37", 25000, null, 1), CL("Worlds visor", "#d4af37", 40000, "visor", 1), CL("Platinum beanie", "#e5e4e2", 60000, "beanie", 2),
     // achievement hats (2026-12-01)
     CL("Bronze cap", "#b87333", 5000, "|950", 0, "r950"), CL("Silver cap", "#c0c0c0", 10000, "|1000", 0, "r1000"), CL("1025 visor", "#e6be3a", 20000, "visor|1025", 0, "r1025"), CL("Diamond beanie", "#b9f2ff", 40000, "beanie|1050", 0, "r1050"),
@@ -5830,8 +5830,8 @@ const CLOTHES = {
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
-    CL("Tuxedo", "#1d1d1f", 20000, "tux"), CL("Chainwreck", "#c8102e", 20000, "chainwreck"), CL("The Freeman", "#fff1f3", 20000, "freeman"), CL("Just the Chain", "#ffd23f", 20000, "bare"),
-    CL("Super Hero", "#2456b8", 50000, "hero"), CL("Football Pads", "#7a2335", 50000, "pads"),
+    CL("Tuxedo", "#1d1d1f", 60000, "tux", 2, "agrade"), CL("Chainwreck", "#c8102e", 55000, "chainwreck", 2, "putt10"), CL("The Freeman", "#fff1f3", 20000, "freeman"), CL("Just the Chain", "#ffd23f", 80000, "bare", 3, "putt25"),
+    CL("Super Hero", "#2456b8", 120000, "hero", 4, "df20_bh"), CL("Football Pads", "#7a2335", 115000, "pads", 4, "tier50"),
     CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 110000, "flames", 4, "pm1000"), CL("Platinum", "#e5e4e2", 75000, "tux", 2),
     // achievement jerseys (2026-12-01): one for each career tier won, and the rated rounds
     CL("Mini Champ", "#a7e8ff", 5000, "|MINI~CHAMP", 0, "w_mini"), CL("C-Tier Champ", "#8cd96b", 7500, "|C~CHAMP", 0, "w_c"), CL("B-Tier Champ", "#6fa8ff", 10000, "|B~CHAMP", 0, "w_b"), CL("A-Tier Champ", "#ff8f8f", 15000, "|A~CHAMP", 0, "w_a"),
@@ -5845,8 +5845,8 @@ const CLOTHES = {
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
-    CL("Cow print", "#fbf8ee", 20000, "cow"), CL("Kilt", "#2f6a3a", 20000, "kilt"), CL("Speedo", "#c8102e", 20000, "speedo"),
-    CL("Disco Pants", "#c9ccd3", 20000, "disco"), CL("Assless Chaps", "#7a4a24", 20000, "chaps"),
+    CL("Cow print", "#fbf8ee", 50000, "cow", 2, "pm500"), CL("Kilt", "#2f6a3a", 55000, "kilt", 2, "comp500"), CL("Speedo", "#c8102e", 20000, "speedo"),
+    CL("Disco Pants", "#c9ccd3", 85000, "disco", 3, "streak7"), CL("Assless Chaps", "#7a4a24", 110000, "chaps", 4, "si25"),
     CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 2, "df20_fh"),
     // achievement shorts (2026-12-01)
     CL("Escape", "#4a5332", 10000, "|5~IN A ROW", 0, "sr5"), CL("Fairway", "#3d8b37", 20000, "|20~BACKHAND", 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, "|20~FOREHAND", 0, "df20_fh"),
