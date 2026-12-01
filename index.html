@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 33e3b7d -->
+<!-- 18 Down test build: branch graphics, commit bda307f -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1721,6 +1721,19 @@ html, body { margin: 0; }
 /* the putter in the clutch and playoff putt boxes */
 .clutch .fw-stage { height: 190px; margin: 6px 0 4px; }
 .clutch .fw-stage canvas { position: absolute; inset: 0; height: 100%; }
+
+/* Achievements screen (2026-12-01) */
+.achv-group { margin: 14px 0; }
+.achv-group h2 { font-family: var(--label); font-size: 18px; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }
+.achv-group h2 small { font-size: 13px; opacity: .7; font-weight: 600; }
+.achv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.achv-card { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 10px 34px; border-radius: 12px; background: var(--pond-2); color: var(--chalk); opacity: .6; }
+.achv-card.got { opacity: 1; background: var(--pond-3); box-shadow: inset 0 0 0 2px var(--band); }
+.achv-card b { font-family: var(--label); font-size: 15px; }
+.achv-card small { font-size: 12px; color: var(--mute); line-height: 1.25; }
+.achv-card em { font-style: normal; font-size: 11px; opacity: .7; }
+.achv-star { position: absolute; left: 10px; top: 9px; font-size: 17px; }
+.achv-card.got .achv-star { color: var(--band); }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -5760,7 +5773,7 @@ function meLoad(){
   } catch (e) {}
   return meDefault();
 }
-function meSave(me){ storeSet("18down.me", JSON.stringify(me)); }
+function meSave(me){ storeSet("18down.me", JSON.stringify(me)); if (typeof achvScan === "function") achvScan(me); }
 function meBalance(me){ return (me.careerNet || 0) + career().total + (me.challengeTotal || 0) + (me.miniTotal || 0) + (me.classicTotal || 0) + (me.bonusTotal || 0) + (me.compTotal || 0) + (me.runnerTotal || 0) + (me.contestNet || 0) + (me.teachTotal || 0) - (me.spent || 0); }
 /* Classic (the daily draft) pays on a ladder, once a day: $350 for 18 down or better, down to $10 for 10 down (a twentieth of
    what it was until 2026-11-30, like the daily tournaments: Kade, "scale Classic too"). */
@@ -6062,7 +6075,7 @@ async function saveRatings(){
 /* ---------- Render ---------- */
 let rendering = false;
 function render(focusId){
-  const views = {field:viewField, settings:viewSettings, ladder:viewLadder, manager:viewManager, swap:viewSwap, collection:viewCollection, ctround:viewCtRound, friends:viewFriends, votes:viewVotes, bulletin:viewBulletin, runner:viewRunner, comp:viewComp, me:viewMe, home:viewHome, course:viewCourse, draft:viewDraft, round:viewRound, result:viewResult, ratings:viewRatings, tour:viewTour, board:viewBoard, playoff:viewPlayoff, tfinal:viewTFinal, earnings:viewEarnings};
+  const views = {field:viewField, settings:viewSettings, ladder:viewLadder, manager:viewManager, swap:viewSwap, collection:viewCollection, achievements:viewAchievements, ctround:viewCtRound, friends:viewFriends, votes:viewVotes, bulletin:viewBulletin, runner:viewRunner, comp:viewComp, me:viewMe, home:viewHome, course:viewCourse, draft:viewDraft, round:viewRound, result:viewResult, ratings:viewRatings, tour:viewTour, board:viewBoard, playoff:viewPlayoff, tfinal:viewTFinal, earnings:viewEarnings};
   if (state.mode === "ctc" && typeof CT !== "undefined" && CT && !CT.team) ctDraftSave();
   rendering = true;
   if (typeof CT !== "undefined" && CT && !(CT_GAMES[CT.game].screens || [CT_GAMES[CT.game].screen]).includes(state.screen)) CT = null;   // walking away from a contest's game ends that sitting
@@ -8076,7 +8089,8 @@ function fieldResult(S){
       R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket`;
       // Kade, 2026-12-01: "give perfect shots a chance of going in". A Perfect on both bars holes out about 1 in 4 from 40 ft,
       // 1 in 6 from 100 and 1 in 13 from 140
-      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In the basket!`; }
+      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In the basket!`;
+        R.achv = ["in40"].concat(L.dist >= 70 ? ["in70"] : [], L.dist >= 100 ? ["in100"] : []); }
     } else {
       // through the gap, but the power was off: it comes up short or runs long by what it carried past or short of the basket
       R.kind = "off"; R.long = carry > L.dist; R.ft = Math.max(34, Math.abs(carry - L.dist));
@@ -8087,6 +8101,7 @@ function fieldResult(S){
   } else {
     const s = r[0]; R.good = s.q >= 2; R.pts = s.q; R.ft = S.ft;
     FS.run = R.good ? FS.run + 1 : 0;
+    if (R.good && !(typeof ctFor === "function" && ctFor("putting"))) R.achv = [5, 10, 25].filter(n => FS.run >= n).map(n => "putt" + n).concat(S.ft >= 50 ? ["putt50ft"] : []);
     R.text = R.good ? `${fieldWord(s.q)} · Chains from ${S.ft} ft` : `${fieldWord(s.q, s.early)} · ${s.q === 1 ? "Spit out" : "Missed"}`;
     R.sfx = R.good ? "chains" : "clank";
   }
@@ -8098,6 +8113,7 @@ function fieldResult(S){
   return R;
 }
 function fieldShow(R, sound){
+  if (R.achv && typeof achieve === "function") R.achv.forEach(achieve);   // after the throw has played, so the pop-up lands with the result
   if (sound) sfx(R.sfx);
   if (R.A.got) fwSfx("points", R.A.got);
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.text; out.className = "fw-out " + (R.good ? "good" : "bad"); }
@@ -10861,6 +10877,7 @@ function viewSettings(){
       ${link("Player Ratings", "go", ' data-screen="votes"')}
       ${link("Friends and account", "go", ' data-screen="friends"')}
       ${link("Collection", "go", ' data-screen="collection"')}
+      ${link("Achievements", "go", ' data-screen="achievements"')}
       ${link("Career ladder", "go", ' data-screen="ladder"')}
     </section>
     <button class="btn small set-reset ${ui.resetSure ? "danger" : ""}" id="set-reset" data-act="resetCareer">${ui.resetSure ? "Tap again: back to Mini, fans to 0" : "Reset career"}</button>
@@ -11419,31 +11436,66 @@ function viewCollection(){
 }
 
 /* ----- Achievements ----- */
+/* Kade, 2026-12-01: "Make some achievements. Eventually we'll attach them to items in the shop or cosmetics on leaderboards."
+   Each is {id, name, how, group}. Ids are kept for good (they're saved on the phone), so rename freely but never reuse an id.
+   A later reward (a shop item, a leaderboard cosmetic) can hang off the id. The old Tour Card ones are gone with the card. */
+const ACHV_GROUPS = ["Rounds", "Practice", "Career", "Rating", "Collection"];
 const ACHIEVEMENTS = [
-  ["under", "Under par", "Shoot under par"],
-  ["ten", "Ten down", "Shoot −10 or better"],
-  ["eighteen", "18 Down", "Shoot −18 or better"],
-  ["ace", "Ace!", "Card an ace"],
-  ["birdies3", "Hot streak", "Three birdies in a row"],
-  ["clean", "Bogey-free", "A round without a bogey"],
-  ["streak7", "Every day", "A 7-day Classic streak"],
-  ["win", "Winner", "Win a tournament"],
-  ["major", "Major champion", "Win a Daily Major or the Daily Championship"],
-  ["agrade", "Straight A", "Get an A or A+ draft grade"],
-  ["week", "Clean sweep", "Finish all three weekly challenges"],
-  ["tourcard", "Tour Card", "Earn your Tour Card"],
-  ["elitecard", "Elite", "Earn the Elite Card"],
-  ["legend", "Legend", "Reach Legend status"],
-  ["coll25", "Collector", "Collect 25 pro seasons"],
-  ["coll100", "Curator", "Collect 100 pro seasons"],
-  ["coll250", "Historian", "Collect 250 pro seasons"],
+  {id: "under", name: "Under par", how: "Shoot under par", group: "Rounds"},
+  {id: "ten", name: "Ten down", how: "Shoot −10 or better", group: "Rounds"},
+  {id: "eighteen", name: "18 Down", how: "Shoot −18 or better", group: "Rounds"},
+  {id: "ace", name: "Ace!", how: "Card an ace", group: "Rounds"},
+  {id: "birdies3", name: "Hot streak", how: "Three birdies in a row", group: "Rounds"},
+  {id: "clean", name: "Bogey-free", how: "A round without a bogey", group: "Rounds"},
+  {id: "agrade", name: "Straight A", how: "Get an A or A+ draft grade", group: "Rounds"},
+  {id: "streak7", name: "Every day", how: "A 7-day Classic streak", group: "Rounds"},
+  {id: "week", name: "Clean sweep", how: "Finish all three weekly challenges", group: "Rounds"},
+  {id: "in40", name: "Holed out", how: "Throw one in on Scramble", group: "Practice"},
+  {id: "in70", name: "Long make", how: "Throw one in from 70 ft or more", group: "Practice"},
+  {id: "in100", name: "Downtown", how: "Throw one in from 100 ft or more", group: "Practice"},
+  {id: "putt5", name: "Dialed in", how: "Make 5 putts in a row", group: "Practice"},
+  {id: "putt10", name: "Locked in", how: "Make 10 putts in a row", group: "Practice"},
+  {id: "putt25", name: "Automatic", how: "Make 25 putts in a row", group: "Practice"},
+  {id: "putt50ft", name: "Circle 2", how: "Make a putt from 50 ft or more", group: "Practice"},
+  {id: "comp500", name: "Big arm", how: "Throw 500 ft in Distance Comp", group: "Practice"},
+  {id: "comp600", name: "Cannon", how: "Throw 600 ft in Distance Comp", group: "Practice"},
+  {id: "comp700", name: "Out of sight", how: "Throw 700 ft in Distance Comp", group: "Practice"},
+  {id: "tier10", name: "Grinder", how: "Reach tier 10 in a skill", group: "Practice"},
+  {id: "tier25", name: "Specialist", how: "Reach tier 25 in a skill", group: "Practice"},
+  {id: "tier50", name: "Maxed out", how: "Reach tier 50 in a skill", group: "Practice"},
+  {id: "win", name: "Winner", how: "Win a tournament", group: "Career"},
+  {id: "major", name: "Major champion", how: "Win a Daily Major or the Daily Championship", group: "Career"},
+  ...LADDER.map(t => ({id: "w_" + t.id, name: t.id === "worlds" ? "World champion" : t.name + " champ", how: "Win " + (t.id === "worlds" ? "Worlds" : (/^[AEIOU]/.test(t.name) ? "an " : "a ") + t.name + " event"), group: "Career"})),
+  {id: "r950", name: "Rated 950", how: "Get My Player to a 950 rating", group: "Rating"},
+  {id: "r1000", name: "Rated 1000", how: "Get My Player to a 1000 rating", group: "Rating"},
+  {id: "r1025", name: "Rated 1025", how: "Get My Player to a 1025 rating", group: "Rating"},
+  {id: "r1050", name: "Rated 1050", how: "Get My Player to a 1050 rating", group: "Rating"},
+  {id: "coll25", name: "Collector", how: "Collect 25 pro seasons", group: "Collection"},
+  {id: "coll100", name: "Curator", how: "Collect 100 pro seasons", group: "Collection"},
+  {id: "coll250", name: "Historian", how: "Collect 250 pro seasons", group: "Collection"},
 ];
+const ACHV_BY_ID = new Map(ACHIEVEMENTS.map(a => [a.id, a]));
 function achvLoad(){ try { return JSON.parse(storeGet("18down.achv") || "null") || {}; } catch (e) { return {}; } }
 function achieve(id){
   const a = achvLoad(); if (a[id]) return;
-  const def = ACHIEVEMENTS.find(x => x[0] === id); if (!def) return;
+  const def = ACHV_BY_ID.get(id); if (!def) return;
   a[id] = todayKey(); storeSet("18down.achv", JSON.stringify(a));
-  habitNews(`Achievement: ${def[1]}. ${def[2]}.`);
+  habitNews(`Achievement: ${def.name}. ${def.how}.`);
+  // on the practice screens nothing shows the round's news, so pop it up there
+  if (["field", "comp", "runner", "me", "home", "settings", "ladder", "manager", "achievements"].includes(state.screen)){ ui.notice = "★ Achievement: " + def.name; showToast(); }
+}
+/* What can be read off saved progress: rating, skill tiers, Distance Comp best, career wins. Runs on every save of My
+   Player, so anything already done (before this list existed) counts the next time you play. */
+let ACHV_SCAN = false;
+function achvScan(me){
+  if (ACHV_SCAN) return; ACHV_SCAN = true;
+  try {
+    me = me || meLoad();
+    const r = meRating(me); for (const n of [950, 1000, 1025, 1050]) if (r >= n) achieve("r" + n);
+    const top = Math.max(0, ...SLOTS.map(k => (me.levels && me.levels[k]) || 0)); for (const n of [10, 25, 50]) if (top >= n) achieve("tier" + n);
+    for (const n of [500, 600, 700]) if ((me.compBest || 0) >= n) achieve("comp" + n);
+    for (const e of career().events) if (e.place === 1){ const t = ladderTierOf(e.key); if (t) achieve("w_" + t.id); }
+  } finally { ACHV_SCAN = false; }
 }
 function careerRound(x){
   if (x.total < 0) achieve("under");
@@ -11455,15 +11507,26 @@ function careerRound(x){
   if (state.mode !== "ctc") collAdd(SLOTS.map(k => state.picks[k]));
 }
 function careerTourney(place, tierName){
+  const lt = ladderTierOf(state.dateKey);
   if (place === 1) achieve("win");
-  if (place === 1 && /Major|World/.test(tierName || "")) achieve("major");
+  if (place === 1 && lt) achieve("w_" + lt.id);
+  if (place === 1 && !lt && /Major|Championship/.test(tierName || "")) achieve("major");
 }
 /* Collection and Achievements, for the Career Manager (the old tour card panel is gone, Kade 2026-11-29). */
 function careerExtrasHTML(){
-  const a = achvLoad(), got = ACHIEVEMENTS.filter(x => a[x[0]]).length, coll = collLoad().length;
+  const a = achvLoad(), got = ACHIEVEMENTS.filter(x => a[x.id]).length, coll = collLoad().length;
   return `<div class="cm-extras"><button class="btn small" id="coll-open" data-act="go" data-screen="collection">Collection: ${coll} of ${SEASONS.length}</button>
-    <details class="achv"><summary>Achievements: ${got} of ${ACHIEVEMENTS.length}</summary>
-      <ul class="challenges">${ACHIEVEMENTS.map(x => `<li class="${a[x[0]] ? "done" : ""}"><span>${a[x[0]] ? "★" : "☆"}</span><span><b>${esc(x[1])}</b> ${esc(x[2])}</span></li>`).join("")}</ul>
-    </details></div>`;
+    <button class="btn small" data-act="go" data-screen="achievements">Achievements: ${got} of ${ACHIEVEMENTS.length}</button></div>`;
+}
+function viewAchievements(){
+  achvScan();
+  const a = achvLoad(), got = ACHIEVEMENTS.filter(x => a[x.id]).length;
+  const day = k => { const d = new Date(k + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString(undefined, {month: "short", day: "numeric"}); };
+  return `<div class="wrap">
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Achievements</b>${got} of ${ACHIEVEMENTS.length}</span></div>
+    ${ACHV_GROUPS.map(g => { const list = ACHIEVEMENTS.filter(x => x.group === g), n = list.filter(x => a[x.id]).length;
+      return `<section class="achv-group"><h2>${g} <small>${n} of ${list.length}</small></h2><div class="achv-grid">${list.map(x => `<div class="achv-card${a[x.id] ? " got" : ""}"><span class="achv-star" aria-hidden="true">${a[x.id] ? "★" : "☆"}</span><b>${esc(x.name)}</b><small>${esc(x.how)}</small>${a[x.id] ? `<em>${day(a[x.id])}</em>` : ""}</div>`).join("")}</div></section>`; }).join("")}
+    <div class="row"><button class="btn small" data-act="go" data-screen="manager">Back</button></div>
+  </div>`;
 }
 </script>
