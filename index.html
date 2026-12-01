@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 2f90a5b -->
+<!-- 18 Down test build: branch graphics, commit ae52f46 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8195,7 +8195,7 @@ const FIELD_BONUS = 30;
    tier 49. Modeled on the fastest path (grind to about 1031 with the 15 results rating, then climb the ladder): about 24 hours
    with 60-second career rounds, 26 with 90. It was 20 + 2 a tier (about 7 hours), then 60 + 18 before results rating. */
 function fieldNeed(lv){ return 70 + 24 * lv; }
-const FIELD_GAMES = [["bh", "Backhand"], ["fh", "Forehand"], ["scr", "Scramble"], ["sling", "Approach"]];   // Putting has its own screen (the Putting Green)
+const FIELD_GAMES = [["bh", "Backhand"], ["fh", "Forehand"], ["scr", "Scramble"], ["sling", "Upshot"]];   // Putting has its own screen (the Putting Green)
 function fieldG(){ if (FW2.ext) return "putt"; const g = ui.fieldGame; return g === "putt" || g === "scr" || g === "sling" ? g : "drive"; }
 function fieldHandK(){ return ui.fieldGame === "fh" ? "fh" : "bh"; }
 const FIELD_GAPS = {
@@ -8525,7 +8525,7 @@ function fieldResult(S){
     const A = FS.shot || {a: 0, power: .5}, sf = fieldSf(k), L = fieldSlingLie(), wob = 1 - .7 * sf, sx = -1.2;
     const a = A.a + (Math.random() - .5) * 2 * (4 * Math.PI / 180) * wob, d = A.power * fieldSlingMax(k) * (1 + (Math.random() - .5) * .14 * wob);
     const land = {x: sx + d * Math.sin(a), z: d * Math.cos(a)}, toB = Math.round(Math.hypot(land.x - L.x, land.z - L.dist));
-    Object.assign(R, {land, power: A.power, ft: toB, word: "Let it fly…"});
+    Object.assign(R, {land, power: A.power, ft: toB, word: "Let it fly…", curve: fieldSlingCurve(a, d, A.power)});
     R.kind = toB <= 3 ? "in" : toB <= 33 ? "near" : "off"; R.good = toB <= 33;
     R.pts = toB <= 3 ? 4 : toB <= 11 ? 3 : toB <= 33 ? 2 : toB <= 66 ? 1 : 0;
     R.text = R.kind === "in" ? "In the basket!" : `${fieldNear(toB) || (toB <= 66 ? "Close" : "Off target")} · ${toB} ft from the basket`;
@@ -8636,7 +8636,7 @@ function fw2dReady(){
   S.zoom = putt ? 1 + Math.max(0, (FS.putt || 20) - 10) / 30 : 1; S.f = S.f0 * S.zoom;
   Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), hz: S.H * .36, pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
   const cap = document.getElementById("fw-cap"), g = fieldG();
-  if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : g === "sling" ? `Approach · ${fieldSlingLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
+  if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : g === "sling" ? `Upshot · ${fieldSlingLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
   if (cap && FW2.world && FW2.world.scene) cap.insertAdjacentHTML("beforeend", `<em class="fw-scene">${FW2.world.scene.name}</em>`);
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
   cancelAnimationFrame(FW2.raf);
@@ -8759,6 +8759,8 @@ function fw2dPlay(R){
     peak = R.kind === "tree" ? 2 : 4; ms = R.kind === "tree" ? 700 : Math.max(700, Math.hypot(to.x, to.z) / sp * 1000 * 1.35); fade = 0;
   } else if (R.g === "sling"){
     to = R.kind === "in" ? {x: Wd.bx, y: 4.2, z: Wd.basket} : {x: R.land.x, y: .3, z: R.land.z};
+    { const end = R.curve(1), sx = (S.gx || -1.5) + .3, dx = to.x - sx - end.x, dz = to.z - 1 - end.z;   // the curve lands it; in the chains bends the last stretch home
+      path = u => { const q = R.curve(u), w = u * u; return {x: q.x + dx * w, z: q.z + dz * w, bank: q.bank}; }; }
     peak = 5 + 12 * R.power; ms = Math.max(700, Math.hypot(to.x, to.z) / (60 + 90 * R.power) * 1000 * 1.3); fade = 0;
   } else {
     const B = Wd.basket, side = (Math.random() - .5) * 3.4;
@@ -8868,6 +8870,16 @@ function fw2dGolfer(now){
    is the power, pulling left aims right and the other way round. A dotted line shows the start of the flight: the better
    your Scramble skill, the farther it reaches (a quarter of the flight at tier 0, four fifths at tier 50) and the harder
    you can throw (240 ft up to 400). A little scatter on release, less with skill. Lands inside 3 ft: in the chains. */
+/* The flight from the release point: along the aim, turning right early and fading left late like a backhand drive
+   (fieldDrivePath), more turn and less fade the harder it's thrown. Both bends come back to the line by the landing. */
+function fieldSlingCurve(a, d, power){
+  const tK = .015 + .035 * power, hK = .075 - .035 * power, ca = Math.cos(a), sa = Math.sin(a);
+  return u => {
+    u = Math.max(0, Math.min(1, u));
+    const s = d * u, turn = d * tK * Math.sin(Math.PI * Math.min(1, u / .8)) * (1 - u), hook = -d * hK * (Math.pow(Math.max(0, (u - .6) / .4), 2) - u), off = turn + hook;
+    return {x: s * sa + off * ca, z: s * ca - off * sa, bank: 18 * (1 - u) - 26 * Math.max(0, (u - .55) / .45)};
+  };
+}
 function fieldSlingMax(k){ return Math.round(240 + 160 * fieldSf(k)); }
 function fieldSlingLie(){ if (!FS.sl){ const d = fieldDistPick(); FS.sl = {dist: d, x: Math.round((Math.random() - .5) * d * .35)}; } return FS.sl; }
 /* The pull: {power 0-1, a radians, + to the right}; null for a pull too short to throw. */
@@ -8899,10 +8911,10 @@ function fwSlingDraw(S, Wd){
   const A = fieldSlingAim(D); if (!A) return;
   const fade = Math.max(0, Math.min(1, 1 - (performance.now() - (D.t0 || 0) - SLING_FADE.hold) / (SLING_FADE.gone - SLING_FADE.hold))); if (fade <= 0) return;
   const g = S.ctx, k = fieldSkill(), f = .25 + .55 * fieldSf(k), d = A.power * fieldSlingMax(k), sx = (S.gx || -1.5) + .3, peak = 5 + 12 * A.power;
-  const lx = sx + d * Math.sin(A.a), lz = d * Math.cos(A.a), n = Math.max(3, Math.round(24 * f));
+  const C = fieldSlingCurve(A.a, d, A.power), n = Math.max(3, Math.round(24 * f));
   g.save(); g.fillStyle = "#ffffff"; g.strokeStyle = "rgba(16,39,42,.55)"; g.lineWidth = 1;
   for (let i = 1; i <= n; i++){
-    const u = f * i / n, q = fw2dP(sx + (lx - sx) * u, 3 - 2.7 * u + peak * Math.sin(Math.PI * u), 1 + (lz - 1) * u); if (!q) continue;
+    const u = f * i / n, p = C(u), q = fw2dP(sx + p.x, 3 - 2.7 * u + peak * Math.sin(Math.PI * u), 1 + p.z); if (!q) continue;
     g.globalAlpha = (1 - .55 * i / n) * fade; g.beginPath(); g.arc(q.x, q.y, Math.max(1.8, Math.min(5, q.s * .4)), 0, Math.PI * 2); g.fill(); g.stroke();
   }
   g.restore();
