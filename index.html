@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 8c91f04 -->
+<!-- 18 Down test build: branch graphics, commit 319bdac -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8863,7 +8863,8 @@ function fw2dGolfer(now){
   try {
     compThrower(now, null, P);
     // the disc in his hand is the one he has equipped, with its art, drawn the same way as in flight (Kade, 2026-11-29)
-    if (P.disc && FIGV.discHand){ const h = FIGV.discHand, g = S.ctx, rx = 9 * FIGV.fk * 1.6; S.look = FW2.ext ? FW2.ext.look : lookFull(meLoad().look); g.save(); g.translate(h.x + rx * .4, h.y); spinDisc(g, S.look.discI, S.look.disc, rx, rx * .3, 0, S.col.ink, 1.5); g.restore(); }
+    if (P.disc && FIGV.discHand){ const h = FIGV.discHand, g = S.ctx, rx = 9 * FIGV.fk * 1.6; S.look = FW2.ext ? FW2.ext.look : lookFull(meLoad().look); g.save(); g.translate(h.x + rx * .4, h.y); { const A = fieldSling() && FS.drag && S.phase === "ready" ? fieldSlingAim(FS.drag) : null; if (A) g.rotate(A.a); }   // a pull-back throw: the disc sits on its release angle
+    spinDisc(g, S.look.discI, S.look.disc, rx, rx * .3, 0, S.col.ink, 1.5); g.restore(); }
   } finally { FIGV = null; }
 }
 
@@ -8922,7 +8923,6 @@ const SLING_FADE = {hold: 500, gone: 2500};
 function fwSlingDraw(S, Wd){
   const D = FS.drag; if (!D || S.phase !== "ready") return;
   const A = fieldSlingAim(D); if (!A) return;
-  fwSlingAngle(S, A);   // the release line stays up the whole pull; only the dotted flight fades
   const fade = Math.max(0, Math.min(1, 1 - (performance.now() - (D.t0 || 0) - SLING_FADE.hold) / (SLING_FADE.gone - SLING_FADE.hold))); if (fade <= 0) return;
   const g = S.ctx, k = fieldSkill(), f = .25 + .55 * fieldSf(k), sx = (S.gx || -1.5) + .3, n = Math.max(3, Math.round(24 * f));
   let at;
@@ -8938,22 +8938,6 @@ function fwSlingDraw(S, Wd){
     const q = at(f * i / n); if (!q) continue;
     g.globalAlpha = (1 - .55 * i / n) * fade; g.beginPath(); g.arc(q.x, q.y, Math.max(1.8, Math.min(5, q.s * .4)), 0, Math.PI * 2); g.fill(); g.stroke();
   }
-  g.restore();
-}
-/* The release angle (Kade, 2026-12-01: "also show the angle the disc will be released on"): an arrow on the ground from the
-   thrower along the launch line, a faint straight-ahead line to measure it against, and the angle in degrees. */
-function fwSlingAngle(S, A){
-  const g = S.ctx, sx = (S.gx || -1.5) + .3, len = 34, deg = Math.round(A.a * 180 / Math.PI);
-  const at = (d, ang) => fw2dP(sx + d * Math.sin(ang), .2, 2 + d * Math.cos(ang));
-  const p0 = at(0, 0), p1 = at(len, A.a), c1 = at(len, 0), h1 = at(len - 5, A.a - .07), h2 = at(len - 5, A.a + .07);
-  if (!p0 || !p1 || !c1) return;
-  g.save(); g.lineCap = "round"; g.lineJoin = "round";
-  g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(c1.x, c1.y); g.stroke(); g.setLineDash([]);
-  g.strokeStyle = "rgba(16,39,42,.6)"; g.lineWidth = 7; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); if (h1 && h2){ g.moveTo(h1.x, h1.y); g.lineTo(p1.x, p1.y); g.lineTo(h2.x, h2.y); } g.stroke();
-  g.strokeStyle = "#ffd23f"; g.lineWidth = 3.5; g.stroke();
-  const txt = deg === 0 ? "0°" : Math.abs(deg) + "° " + (deg > 0 ? "R" : "L");
-  g.font = '700 15px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = "center"; g.textBaseline = "bottom";
-  g.lineWidth = 4; g.strokeStyle = "rgba(16,39,42,.85)"; g.strokeText(txt, p1.x, p1.y - 6); g.fillStyle = "#ffd23f"; g.fillText(txt, p1.x, p1.y - 6);
   g.restore();
 }
 
