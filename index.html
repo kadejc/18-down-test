@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit bbedcc4 -->
+<!-- 18 Down test build: branch graphics, commit c1745b8 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3124,13 +3124,14 @@ function dailyDraw(seasons, key, pickIndex, tag, usedNames, keep){
 
 
 /* ---------- Daily tournament ---------- */
-/* The Daily Tournament's own events (renamed 2026-11-29 so they don't share names with the career tiers). */
+/* The Daily Tournament's own events (renamed 2026-11-29 so they don't share names with the career tiers). Purses cut to a twentieth
+   (Kade, 2026-11-30, after a tester saw $16,000 to win a free daily next to $120 for a career Mini): they go in the same wallet. */
 const TOURNEYS = [
-  {id:"a",   name:"Daily Open",          odds:50, rounds:3, first:4000,  field:40,  depth:[40, 160], boost:0},
-  {id:"es",  name:"Daily Invitational",  odds:25, rounds:3, first:16000,  field:54,  depth:[0, 110],  boost:-0.4},
-  {id:"esp", name:"Daily Showcase",      odds:15, rounds:4, first:20000, field:64,  depth:[0, 90],   boost:-0.35},
-  {id:"maj", name:"Daily Major",         odds:7,  rounds:4, first:40000, field:72,  depth:[0, 80],   boost:-0.2},
-  {id:"wc",  name:"Daily Championship",  odds:3,  rounds:5, first:60000, field:90,  depth:[0, 95],   boost:-0.1},
+  {id:"a",   name:"Daily Open",          odds:50, rounds:3, first:200,  field:40,  depth:[40, 160], boost:0},
+  {id:"es",  name:"Daily Invitational",  odds:25, rounds:3, first:800,  field:54,  depth:[0, 110],  boost:-0.4},
+  {id:"esp", name:"Daily Showcase",      odds:15, rounds:4, first:1000, field:64,  depth:[0, 90],   boost:-0.35},
+  {id:"maj", name:"Daily Major",         odds:7,  rounds:4, first:2000, field:72,  depth:[0, 80],   boost:-0.2},
+  {id:"wc",  name:"Daily Championship",  odds:3,  rounds:5, first:3000, field:90,  depth:[0, 95],   boost:-0.1},
 ];
 function tourneyFor(key){
   const u = mulberry32(hashStr("tier|" + key))() * 100;
