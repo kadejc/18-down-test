@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 32347cd -->
+<!-- 18 Down test build: branch graphics, commit 5a05aa3 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3735,7 +3735,7 @@ function doPrestige(){
 function prestigeCard(){
   const me = meLoad(), P = mePrestige(me), next = P + 1, unlocks = [].concat(...Object.values(CLOTHES)).concat(DISCS).filter(it => it.pr === next).length;
   return `<div class="prestige-card"><b>${ico("trophy")} World champion</b>
-    <p>Restart at Mini: +${PRESTIGE_TIERS} tiers, +${PRESTIGE_RATING} rating, the ${PRESTIGE_SETS[next]} set (${unlocks} items). Keep your money and gear. ${infoTip(`Prestige ${next} of ${PRESTIGE_MAX}. Your ★ shows next to your name for friends.`, "Prestige")}</p>
+    <p>Restart at Mini: +${PRESTIGE_TIERS} tiers, +${PRESTIGE_RATING} rating, the ${PRESTIGE_SETS[next]} set (${unlocks} items). Keep your money, gear and achievements. ${infoTip(`Prestige ${next} of ${PRESTIGE_MAX}. Your ★ shows next to your name for friends.`, "Prestige")}</p>
     <button class="btn ${ui.prestigeSure ? "primary" : ""} full" data-act="prestige">${ui.prestigeSure ? "Tap again to prestige" : `Prestige ${next}`}</button></div>`;
 }
 /* Home area: Mini, C-tier and B-tier events are played on real courses from your home state (OpenStreetMap). */
@@ -5613,11 +5613,11 @@ const DISCS = [
   {name: "Backhand Ace", c: "#ff8a3d", price: 25000, pat: "glow", ach: "ace_bh", mark: "ACE~BACKHAND"}, {name: "Forehand Ace", c: "#5ec8ff", price: 25000, pat: "glow", ach: "ace_fh", mark: "ACE~FOREHAND"},
   {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace", mark: "ACE"},
   // prestige 4 and 5 discs (2026-12-01)
-  {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 3, ach: "w_worlds"}, {name: "Black Hole", c: "#000000", price: 200000, pat: "blackhole", pr: 5, ach: "in100"},
-  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "streak7"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "rr1050"},
+  {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 3, ach: "in100"}, {name: "Black Hole", c: "#000000", price: 200000, pat: "blackhole", pr: 5, ach: "si100"},
+  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "streak30"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "rr1050"},
   // more prestige discs (2026-12-01)
   {name: "Clockwork", c: "#f2ead3", price: 60000, pat: "clock", pr: 2, ach: "prs25"}, {name: "Ice", c: "#bfefff", price: 100000, pat: "ice", pr: 3, ach: "prm20"},
-  {name: "Medal", c: "#d4af37", price: 125000, pat: "medal", pr: 4, ach: "w_dgptp"}, {name: "Phoenix", c: "#ff5a14", price: 200000, pat: "phoenix", pr: 5, ach: "pr5"}
+  {name: "Medal", c: "#d4af37", price: 125000, pat: "medal", pr: 4, ach: "podium50"}, {name: "Phoenix", c: "#ff5a14", price: 200000, pat: "phoenix", pr: 5, ach: "r1100"}
 ];
 const LEAVES = [[-14, -16, 0.5, "#c8421c"], [12, -18, -0.7, "#e08a1e"], [-20, 6, 2.2, "#8a4b20"], [3, -2, 1.2, "#d9a514"], [19, 4, -2.0, "#c8421c"], [-6, 19, 0.2, "#e08a1e"], [13, 21, 2.7, "#8a4b20"], [-24, -6, -1.1, "#d9a514"], [24, -9, 1.9, "#8a4b20"]];   // x, y, turn, color on a disc of radius 34
 const SPARKS = [[-22, -18, 3.2], [23, -15, 2.6], [-25, 9, 2.4], [24, 13, 3.2], [0, 25, 2.6], [1, -27, 2.2]];
@@ -5825,14 +5825,14 @@ const CLOTHES = {
     CL("Cannon cap", "#6b6b6b", 15000, "|600", 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie|100", 0, "coll100"),
     // prestige 4 and 5 (2026-12-01)
     CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "clean"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
-    CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ"),
-    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr10"), CL("Dragon horns", "#7a0d0d", 160000, "dragon", 5, "w_worlds")],
+    CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "slam"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ"),
+    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr25"), CL("Dragon horns", "#7a0d0d", 160000, "dragon", 5, "worlds3")],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
     CL("Tuxedo", "#1d1d1f", 20000, "tux"), CL("Chainwreck", "#c8102e", 20000, "chainwreck"), CL("The Freeman", "#fff1f3", 20000, "freeman"), CL("Just the Chain", "#ffd23f", 20000, "bare"),
     CL("Super Hero", "#2456b8", 50000, "hero"), CL("Football Pads", "#7a2335", 50000, "pads"),
-    CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 110000, "flames", 4), CL("Platinum", "#e5e4e2", 75000, "tux", 2),
+    CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 110000, "flames", 4, "pm1000"), CL("Platinum", "#e5e4e2", 75000, "tux", 2),
     // achievement jerseys (2026-12-01): one for each career tier won, and the rated rounds
     CL("Mini Champ", "#a7e8ff", 5000, "|MINI~CHAMP", 0, "w_mini"), CL("C-Tier Champ", "#8cd96b", 7500, "|C~CHAMP", 0, "w_c"), CL("B-Tier Champ", "#6fa8ff", 10000, "|B~CHAMP", 0, "w_b"), CL("A-Tier Champ", "#ff8f8f", 15000, "|A~CHAMP", 0, "w_a"),
     CL("Jomez Champ", "#3b3b3b", 20000, "|JOMEZ~CHAMP", 0, "w_jomez"), CL("DGPT Champ", "#0e3b6e", 25000, "|DGPT~CHAMP", 0, "w_dgpt"), CL("DGPT+ Champ", "#6a1b9a", 30000, "|DGPT+~CHAMP", 0, "w_dgptp"), CL("Major Champ", "#8b0000", 40000, "|MAJOR~CHAMP", 0, "w_major"),
@@ -5840,8 +5840,8 @@ const CLOTHES = {
     CL("Thousand", "#1aa39a", 10000, "|1000~RATED ROUND", 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, "|1050~RATED ROUND", 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, "|1075~RATED ROUND", 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, "|1100~RATED ROUND", 0, "rr1100"),
     CL("Historian", "#8a6d4b", 25000, "|250~SEASONS", 0, "coll250"),
     CL("Galaxy", "#2a1b6e", 90000, "galaxy", 3, "r1050"), CL("Black Gold", "#0d0d0f", 175000, "blackgold", 5, "eighteen"),
-    CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700"),
-    CL("Circuit", "#0b3d2e", 70000, "circuit", 2, "tier25"), CL("Aurora", "#0b2a4a", 100000, "aurora", 3, "week"), CL("Trophy", "#1a0f1f", 125000, "trophy", 4, "w_dgpt"), CL("Dragon Scale", "#0f5a3a", 185000, "scales", 5, "tier50")],
+    CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "prl10"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700"),
+    CL("Circuit", "#0b3d2e", 70000, "circuit", 2, "tier25"), CL("Aurora", "#0b2a4a", 100000, "aurora", 3, "week"), CL("Trophy", "#1a0f1f", 125000, "trophy", 4, "wins25"), CL("Dragon Scale", "#0f5a3a", 185000, "scales", 5, "alltier50")],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
@@ -5851,8 +5851,8 @@ const CLOTHES = {
     // achievement shorts (2026-12-01)
     CL("Escape", "#4a5332", 10000, "|5~IN A ROW", 0, "sr5"), CL("Fairway", "#3d8b37", 20000, "|20~BACKHAND", 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, "|20~FOREHAND", 0, "df20_fh"),
     CL("Bogey-free", "#f4f4f4", 10000, "|0~BOGEYS", 0, "clean"),
-    CL("Checkerboard", "#141414", 100000, "checker", 4, "agrade"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl10"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "birdies3"),
-    CL("Digital camo", "#4a5560", 55000, "digicamo", 2, "sr5"), CL("Holographic", "#c9b6ff", 80000, "holo", 3, "coll100"), CL("Pinstripe", "#14213d", 105000, "pinstripe", 4, "rr1075"), CL("Supernova", "#2a0a3a", 160000, "nova", 5, "pm1000")],
+    CL("Checkerboard", "#141414", 100000, "checker", 4, "coll250"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl5"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "putt50"),
+    CL("Digital camo", "#4a5560", 55000, "digicamo", 2, "sr5"), CL("Holographic", "#c9b6ff", 80000, "holo", 3, "coll100"), CL("Pinstripe", "#14213d", 105000, "pinstripe", 4, "rr1075"), CL("Supernova", "#2a0a3a", 160000, "nova", 5, "pm5000")],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -11540,6 +11540,7 @@ function streakDaily(key){
   s.count = s.last === dayShift(key, -1) ? s.count + 1 : 1; s.last = key; s.best = Math.max(s.best || 0, s.count);
   storeSet("18down.streak", JSON.stringify(s));
   if (s.count >= 7 && typeof achieve === "function") achieve("streak7");
+  if (s.count >= 30 && typeof achieve === "function") achieve("streak30");
   habitNews(s.count > 1 ? `${s.count}-day Classic streak` : "Streak started: play tomorrow's Classic to keep it going");
 }
 
@@ -11723,6 +11724,7 @@ const ACHIEVEMENTS = [
   {id: "clean", name: "Bogey-free", how: "A round without a bogey", group: "Rounds"},
   {id: "agrade", name: "Straight A", how: "Get an A or A+ draft grade", group: "Rounds"},
   {id: "streak7", name: "Every day", how: "A 7-day Classic streak", group: "Rounds"},
+  {id: "streak30", name: "On repeat", how: "A 30-day Classic streak", group: "Rounds"},
   {id: "week", name: "Clean sweep", how: "Finish all three weekly challenges", group: "Rounds"},
   {id: "rr1000", name: "Thousand", how: "Shoot a 1000-rated round", group: "Rounds"},
   {id: "rr1050", name: "Hot round", how: "Shoot a 1050-rated round", group: "Rounds"},
@@ -11747,6 +11749,8 @@ const ACHIEVEMENTS = [
   {id: "pm100", name: "Hundred makes", how: "Make 100 putts", group: "Putting", stat: "puttMade", n: 100, kind: "count"},
   {id: "pm500", name: "Practice green", how: "Make 500 putts", group: "Putting", stat: "puttMade", n: 500, kind: "count"},
   {id: "pm1000", name: "Thousand makes", how: "Make 1,000 putts", group: "Putting", stat: "puttMade", n: 1000, kind: "count"},
+  {id: "putt50", name: "On fire", how: "Make 50 putts in a row", group: "Putting", stat: "puttRun", n: 50, kind: "run"},
+  {id: "pm5000", name: "Five thousand", how: "Make 5,000 putts", group: "Putting", stat: "puttMade", n: 5000, kind: "count"},
   {id: "in40", name: "Holed out", how: "Throw one in on Scramble", group: "Scramble"},
   {id: "in70", name: "Long make", how: "Throw one in from 70 ft or more", group: "Scramble"},
   {id: "in100", name: "Downtown", how: "Throw one in from 100 ft or more", group: "Scramble"},
@@ -11755,6 +11759,8 @@ const ACHIEVEMENTS = [
   {id: "si25", name: "Throw-in artist", how: "Throw in 25 times on Scramble", group: "Scramble", stat: "scrIn", n: 25, kind: "count"},
   {id: "sr5", name: "Escape artist", how: "Land 5 scrambles in a row inside the circle", group: "Scramble", stat: "scrRun", n: 5, kind: "run"},
   {id: "sr10", name: "Houdini", how: "Land 10 scrambles in a row inside the circle", group: "Scramble", stat: "scrRun", n: 10, kind: "run"},
+  {id: "sr25", name: "Grand illusion", how: "Land 25 scrambles in a row inside the circle", group: "Scramble", stat: "scrRun", n: 25, kind: "run"},
+  {id: "si100", name: "Event horizon", how: "Throw in 100 times on Scramble", group: "Scramble", stat: "scrIn", n: 100, kind: "count"},
   {id: "sp10", name: "Up and down", how: "Park 10 scrambles inside 11 ft", group: "Scramble", stat: "scrPark", n: 10, kind: "count"},
   ...[["bh", "Backhand"], ["fh", "Forehand"]].flatMap(([h, H]) => [
     {id: "dp1_" + h, name: H + " parked", how: "Park a " + H.toLowerCase() + " drive inside 11 ft", group: "Drives", stat: "drvPark_" + h, n: 1, kind: "count"},
@@ -11770,14 +11776,20 @@ const ACHIEVEMENTS = [
   {id: "tier10", name: "Grinder", how: "Reach tier 10 in a skill", group: "Practice"},
   {id: "tier25", name: "Specialist", how: "Reach tier 25 in a skill", group: "Practice"},
   {id: "tier50", name: "Maxed out", how: "Reach tier 50 in a skill", group: "Practice"},
+  {id: "alltier50", name: "Complete player", how: "Reach tier 50 in every skill", group: "Practice"},
   {id: "win", name: "Winner", how: "Win a tournament", group: "Career"},
   {id: "major", name: "Major champion", how: "Win a Daily Major or the Daily Championship", group: "Career"},
+  {id: "wins25", name: "Trophy case", how: "Win 25 career events", group: "Career"},
+  {id: "podium50", name: "Medal haul", how: "Finish top 3 in 50 career events", group: "Career"},
+  {id: "slam", name: "Grand slam", how: "Win an event at every career tier", group: "Career"},
+  {id: "worlds3", name: "Dynasty", how: "Win Worlds 3 times", group: "Career"},
   ...LADDER.map(t => ({id: "w_" + t.id, name: t.id === "worlds" ? "World champion" : t.name + " champ", how: "Win " + (t.id === "worlds" ? "Worlds" : (/^[AEIOU]/.test(t.name) ? "an " : "a ") + t.name + " event"), group: "Career"})),
   ...[1, 2, 3, 4, 5].map(n => ({id: "pr" + n, name: "Prestige " + n, how: n === 1 ? "Win Worlds, then prestige" : "Prestige " + n + " times", group: "Prestige"})),
   {id: "r950", name: "Rated 950", how: "Get My Player to a 950 rating", group: "Rating"},
   {id: "r1000", name: "Rated 1000", how: "Get My Player to a 1000 rating", group: "Rating"},
   {id: "r1025", name: "Rated 1025", how: "Get My Player to a 1025 rating", group: "Rating"},
   {id: "r1050", name: "Rated 1050", how: "Get My Player to a 1050 rating", group: "Rating"},
+  {id: "r1100", name: "Rated 1100", how: "Get My Player to a 1100 rating", group: "Rating"},
   {id: "coll25", name: "Collector", how: "Collect 25 pro seasons", group: "Collection"},
   {id: "coll100", name: "Curator", how: "Collect 100 pro seasons", group: "Collection"},
   {id: "coll250", name: "Historian", how: "Collect 250 pro seasons", group: "Collection"},
@@ -11843,11 +11855,18 @@ function achvScan(me){
   if (ACHV_SCAN) return; ACHV_SCAN = true;
   try {
     me = me || meLoad();
-    const r = meRating(me); for (const n of [950, 1000, 1025, 1050]) if (r >= n) achieve("r" + n);
-    const top = Math.max(0, ...SLOTS.map(k => (me.levels && me.levels[k]) || 0)); for (const n of [10, 25, 50]) if (top >= n) achieve("tier" + n);
+    const r = meRating(me); for (const n of [950, 1000, 1025, 1050, 1100]) if (r >= n) achieve("r" + n);
+    const lv = SLOTS.map(k => (me.levels && me.levels[k]) || 0), top = Math.max(0, ...lv); for (const n of [10, 25, 50]) if (top >= n) achieve("tier" + n);
+    if (Math.min(...lv) >= ME_TIERS) achieve("alltier50");
     for (const n of [500, 600, 700]) if ((me.compBest || 0) >= n) achieve("comp" + n);
     for (let n = 1; n <= mePrestige(me); n++) achieve("pr" + n);
-    for (const e of career().events) if (e.place === 1){ const t = ladderTierOf(e.key); if (t) achieve("w_" + t.id); }
+    // career events are kept through every prestige, so wins add up across careers
+    const ev = career().events.map(e => ({e, t: ladderTierOf(e.key)})).filter(x => x.t), won = ev.filter(x => x.e.place === 1);
+    for (const x of won) achieve("w_" + x.t.id);
+    if (won.length >= 25) achieve("wins25");
+    if (ev.filter(x => x.e.place <= 3).length >= 50) achieve("podium50");
+    if (LADDER.every(t => won.some(x => x.t.id === t.id))) achieve("slam");
+    if (won.filter(x => x.t.id === "worlds").length >= 3) achieve("worlds3");
   } finally { ACHV_SCAN = false; }
 }
 function careerRound(x){
@@ -11863,6 +11882,7 @@ function careerRound(x){
 }
 function careerTourney(place, tierName){
   const lt = ladderTierOf(state.dateKey);
+  if (lt) setTimeout(() => achvScan(), 0);   // career totals (wins, podiums, grand slam) once the result is saved
   if (place === 1) achieve("win");
   if (place === 1 && lt) achieve("w_" + lt.id);
   if (place === 1 && !lt && /Major|Championship/.test(tierName || "")) achieve("major");
