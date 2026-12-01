@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 843daf3 -->
+<!-- 18 Down test build: branch graphics, commit 84590f6 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8217,7 +8217,7 @@ const FW_BH_RUN = 980;   // ms from the first step to the hit on a backhand
 const FW_FH_MS = {cock: 560, elbow: 650, hit: 720, follow: 1000};
 let FW_FH_KEYS = null;   // built on first use: FH lives in runner.js, which loads after this file
 function fwFhKeys(){ return FW_FH_KEYS || (FW_FH_KEYS = (() => {
-  const K = (hip, FR, FL, rh, lh) => Object.assign({}, FH.address, {hip, spine: [hip[0], 27, hip[2]], FR, FL, R: {h: rh, bend: [0, -1, 0]}, L: {h: lh, bend: [0, -1, 0]}});
+  const K = (hip, FR, FL, rh, lh) => Object.assign({}, FH.address, {hip, spine: [0, 27, 1], FR, FL, R: {h: rh, bend: [0, -1, 0]}, L: {h: lh, bend: [0, -1, 0]}});
   return [
     {t: 0,   p: K([0, 50, -36], [6, 0, -34], [-6, 0, -40], [10, 58, -28], [-8, 56, -28])},   // set, disc at the chest
     {t: 150, p: K([0, 49, -28], [6, 4, -24], [-6, 0, -40], [14, 60, -26], [-10, 58, -22])},  // right foot steps
