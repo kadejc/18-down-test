@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 90404a7 -->
+<!-- 18 Down test build: branch graphics, commit 15853ac -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8899,7 +8899,7 @@ function fieldSlingPath(a, d, power, hand, scr, bend){
   // An anhyzer (the bend runs the way the disc turns: right on a backhand) holds its line: it barely fades and bends a bit
   // more. Kade, 2026-12-01: "the right finishing shots on backhand are impossible"; the full fade was cancelling the bend.
   const anh = bend && bend === (hand === "fh" ? -1 : 1);
-  const side = hand === "fh" ? -1 : 1, tK = scr ? 0 : .015 + .035 * power, fK = (scr ? .2 : .06 + .06 * (1 - power)) * (anh ? .25 : 1), f0 = scr ? .3 : .55, ca = Math.cos(a), sa = Math.sin(a), bK = anh ? .16 : .12;
+  const side = hand === "fh" ? -1 : 1, tK = scr ? 0 : .015 + .035 * power, fK = (scr ? .2 : .06 + .06 * (1 - power)) * (anh ? .25 : 1), f0 = scr ? .3 : .55, ca = Math.cos(a), sa = Math.sin(a), bK = anh ? .24 : .14;   // a straight pull bends about as far as a typical hole: 22% of the throw either way (holes bend 22%, up to 30%)
   return u => {
     u = Math.max(0, Math.min(1, u));
     const s = d * u, k = Math.max(0, (u - f0) / (1 - f0)), off = side * (d * tK * Math.sin(Math.PI * Math.min(1, u / .8)) * (1 - u) - d * fK * k * k) + (bend || 0) * d * bK * Math.pow(u, 1.8);
