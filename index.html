@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 6a0fade -->
+<!-- 18 Down test build: branch graphics, commit ad07732 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5613,8 +5613,8 @@ const DISCS = [
   {name: "Backhand Ace", c: "#ff8a3d", price: 25000, pat: "glow", ach: "ace_bh"}, {name: "Forehand Ace", c: "#5ec8ff", price: 25000, pat: "glow", ach: "ace_fh"},
   {name: "Ace", c: "#ff4fa3", price: 20000, pat: "glow", ach: "ace"},
   // prestige 4 and 5 discs (2026-12-01)
-  {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 4, ach: "w_worlds"}, {name: "Black Hole", c: "#000000", price: 150000, pat: "blackhole", pr: 5, ach: "in100"},
-  {name: "Vinyl", c: "#121212", price: 45000, pat: "record", pr: 2, ach: "rr1075"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 3, ach: "intight"}
+  {name: "Galaxy", c: "#6d36d6", price: 120000, pat: "galaxy", pr: 3, ach: "w_worlds"}, {name: "Black Hole", c: "#000000", price: 200000, pat: "blackhole", pr: 5, ach: "in100"},
+  {name: "Vinyl", c: "#121212", price: 130000, pat: "record", pr: 4, ach: "rr1075"}, {name: "Lava", c: "#5a1405", price: 65000, pat: "lava", pr: 2, ach: "intight"}
 ];
 const LEAVES = [[-14, -16, 0.5, "#c8421c"], [12, -18, -0.7, "#e08a1e"], [-20, 6, 2.2, "#8a4b20"], [3, -2, 1.2, "#d9a514"], [19, 4, -2.0, "#c8421c"], [-6, 19, 0.2, "#e08a1e"], [13, 21, 2.7, "#8a4b20"], [-24, -6, -1.1, "#d9a514"], [24, -9, 1.9, "#8a4b20"]];   // x, y, turn, color on a disc of radius 34
 const SPARKS = [[-22, -18, 3.2], [23, -15, 2.6], [-25, 9, 2.4], [24, 13, 3.2], [0, 25, 2.6], [1, -27, 2.2]];
@@ -5797,38 +5797,38 @@ const CLOTHES = {
     CL("Beanie", "#e4503f", 10000, "beanie"), CL("Visor", "#ffffff", 10000, "visor"), CL("Bucket hat", "#c9b48a", 10000, "bucket"),
     CL("Cowboy hat", "#8a5a35", 20000, "cowboy"), CL("Pinwheel hat", "#ffd23f", 20000, "pinwheel"), CL("Santa hat", "#c8102e", 20000, "santa"),
     CL("Viking helmet", "#a7adb2", 50000, "viking"), CL("Sombrero", "#e8c36a", 50000, "sombrero"),
-    CL("Champion cap", "#d4af37", 25000, null, 1), CL("Worlds visor", "#d4af37", 40000, "visor", 2), CL("Platinum beanie", "#e5e4e2", 60000, "beanie", 3),
+    CL("Champion cap", "#d4af37", 25000, null, 1), CL("Worlds visor", "#d4af37", 40000, "visor", 1), CL("Platinum beanie", "#e5e4e2", 60000, "beanie", 2),
     // achievement hats (2026-12-01)
     CL("Bronze cap", "#b87333", 5000, null, 0, "r950"), CL("Silver cap", "#c0c0c0", 10000, null, 0, "r1000"), CL("1025 visor", "#e6be3a", 20000, "visor", 0, "r1025"), CL("Diamond beanie", "#b9f2ff", 40000, "beanie", 0, "r1050"),
     CL("Hundred visor", "#2f8a5c", 10000, "visor", 0, "pm100"), CL("Houdini bucket", "#3c3a2a", 15000, "bucket", 0, "sr10"), CL("18 Down visor", "#0b3a40", 25000, "visor", 0, "eighteen"),
     CL("Cannon cap", "#6b6b6b", 15000, null, 0, "comp600"), CL("Curator beanie", "#7a4a24", 15000, "beanie", 0, "coll100"),
     // prestige 4 and 5 (2026-12-01)
-    CL("Diamond halo", "#b9f2ff", 80000, "halo", 4, "pm1000"), CL("Crown of Fire", "#ff9a1f", 100000, "inferno", 5, "rr1100"),
-    CL("Laurel wreath", "#e6c34a", 45000, "laurel", 2, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 3, "w_champ")],
+    CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "pm1000"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
+    CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "w_major"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ")],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
     CL("Tuxedo", "#1d1d1f", 20000, "tux"), CL("Chainwreck", "#c8102e", 20000, "chainwreck"), CL("The Freeman", "#fff1f3", 20000, "freeman"), CL("Just the Chain", "#ffd23f", 20000, "bare"),
     CL("Super Hero", "#2456b8", 50000, "hero"), CL("Football Pads", "#7a2335", 50000, "pads"),
-    CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 50000, "flames", 2), CL("Platinum", "#e5e4e2", 75000, "tux", 3),
+    CL("Worlds Gold", "#d4af37", 25000, "stripes", 1), CL("Hall of Fame", "#1d1d1f", 110000, "flames", 4), CL("Platinum", "#e5e4e2", 75000, "tux", 2),
     // achievement jerseys (2026-12-01): one for each career tier won, and the rated rounds
     CL("Mini Champ", "#a7e8ff", 5000, null, 0, "w_mini"), CL("C-Tier Champ", "#8cd96b", 7500, null, 0, "w_c"), CL("B-Tier Champ", "#6fa8ff", 10000, null, 0, "w_b"), CL("A-Tier Champ", "#ff8f8f", 15000, null, 0, "w_a"),
     CL("Jomez Champ", "#3b3b3b", 20000, null, 0, "w_jomez"), CL("DGPT Champ", "#0e3b6e", 25000, null, 0, "w_dgpt"), CL("DGPT+ Champ", "#6a1b9a", 30000, null, 0, "w_dgptp"), CL("Major Champ", "#8b0000", 40000, null, 0, "w_major"),
     CL("Playoffs Champ", "#ff9f1c", 40000, null, 0, "w_playoff"), CL("Championship", "#00a6a6", 50000, null, 0, "w_champ"),
     CL("Thousand", "#1aa39a", 10000, null, 0, "rr1000"), CL("Hot Round", "#ff4d1a", 20000, null, 0, "rr1050"), CL("Tour Form", "#1f2f6b", 30000, null, 0, "rr1075"), CL("Round of the Year", "#f0c419", 50000, null, 0, "rr1100"),
     CL("Historian", "#8a6d4b", 25000, null, 0, "coll250"),
-    CL("Galaxy", "#2a1b6e", 90000, "galaxy", 4, "r1050"), CL("Black Gold", "#0d0d0f", 120000, "blackgold", 5, "eighteen"),
-    CL("Chain Mail", "#4f565c", 45000, "chainmail", 2, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 3, "comp700")],
+    CL("Galaxy", "#2a1b6e", 90000, "galaxy", 3, "r1050"), CL("Black Gold", "#0d0d0f", 175000, "blackgold", 5, "eighteen"),
+    CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "putt25"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700")],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
     CL("Cow print", "#fbf8ee", 20000, "cow"), CL("Kilt", "#2f6a3a", 20000, "kilt"), CL("Speedo", "#c8102e", 20000, "speedo"),
     CL("Disco Pants", "#c9ccd3", 20000, "disco"), CL("Assless Chaps", "#7a4a24", 20000, "chaps"),
-    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 3, "sr10"),
+    CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 2, "sr10"),
     // achievement shorts (2026-12-01)
     CL("Escape", "#4a5332", 10000, null, 0, "sr5"), CL("Fairway", "#3d8b37", 20000, null, 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, null, 0, "df20_fh"),
     CL("Bogey-free", "#f4f4f4", 10000, null, 0, "clean"),
-    CL("Checkerboard", "#141414", 40000, "checker", 2, "df20_bh"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 4, "prl10"), CL("Inferno", "#ff5a14", 90000, "inferno", 5, "ace")],
+    CL("Checkerboard", "#141414", 100000, "checker", 4, "df20_bh"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl10"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "ace")],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -5943,10 +5943,10 @@ let ME_RANGE = null;
    what you've bought, up to tier 50) and +10 rating. */
 const PRESTIGE_TIERS = 5, PRESTIGE_RATING = 10;
 /* Prestige stops at 5 (Kade, 2026-12-01): +25 tiers and +50 rating at most, so every restart still counts. Each level opens
-   a full set to buy: 1 Gold, 2 Hall of Fame, 3 Platinum, 4 Diamond, 5 Legend (black and gold). */
-const PRESTIGE_MAX = 5, PRESTIGE_SETS = ["", "Gold", "Hall of Fame", "Platinum", "Diamond", "Legend"];
+   a full set to buy: 1 Gold, 2 Platinum, 3 Diamond, 4 Hall of Fame, 5 Legend (black and gold). Hall of Fame moved to 4th (Kade, 2026-12-01). */
+const PRESTIGE_MAX = 5, PRESTIGE_SETS = ["", "Gold", "Platinum", "Diamond", "Hall of Fame", "Legend"];
 /* The Gear tabs: index 2 to 5 is the prestige that set needs. */
-const GEAR_TABS = [["shop", "Shop"], ["gold", "Gold"], ["hof", "Hall of Fame"], ["plat", "Platinum"], ["dia", "Diamond"], ["legend", "Legend"]];
+const GEAR_TABS = [["shop", "Shop"], ["gold", "Gold"], ["plat", "Platinum"], ["dia", "Diamond"], ["hof", "Hall of Fame"], ["legend", "Legend"]];
 function mePrestige(me){ return (me && me.prestige) || 0; }
 /* Form (Kade, 2026-11-26: "you get better with training and playing well in events, worse with bad performances").
    On top of the tiers you buy, each skill carries form, in tiers, from FORM_MIN to FORM_MAX. Practice at the park adds
