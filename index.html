@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit d548bc5 -->
+<!-- 18 Down test build: branch graphics, commit b51a903 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1702,6 +1702,9 @@ html, body { margin: 0; }
 .fw-lock { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, rgba(224,83,58,.55) 0 6px, rgba(0,0,0,.35) 6px 12px); border-left: 3px solid var(--chalk); display: flex; align-items: center; padding-left: 8px; }
 .fw-lock b { font-size: 11px; font-weight: 800; color: var(--chalk); opacity: .9; position: relative; z-index: 1; }
 .focus-sweet.fw-ghost { background: rgba(80,200,120,.35); border: 2px dashed var(--chalk); opacity: 1; box-sizing: border-box; border-radius: 4px; }
+
+/* long names wrap to a second line instead of being cut off (tester, 2026-11-30: "Messerschmi…") */
+.ld-who b, .slot .who { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; overflow-wrap: anywhere; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -4753,14 +4756,16 @@ function slotForm(holes){
 /* Career events: My Player's rating lifts (or drags) the whole team. LIFT_MID is neutral; every 10 rating points
    is LIFT_PER skill points for every pro on the team. Ranked and daily rounds don't use it. */
 const LIFT_MID = 985, LIFT_PER = 1;
+const EASY_LIFT = -3;   // the most a new career's Mini (see EASY_MINI) drags the team
+function liftFor(r, key){ const l = (r - LIFT_MID) / 10 * LIFT_PER; return key && (ladderLoad().easy || {})[key] ? Math.max(EASY_LIFT, l) : l; }
 function careerLift(){
   if (!(state.mode === "tourney" && typeof ladderTierOf === "function" && ladderTierOf(state.dateKey)) || isRanked()) return 0;
   const me = (state.tour && state.tour.me) || meForMode();
-  return ((me.pdga || meRating(meLoad())) - LIFT_MID) / 10 * LIFT_PER;
+  return liftFor(me.pdga || meRating(meLoad()), state.dateKey);
 }
 /* The event intro says what your rating does to the team. */
 function teamLiftFact(){
-  const r = meRating(meLoad()), l = Math.round((r - LIFT_MID) / 10 * LIFT_PER * 10) / 10;
+  const r = meRating(meLoad()), l = Math.round(liftFor(r, state.dateKey) * 10) / 10;
   return ["trophy", `Team ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill (your ${r} rating)`, `Your ${r} rating ${l >= 0 ? "lifts" : "drags"} the whole team: ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill`];
 }
 function roundPlay(seed, pressure){
@@ -4790,7 +4795,10 @@ function clutchPodium(i){
   if (t.scores.length !== ctx.t.rounds - 1) return false;   // the final round only
   const mine = t.scores.reduce((x, y) => x + y, 0) + (i > 0 ? state.round.holes[i - 1].running : 0);
   const field = ctx.rows.map(f => f.total).sort((x, y) => x - y);
-  return mine <= field[Math.min(2, field.length - 1)] + 1;
+  if (mine <= field[Math.min(2, field.length - 1)] + 1) return true;
+  // tester, 2026-11-30: T3 two back and never a clutch putt. In the top 10 with no clutch putt yet, the round's last putt from 16 on is one
+  const holes = state.round.holes, lastPutt = holes.reduce((a, h, j) => j >= CLUTCH_FROM && h.putt ? j : a, -1);
+  return i === lastPutt && !Object.keys(clutchSaved()).length && field.filter(x => x < mine).length < 10;
 }
 function clutchLive(i){
   const h = state.round && state.round.holes[i], v = clutchSaved()[i];
@@ -5301,11 +5309,52 @@ function startPlayoff(){
   window.scrollTo(0, 0);
 }
 function playPlayoffHole(slot){
+  const po = state.tour.playoff; if (!po || po.result || po.pend) return;
+  const mine = playoffScore(course(), buildObj()[slot], state.dateKey, po.n, "you", careerLift());
+  if (mine.hole.putt){ po.pend = {slot, made: null}; tSave(); render(); return; }   // the meter (viewPlayoff) decides the putt
+  playoffResolve(slot, null);
+}
+/* The playoff putt on the meter (Kade, 2026-11-30, with the clutch meter): same bar, same rules. Saved on the tap. */
+let poM = null;
+function playoffMeterStart(){
+  const po = state.tour && state.tour.playoff, box = document.getElementById("po-meter"); if (!po || !po.pend || !box) return;
+  if (po.pend.made != null) return playoffResolve(po.pend.slot, po.pend.made);
+  const pro = buildObj()[po.pend.slot], mine = playoffScore(course(), pro, state.dateKey, po.n, "you", careerLift()), h = mine.hole;
+  const p = Math.max(.05, Math.min(.97, h.putt.p || .5)), ft = h.putt.forPar ? h.parFeet : h.feet;
+  const rr = mulberry32(hashStr("po|" + state.dateKey + "|" + po.n));
+  const band = .035 + .1 * p, center = band + .04 + rr() * Math.max(0, 1 - 2 * (band + .04)), period = (1150 + 900 * p) / .7 * (REDUCED ? 1.5 : 1);
+  box.hidden = false;
+  box.innerHTML = `<p class="cl-h"><b>${esc(pro.me ? "My Player" : pro.short)}, ${ft} ft</b><span>${h.putt.forPar ? "For par" : "For birdie"}</span></p>
+    <p class="cl-sub" id="po-msg">The playoff comes down to this putt. Tap when the marker is in the green.</p>
+    <div class="focus-bar fw-bar live cl-bar" id="po-bar"><i class="focus-sweet" style="left:${((center - band) * 100).toFixed(1)}%;width:${(band * 200).toFixed(1)}%"></i><i class="focus-mark"></i></div>
+    <button class="btn primary full cl-go" id="po-go" data-act="poPutt">Putt</button>`;
+  cancelAnimationFrame(poM && poM.raf);
+  poM = {band, center, period, p, t0: performance.now(), x: .5, rising: true, raf: 0, roll: rr()};
+  const loop = () => { const m = poM; if (!m || m.done) return; const el = document.querySelector("#po-bar .focus-mark"); if (!el){ poM = null; return; }
+    const ph = ((performance.now() - m.t0) % m.period) / m.period, s1 = (1 - Math.cos(2 * Math.PI * ph)) / 2;
+    m.x = (1 - Math.cos(Math.PI * s1)) / 2; m.rising = ph < .5; el.style.left = (m.x * 100).toFixed(1) + "%"; m.raf = requestAnimationFrame(loop); };
+  loop();
+}
+function playoffStrike(){
+  const m = poM, po = state.tour && state.tour.playoff; if (!m || m.done || !po || !po.pend) return;
+  m.done = true; cancelAnimationFrame(m.raf);
+  const q = fieldQ(Math.abs(m.x - m.center), m.band), made = q >= 2 || (q === 1 && m.roll < m.p * .5);
+  po.pend.made = made; tSave();
+  const bar = document.getElementById("po-bar"); if (bar){ bar.classList.remove("live"); bar.classList.add(q >= 2 ? "hit" : "miss"); }
+  const go = document.getElementById("po-go"); if (go) go.disabled = true;
+  const msg = document.getElementById("po-msg"); if (msg) msg.innerHTML = `<b class="cl-out ${made ? "in" : "out"}">${made ? "Drained it!" : q === 1 ? "Lipped out" : "Missed"}</b> · ${fieldWord(q, m.rising ? m.x < m.center : m.x > m.center)}`;
+  if (typeof sfx === "function") sfx(made ? "chains" : "clank");
+  const slot = po.pend.slot; poM = null;
+  setTimeout(() => { if (state.screen === "playoff" && state.tour && state.tour.playoff === po) playoffResolve(slot, made); }, 1300);
+}
+function playoffResolve(slot, made){
   const ctx = tourneyCtx(state.dateKey);
-  const po = state.tour.playoff;
+  const po = state.tour.playoff; if (!po || po.result) return;
   const c = course();
   const pro = buildObj()[slot];
   const mine = playoffScore(c, pro, state.dateKey, po.n, "you", careerLift());
+  if (made != null){ clutchForce(mine.hole, made); mine.strokes = mine.hole.par + mine.hole.rel; }
+  po.pend = null;
   const opps = po.alive.map(name => {
     const f = ctx.field.find(x => x.name === name);
     return {name, s: playoffScore(c, f.build.bh, state.dateKey, po.n, name).strokes};
@@ -5319,7 +5368,9 @@ function playPlayoffHole(slot){
   else if (opps.every(o => o.s > mine.strokes)) po.result = "won";
   else { po.alive = opps.filter(o => o.s === best).map(o => o.name); po.n++; }
   tSave();
-  if (po.result) finishTourney(); else render();
+  render();
+  // the deciding hole stays on screen a moment before the payout (tester: a won playoff jumped straight to the money)
+  if (po.result){ ui.poWait = true; setTimeout(() => { ui.poWait = false; if (state.screen === "playoff" && state.tour && state.tour.playoff === po && !state.tour.done) finishTourney(); }, 1800); }
 }
 function viewPlayoff(){
   const ctx = tourneyCtx(state.dateKey);
@@ -5332,9 +5383,11 @@ function viewPlayoff(){
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Sudden-death playoff</span></div>
     <div><p class="eyebrow">Playoff hole ${po.n + 1}</p><h1 class="verdict">Hole ${idx + 1}</h1>
       <p class="verdict-line">Par ${h.par}${h.ft ? ", " + fmtFt(h.ft) : ""}. You against ${po.alive.map(esc).join(", ").replace(/\.$/, "")}.</p></div>
-    ${po.log.length ? `<div class="po-log">${po.log.map((l, i) => `<p><b>Hole ${l.hole}:</b> ${esc(l.pro)} made ${l.you} (${esc(l.label.toLowerCase())}). ${l.opps.map(o => esc(o.name).replace(/\.$/, "") + " " + o.s).join(", ")}.</p>`).join("")}</div>` : ""}
-    <p class="fine">One pro plays the whole hole. Each plays once before repeats.</p>
-    <div class="po-picks">${SLOTS.map(k => `<button class="btn ${po.used.includes(k) ? "" : "primary"} full" id="po-${k}" data-act="playoff" data-slot="${k}" ${po.used.includes(k) ? "disabled" : ""}><small>${SLOT_LABEL[k]}</small> ${esc(b[k].name)} ’${String(b[k].year).slice(2)}</button>`).join("")}</div>
+    ${po.log.length ? `<div class="po-log">${po.log.map((l, i) => `<p><b>Hole ${l.hole}:</b> ${esc(l.pro)} made ${l.you} (${esc(l.label.toLowerCase())}). ${l.opps.map(o => esc(o.name) + " (" + o.s + ")").join(", ")}.</p>`).join("")}</div>` : ""}
+    <p class="fine">One pro plays the whole hole. Each plays once before repeats. If it comes down to a putt, you time it.</p>
+    <div class="clutch" id="po-meter" hidden></div>
+    ${(() => { setTimeout(() => { const P = state.tour && state.tour.playoff; if (state.screen !== "playoff" || !P) return; if (P.pend) playoffMeterStart(); else if (P.result && !state.tour.done && !ui.poWait) finishTourney(); }, 0); return ""; })()}
+    <div class="po-picks">${SLOTS.map(k => `<button class="btn ${po.used.includes(k) ? "" : "primary"} full" id="po-${k}" data-act="playoff" data-slot="${k}" ${po.used.includes(k) || po.pend || po.result ? "disabled" : ""}><small>${SLOT_LABEL[k]}</small> ${esc(b[k].name)} ’${String(b[k].year).slice(2)}</button>`).join("")}</div>
   </div>`;
 }
 function finishTourney(){
@@ -6132,6 +6185,8 @@ app.addEventListener("click", ev => {
     else { ui.signSure = null; signSponsor(el.dataset.name, +el.dataset.lvl); render(); }
   } else if (act === "playoff"){
     playPlayoffHole(el.dataset.slot);
+  } else if (act === "poPutt"){
+    playoffStrike();
   } else if (act === "toPlayoff"){
     startPlayoff();
   } else if (act === "finishTourney"){
