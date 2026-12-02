@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit cff6e3e -->
+<!-- 18 Down test build: branch graphics, commit 147a381 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8435,7 +8435,7 @@ function viewField(){
       ${fw2dBoxHTML()}
       ${opts}
       ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3], b[4])).join("")}
-      <p class="fw-out" id="fw-out" role="status" aria-live="polite">${fieldSling() ? "Pull back to aim" : "Tap anywhere"}</p>
+      <p class="fw-out" id="fw-out" role="status" aria-live="polite">${fieldSling() ? fieldSlingReach() || "Pull back to aim" : "Tap anywhere"}</p>
       ${fieldEasierHTML()}
       <button class="btn primary fw-go" id="fw-go"${fieldSling() ? " hidden" : ""}>${S.btn[0]}</button>
     </section>
@@ -8978,12 +8978,19 @@ function fieldSlingZoneOf(toB, Z){
   if (toB <= Z.y) return {z: "y", p: Math.round(90 - 80 * (toB - Z.g) / (Z.y - Z.g))};
   return {z: "r"};
 }
+/* A drive hole your arm can't reach yet (Kade, 2026-12-01: "leave it red and a note that your skill isn't high enough"):
+   even full power stops short of the green, so the whole line is red. */
+function fieldSlingReach(){
+  if (fieldG() !== "drive") return "";
+  const k = fieldSkill(), h = fieldHole();
+  return fieldSlingLand(0, 1, k).len < -fieldSlingZone(k).g ? `${SLOT_NAME[k]} skill too low to reach ${h.len} ft` : "";
+}
 /* The marker's power now, or null before the pull is far enough back: 1 at the start, 0 at the end of its run. */
 function fieldSlingPow(D){ return D && D.tA ? Math.max(0, Math.min(1, 1 - (performance.now() - D.tA - SLING_FADE.hold) / fieldSlingSweep(fieldSkill()))) : null; }
 function fieldSlingBind(){
   const cv = document.getElementById("fw-canvas"); if (!cv) return; cv.style.touchAction = "none";
   const pt = e => { const b = cv.getBoundingClientRect(); return {x: e.clientX - b.left, y: e.clientY - b.top, h: b.height}; };
-  const arm = D => { if (D.tA || !fieldSlingAim(D)) return; D.tA = performance.now(); const out = document.getElementById("fw-out"); if (out) out.textContent = "Let go in the green"; fieldSlingTick(); };
+  const arm = D => { if (D.tA || !fieldSlingAim(D)) return; D.tA = performance.now(); const out = document.getElementById("fw-out"); if (out) out.textContent = fieldSlingReach() || "Let go in the green"; fieldSlingTick(); };
   cv.onpointerdown = e => { if (FS.busy || (FW2.st && FW2.st.phase !== "ready")) return; const p = pt(e); FS.drag = {x0: p.x, y0: p.y, x: p.x, y: p.y, h: p.h, t0: performance.now()}; try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
   cv.onpointermove = e => { if (!FS.drag) return; const p = pt(e); FS.drag.x = p.x; FS.drag.y = p.y; arm(FS.drag); };
   cv.onpointerup = () => fieldSlingRelease();
