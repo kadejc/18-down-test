@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit cfb1a12 -->
+<!-- 18 Down test build: branch graphics, commit e1ab66e -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5956,7 +5956,7 @@ const CLOTHES = {
     // prestige 4 and 5 (2026-12-01)
     CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "clean"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
     CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "slam"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ"),
-    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr25"), CL("Dragon horns", "#7a0d0d", 160000, "dragon", 5, "worlds3"),
+    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr25"), CL("Dragon hood", "#2f8a5c", 160000, "dragon", 5, "worlds3"),
     // fun gear (Kade, 2026-12-02): basic in the shop, coolest at Legend; prestige only, no achievement
     CL("Stars & Stripes cap", "#1f3a8a", 8000, "usa"), CL("Hard hat", "#ffd23f", 5000, "hardhat"), CL("Army helmet", "#5f6b3a", 30000, "army", 1), CL("Robot head", "#a7adb2", 60000, "robot", 2),
     CL("Alien head", "#7ed957", 90000, "alien", 3), CL("Pirate hat", "#1d1d1f", 85000, "pirate", 3), CL("Hero mask", "#1d1d1f", 110000, "heromask", 4), CL("Wizard hat", "#3a2a8a", 120000, "wizard", 4), CL("Knight helm", "#a3abb4", 200000, "knight", 5)],
@@ -7041,9 +7041,11 @@ function clHat(type, c){
     + `<path d="M42 40 Q44 30 52 30 Q50 36 54 38Z" fill="#ff9ad5" stroke="${I}" stroke-width="1.2"/><path d="M78 40 Q76 30 68 30 Q70 36 66 38Z" fill="#9ff0ff" stroke="${I}" stroke-width="1.2"/>` + clSpark(42, 18, 3, "#ffffff") + clSpark(79, 14, 2.4, "#fff6c9");
   if (type === "tophat") return `<rect x="46" y="9" width="28" height="31" rx="2" fill="#141414" stroke="${I}" stroke-width="2"/><rect x="46" y="30" width="28" height="5" fill="#d4af37"/>`   // Hall of Fame: a magician's top hat, for Houdini
     + `<path d="M50 11 V28" stroke="rgba(255,255,255,.22)" stroke-width="3"/><path d="M35 41 Q60 34 85 41 Q60 47 35 41Z" fill="#141414" stroke="${I}" stroke-width="2"/>` + clSpark(84, 14, 3.2, "#fff1a8") + clSpark(38, 24, 2.4, "#fff1a8");
-  if (type === "dragon") return `<defs><linearGradient id="chd" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5a0a0a"/><stop offset=".6" stop-color="#b3261e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs>`   // Legend: dragon horns, for Worlds
-    + `<path d="M45 38 Q31 28 34 6 Q40 22 52 31Z" fill="url(#chd)" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/><path d="M75 38 Q89 28 86 6 Q80 22 68 31Z" fill="url(#chd)" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/>`
-    + `<path d="M41 45 L43 36 L47 41 L51 33 L55 40 L60 30 L65 40 L69 33 L73 41 L77 36 L79 45Z" fill="#1d1d1f" stroke="${I}" stroke-width="1.8" stroke-linejoin="round"/>` + [51, 60, 69].map(x => `<circle cx="${x}" cy="42" r="2" fill="#ff3d00" stroke="#ffd23f" stroke-width=".8"/>`).join("");
+  if (type === "dragon") return `<path d="M42 30 Q34 22 30 30 Q34 34 40 36Z M78 30 Q86 22 90 30 Q86 34 80 36Z" fill="#ffd23f" stroke="${I}" stroke-width="1.6" stroke-linejoin="round"/>`   // Legend: a dragon hood (no horns: Kade, 2026-12-02), for Worlds
+    + `<path d="M39 47 Q37 20 60 18 Q83 20 81 47 Q60 41 39 47Z" fill="#2f8a5c" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/><path d="M66 19 Q82 24 81 46 L73 44 Q74 28 66 19Z" fill="rgba(16,39,42,.18)"/>`
+    + [[50, 22], [60, 19], [70, 22]].map(([x, y]) => `<path d="M${x - 4} ${y + 2} Q${x} ${y - 7} ${x + 4} ${y + 2}Z" fill="#ffd23f" stroke="${I}" stroke-width="1.4"/>`).join("")
+    + `<path d="M46 30 Q50 26 55 30 Q51 34 46 30Z M74 30 Q70 26 65 30 Q69 34 74 30Z" fill="#ffd23f" stroke="${I}" stroke-width="1.2"/><circle cx="50.5" cy="30" r="1.2" fill="${I}"/><circle cx="69.5" cy="30" r="1.2" fill="${I}"/>`
+    + `<path d="M37 47 Q60 39 83 47 Q84 52 79 52 Q60 46 41 52 Q36 52 37 47Z" fill="#1f6b46" stroke="${I}" stroke-width="2"/>` + [46, 53, 60, 67, 74].map(x => `<path d="M${x - 2.5} 47.5 L${x} 52 L${x + 2.5} 47.5" fill="#fbf8ee" stroke="${I}" stroke-width=".8"/>`).join("");
   // plain cap: crown with a shadow side, a curved brim that sticks out a little
   return `<path d="M42 44 A18 17 0 0 1 78 44 Z" fill="${c}" stroke="${I}" stroke-width="2.4"/><path d="M60 27 A18 17 0 0 1 78 44 L67 44 Q67 33 60 27Z" fill="rgba(16,39,42,.16)"/><path d="M40 44 Q60 39 80 44 Q81 48 78 49 Q60 45 42 49 Q39 48 40 44Z" fill="${clShade(c)}" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="27" r="2" fill="${c}" stroke="${I}" stroke-width="1.6"/>`;
 }
