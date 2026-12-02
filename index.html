@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit e9f1eb0 -->
+<!-- 18 Down test build: branch graphics, commit 806a025 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6134,7 +6134,8 @@ function achvRewards(id){
   const pm = /^pr([1-5])$/.exec(id); if (pm) return [].concat(DISCS.filter(d => d.pr === +pm[1]).map(d => d.name + " disc"), ...Object.values(CLOTHES).map(list => list.filter(x => x.pr === +pm[1]).map(x => x.n)));
   return [].concat(DISCS.filter(d => d.ach === id).map(d => d.name + " disc"), ...Object.values(CLOTHES).map(list => list.filter(x => x.ach === id).map(x => x.n))); }
 function meStat(me, k){ const [lo, hi] = ME_SCALE[k]; const v = lo + (hi - lo) * meLv(me, k === "c2" ? "c1" : k) / ME_TIERS; return Math.round(v * 10) / 10; }
-function meFmt(k, v){ const r = Math.round(v * 10) / 10; return k === "bh" || k === "fh" || k === "ap" ? String(Math.round(v)) : (Number.isInteger(r) ? r : r.toFixed(1)) + "%"; }
+/* A player's stat as shown: out of 100 (Kade, 2026-12-02: "show 50/100 not just 50"); putting is already a percent. */
+function meFmt(k, v){ const r = Math.round(v * 10) / 10; return k === "bh" || k === "fh" || k === "ap" ? Math.round(v) + "/100" : (Number.isInteger(r) ? r : r.toFixed(1)) + "%"; }
 /* Results rating (Kade, 2026-11-30: "wins add rating"): a career win adds WIN_RATING, a podium PODIUM_RATING, up to REP_MAX in
    all, for good. It gets a new player from the Minis to the C-Tier on results (about 4 wins) without cutting the climb to Worlds
    short: modeled with the tier costs below, the fastest Worlds win stays about 24 to 26 hours. */
@@ -10507,7 +10508,7 @@ function vtFilter(){
     .sort((a, b) => (b.sugg ? 1 : 0) - (a.sugg ? 1 : 0) || a.name.localeCompare(b.name) || b.year - a.year);   // players still waiting on votes come first
 }
 function vtDeltaText(d, k){ const u = k === "c1" || k === "c2" ? "%" : ""; return !d ? "Good as is" : `${Math.abs(d)}${u} too ${d < 0 ? "high" : "low"}`; }
-function vtFmt(k, v){ return meFmt(k, Math.round(v * 10) / 10); }
+function vtFmt(k, v){ const r = Math.round(v * 10) / 10; return k === "bh" || k === "fh" || k === "ap" ? String(Math.round(r)) : (Number.isInteger(r) ? r : r.toFixed(1)) + "%"; }   // the pros' numbers stay plain
 /* Real numbers for the season, shown only here: StatMando's season stats (2024-26), the season's results and rating.
    Anything the game estimated says so. */
 function vtStatsHTML(p){
