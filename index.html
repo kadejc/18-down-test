@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 06bd035 -->
+<!-- 18 Down test build: branch graphics, commit 091b0cc -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -2691,6 +2691,7 @@ const r=meRating(meLoad()),l=Math.round(liftFor(r,state.dateKey)*10) / 10;
 return["trophy",`Team ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill (your ${r} rating)`,`Your ${r} rating ${l >= 0 ? "lifts" : "drags"} the whole team: ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill`];
 }
 const ME_PULL=.75,LEGEND_EDGE=5;
+function eventTitle(t,key){return ladderTierOf(key||state.dateKey)?t.name:"Daily Challenge";}
 function careerOn(){return state.mode==="tourney"&&typeof ladderTierOf==="function"&&!!ladderTierOf(state.dateKey)&&!isRanked();}
 function careerBlend(build){
 if(!careerOn())return build;
@@ -3129,7 +3130,7 @@ const ctx=tourneyCtx(state.dateKey);
 const{t,c}=ctx;
 return`<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${ladderTierOf(state.dateKey) ? "Career" : "Daily tournament"}</b>${ladderTierOf(state.dateKey) ? "" : esc(fmtDate(state.dateKey))}</span></div>
-    <div><p class="eyebrow">${ladderTierOf(state.dateKey) ? "Career event" : "Today’s event"}</p>
+    <div><p class="eyebrow">${ladderTierOf(state.dateKey) ? "Career event" : "Daily Challenge"}</p>
       <div class="reel tier-reel"><div class="window" id="reel-tier"><div class="item">${esc(state.landing ? "–" : t.name)}</div></div></div>
     </div>
     <div id="tour-detail" ${state.landing ? "hidden" : ""} style="display:grid;gap:16px">
@@ -3147,8 +3148,7 @@ return`<div class="wrap">
       ${(() => { const car = ladderTierOf(state.dateKey), facts = [car ? null : "Everyone gets the same spins and the same luck today", "Ratings hidden while you draft", t.rounds > 1 ? "One team for all " + t.rounds + " rounds" : "One round, one team", car ? teamLiftFact()[2] : null, "Lower-rated pros get nervous on the chase and lead cards", "A tie for first goes to a sudden-death playoff", car ? careerUpText(t) : null].filter(Boolean);
         return `<div class="tour-rules">${car ? iconFacts([teamLiftFact()]) : ""}${infoTip(infoList(facts.map(esc)), "Event rules")}</div>`; })()}
       <div class="tour-modes">
-        ${ladderTierOf(state.dateKey) ? `<button class="btn primary full" id="start-career" data-act="startDraft" data-ranked="0"><b>Start the draft</b><small>${t.cap ? `Pros up to ${t.cap}` : "Every pro"}</small></button>` : `<button class="btn primary full" id="start-draft" data-act="startDraft" data-ranked="1"><b>Ranked</b><small>${ico("same")} ${ico("dice")}×${DAILY_RESPINS}</small></button>
-        <button class="btn full" id="start-career" data-act="startDraft" data-ranked="0"><b>Career</b><small>${ico("prize")} Your My Player</small></button>`}
+        ${ladderTierOf(state.dateKey) ? `<button class="btn primary full" id="start-career" data-act="startDraft" data-ranked="0"><b>Start the draft</b><small>${t.cap ? `Pros up to ${t.cap}` : "Every pro"}</small></button>` : `<button class="btn primary full" id="start-draft" data-act="startDraft" data-ranked="1"><b>Start the draft</b><small>${ico("same")} ${ico("dice")}×${DAILY_RESPINS}</small></button>`}
       </div>
     </div>
   </div>`;
@@ -3177,7 +3177,7 @@ const leaders=rows.filter(r=>r.place===1);
 const playoff=last&&me.place===1&&leaders.length>1;
 const nextPressure=last?0:cardPressure(me.place);
 return`<div class="wrap wide">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(t.name)}${state.tour && state.tour.ranked ? " · Ranked" : ""}</b>${esc(c.name)}</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(eventTitle(t))}</b>${esc(c.name)}</span></div>
     <div class="split">
       <section style="display:grid;gap:14px">
         <p class="eyebrow">Round ${done}/${t.rounds}${last ? "" : " " + infoTip(esc(pressureText(nextPressure)), "Next round")}</p>
@@ -3203,7 +3203,7 @@ const reel=(id,label,text)=>`<div class="reel"><span class="lab">${label}</span>
 const slots=SLOTS.filter(k=>state.picks[k]!=="me");
 const pool=spin&&sw.slot&&!state.spinning?availablePool(poolSeasons(),spin.sponsor,spin.year,swapNames(sw.slot),spin.cut).sort((x,y)=>x.name.localeCompare(y.name)):[];
 return`<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Swap before round ${r}</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(eventTitle(ctx.t))}</b>Swap before round ${r}</span></div>
     <h1 class="verdict">Swap one pro ${infoTip("One swap before each round from round 2. Pick a spot, then spin.", "How a swap works")}</h1>
     <div class="sb-chips sb-choose" role="group" aria-label="Spot to swap">${slots.map(k => `<button type="button" class="s-${k}${sw.slot === k ? " on" : ""}" data-act="swapSlot" data-slot="${k}" aria-pressed="${sw.slot === k}" ${spin ? "disabled" : ""}>${SLOT_FULL[k]}: ${esc(b[k].short || b[k].name)} ${tierBadge(b[k], k)}</button>`).join("")}</div>
     ${sw.slot ? `<div class="reels">${reel("reel-sponsor", "Sponsor", spin && sponsorLabel(spin.sponsor))}${reel("reel-year", "Year", spin && String(spin.year))}</div>` : ""}
@@ -3292,7 +3292,7 @@ const po=state.tour.playoff;
 const idx=playoffHoleIndex(c,po.n);
 const h=layoutCourse(c)[idx];
 return`<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(ctx.t.name)}</b>Sudden-death playoff</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(eventTitle(ctx.t))}</b>Sudden-death playoff</span></div>
     <div><p class="eyebrow">Playoff hole ${po.n + 1} ${infoTip("One pro plays the whole hole. Each plays once before repeats. If it comes down to a putt, you time it.", "How the playoff works")}</p><h1 class="verdict">Hole ${idx + 1}</h1>
       <p class="verdict-line">Par ${h.par}${h.ft ? ", " + fmtFt(h.ft) : ""}. You against ${po.alive.map(esc).join(", ").replace(/\.$/, "")}.</p></div>
     ${po.log.length ? `<div class="po-log">${po.log.map((l, i) => `<p><b>Hole ${l.hole}:</b> ${esc(l.pro)} made ${l.you} (${esc(l.label.toLowerCase())}). ${l.opps.map(o => esc(o.name) + " (" + o.s + ")").join(", ")}.</p>`).join("")}</div>` : ""}
@@ -3316,6 +3316,7 @@ t.done=true;
 tSave();
 if(t.pay>0)setTimeout(()=>sfx("cash"),500);
 if(firstFinish&&typeof habitsTourney==="function")habitsTourney(t.place,ctx.t.name);
+if(firstFinish&&!ladderTierOf(state.dateKey)&&typeof streakDaily==="function")streakDaily(state.dateKey);
 addToCareer({key:state.dateKey,tier:ctx.t.name,course:ctx.c.name,place:t.place,tied:t.tied,of:ctx.t.field+1,total:me.total,pay:t.pay});
 if(firstFinish&&typeof ladderResult==="function"&&ladderTierOf(state.dateKey)){const lr=ladderResult(state.dateKey,t.place);t.up=lr&&lr.up?lr.up.name:null;t.cr=lr?{fans:lr.fans,spons:lr.spons,sold:lr.sold,merch:lr.merch}:null;
 const mk=SLOTS.find(k=>state.picks[k]==="me");
@@ -3345,11 +3346,11 @@ rows.sort((a,b)=>a.place-b.place||a.total-b.total||(a.you?-1:1));
 const car=career();
 const winner=T.place===1?"You":(rows.find(r=>r.place===1&&!r.you)||{}).name;
 return`<div class="wrap wide">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(t.name)}</b>${esc(c.name)}, ${esc(fmtDate(state.dateKey))}</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(eventTitle(t))}</b>${esc(c.name)}, ${esc(fmtDate(state.dateKey))}</span></div>
     <section class="loader recap fin">
       <div class="fin-hero">
-        <div class="fin-score"><b class="total tnum">${fmtPlace(T.place, T.tied)}</b><span class="thru">of ${t.field + 1} · ${fmtTotal(me.total)}${T.playoff ? (T.playoff.result === "won" ? " · won playoff" : " · lost playoff") : ""}</span></div>
-        <div class="fin-side"><h1 class="verdict">${esc(t.name)}</h1><p class="fin-pay"><span>Payout</span><b class="tnum">${fmtMoney(T.pay)}</b></p></div>
+        <div class="fin-score"><b class="total tnum">${fmtPlace(T.place, T.tied)}</b>${ladderTierOf(state.dateKey) ? "" : `<p class="dl-rank fin-rank" id="daily-rank"></p>`}<span class="thru">of ${t.field + 1} · ${fmtTotal(me.total)}${T.playoff ? (T.playoff.result === "won" ? " · won playoff" : " · lost playoff") : ""}</span></div>
+        <div class="fin-side"><h1 class="verdict">${esc(eventTitle(t))}</h1><p class="fin-pay"><span>Payout</span><b class="tnum">${fmtMoney(T.pay)}</b></p></div>
       </div>
       ${T.up ? `<p class="ladder-up">${ico("trophy")} You earned your way into the <b>${esc(T.up)}</b>${(() => { const u = LADDER.find(x => x.name === T.up), r = meRating(meLoad()); return u && u.rate && r < u.rate ? ` · entering it takes a ${u.rate} rating (you're ${r})` : ""; })()}</p>` : ""}
       ${T.cr ? `<p class="fin-career"><span>+${T.cr.fans.toLocaleString("en-US")} fans</span>${T.cr.spons ? `<span>Sponsor +${fmtMoney(T.cr.spons)}</span>` : ""}${T.cr.sold ? `<span>Sold ${T.cr.sold} merch +${fmtMoney(T.cr.merch)}</span>` : ""}${T.cr.rep ? `<span class="form-up">Rating +${T.cr.rep}</span>` : ""}${T.cr.form && T.cr.form.d ? `<span class="${T.cr.form.d > 0 ? "form-up" : "form-down"}">${FORM_SHORT[T.cr.form.k]} form ${T.cr.form.d > 0 ? "+" : ""}${T.cr.form.d}</span>` : ""}</p>` : ""}
@@ -3361,6 +3362,7 @@ return`<div class="wrap wide">
           return `${lbHTML(short, t.rounds, t.rounds, "Top of the leaderboard")}${rows.length > short.length ? `<details class="grade-box lb-more"><summary><span class="section-h">Full leaderboard (${rows.length})</span></summary><div class="lb-scroll">${lbHTML(rows, t.rounds, t.rounds, "Final leaderboard")}</div></details>` : ""}`;
         })()],
         ["rounds", "Rounds", `<p class="fine">Your rounds: ${me.scores.map(fmtTotal).join(", ")} (${fmtTotal(me.total)}). Winner: ${esc(winner || "")}.</p>`],
+        ...(ladderTierOf(state.dateKey) ? [] : [["friends", "Ranked", `<section class="bd rc-bd" id="daily-lb" aria-label="Ranked today">${typeof dlHTML === "function" ? dlHTML() : ""}</section>`]]),
         ["team", "Team", `<div class="reveal">${SLOTS.map(k => `<div><small>${SLOT_LABEL[k]}</small><b>${esc(b[k].short)}</b><span class="tnum">${fmtSlot(k, careerBlend(b)[k][k])}</span></div>`).join("")}</div>
           <p class="fine">Balance ${fmtMoney(meBalance(meLoad()))}</p>`],
       ])}
@@ -3762,7 +3764,7 @@ function lookStyle(me){const L=lookFull(me.look);return`--me-cap:${L.cap};--me-s
 function meSlotHTML(){
 const s=meForMode();
 const mini=state.mode!=="tourney",careerEv=typeof ladderTierOf==="function"&&ladderTierOf(state.dateKey);
-return`<div class="me-slot"><p class="eyebrow">${mini ? "Mini" : careerEv ? "Career" : "Daily tournament"}</p>
+return`<div class="me-slot"><p class="eyebrow">${mini ? "Mini" : careerEv ? "Career" : "Daily Challenge"}</p>
     <h2 class="section-h">Where does ${esc(s.name)} play?</h2>
     ${isRanked() && !mini ? iconFacts([["same", "Standard", "Everyone's My Player is the same standard player"]]) : ""}
     <div class="me-slot-picks">${SLOTS.map(k => `<button class="cell" id="me-${k}" data-act="meSlot" data-slot="${k}"><small>${SLOT_LABEL[k]}</small><b>${fmtSlot(k, s[k])}</b></button>`).join("")}</div>
@@ -3921,6 +3923,7 @@ if(typeof celebrateScreen==="function")celebrateScreen();
 if(state.mode==="tourney"&&state.tour&&state.screen==="draft")tSave();
 if(state.screen==="result"&&!state.breakdown)setTimeout(fillBreakdown,40);
 if(state.screen==="result"&&state.mode==="daily"&&!state.replay&&typeof dlFill==="function")dlFill();
+if(state.screen==="tfinal"&&state.tour&&state.tour.done&&!ladderTierOf(state.dateKey)&&typeof dlFill==="function"){const yr=yourRow(tStandings(tourneyCtx(state.dateKey).t.rounds));dlFill({total:yr.total,picks:state.picks});}
 if(state.screen==="bulletin"&&typeof leagueFill==="function")leagueFill();
 }
 app.addEventListener("click",ev=>{
@@ -7720,8 +7723,8 @@ const t=await sbRest("rpc/daily_top",{method:"POST",body:JSON.stringify({d:key})
 DL.top=Array.isArray(t)?t.map(x=>({name:String(x.name||"Player"),total:Number(x.total)||0,you:!!x.you})):[];
 }catch(e){if(/daily_rank|daily_top|function|schema cache|404/i.test(String(e&&e.message||e)))DL.rankOff=true;}
 }
-async function dlFill(){
-const key=state.dateKey,saved=dailySaved(key);
+async function dlFill(post){
+const key=state.dateKey,saved=post||dailySaved(key);
 if(DL.key!==key){Object.assign(DL,{key,status:"idle",rows:[],posted:false,rank:null,top:[]});}
 if(!sbUser()||!/^https?:$/.test(location.protocol)&&!window.__vtForce){DL.status="out";dlDraw();return;}
 if(DL.status==="loading"||DL.status==="ready"||DL.missing){dlDraw();return;}
@@ -8125,18 +8128,12 @@ return`<div class="wrap">
       </button><span class="ev-i">${infoTip(infoList([`${LADDER.length} events, Mini to Worlds`, typeof ladderLoad === "function" ? esc(careerUpText(LADDER[ladderLoad().level])) : ""]), "Career details")}</span></div>
       <div class="flyer-wrap"><button class="flyer f-tour${ts && ts.done ? "" : " live"}" id="daily" data-act="tourney">
         <i class="tack" aria-hidden="true"></i>
-        <span class="flyer-kicker">Daily Tournament</span>
-        <b class="flyer-title">${esc(t.name)}</b>
+        <span class="flyer-kicker">Ranked daily</span>
+        <b class="flyer-title">Daily Challenge</b>
         <span class="flyer-course">${esc(tc.c.name)}</span>
         <span class="flyer-facts"><span>${fmtMoney(t.first)} to win</span></span>
         <span class="flyer-status">${status}</span>
-      </button><span class="ev-i">${infoTip(infoList([esc(tc.c.name), `${t.rounds} rounds · ${t.field + 1} players`, `${fmtMoney(t.first)} to win`, "Same event and field for everyone today"]), "Daily tournament details")}</span></div>
-      <div class="flyer-wrap"><button class="flyer f-classic" id="classic" data-act="daily">
-        <i class="tack" aria-hidden="true"></i>
-        <span class="flyer-kicker">Ranked daily</span>
-        <b class="flyer-title">Daily Challenge</b>
-        <span class="flyer-status">${(() => { const d = dailySaved(key); return d ? `${ico("trophy", "Played today")} <span class="tnum">${esc(fmtTotal(d.total))}${typeof DL !== "undefined" && DL.key === key && DL.rank ? ` · #${DL.rank.place}` : ""}</span>${classicPrize(d.total) ? " · " + fmtMoney(classicPrize(d.total)) : ""}` : `${ico("same", "Same spins for everyone today")} ${ico("hidden", "Ratings hidden")} <span class="tnum" title="10 down pays ${fmtMoney(CLASSIC_LADDER[10])}, up to ${fmtMoney(CLASSIC_PRIZE)} for 18 down">−10 ${fmtMoney(CLASSIC_LADDER[10])} · −18 ${fmtMoney(CLASSIC_PRIZE)}</span>`; })()}</span>
-      </button><span class="ev-i">${infoTip(infoList(["One draft a day, the same spins for everyone", "Ranked against your friends and everyone who plays (sign in)", "Ratings hidden", `−10 pays ${fmtMoney(CLASSIC_LADDER[10])}, up to ${fmtMoney(CLASSIC_PRIZE)} for −18`]), "Daily Challenge details")}</span></div>
+      </button><span class="ev-i">${infoTip(infoList([esc(t.name) + " · " + esc(tc.c.name), `${t.rounds} rounds · ${t.field + 1} players`, `${fmtMoney(t.first)} to win, paid by place`, "One draft a day: the same spins and the same player for everyone", "Ranked against your friends and everyone who plays (sign in)"]), "Daily Challenge details")}</span></div>
     </section>
     ${typeof weekPanelHTML === "function" ? weekPanelHTML() : ""}
     <div class="row"><button class="btn small" data-act="newRun">Back to the park</button></div>
@@ -8472,7 +8469,7 @@ habitNews(s.count>1?`${s.count}-day daily streak`:"Daily streak started");
 }
 const CHALLENGES=[
 {id:"classic",make:r=>{const t=[-9,-10,-11][Math.floor(r()*3)];return{t,s:`${fmtTotal(t)} daily`,text:`Shoot ${fmtTotal(t)} or better in a Daily Challenge`};},
-round:(c,x)=>x.mode==="daily"&&x.total<=c.t},
+round:(c,x)=>x.daily&&x.total<=c.t},
 {id:"c2",make:r=>{const n=3+Math.floor(r()*2);return{n,s:`${n} C2 putts`,text:`Make ${n} C2 putts in one round`};},
 round:(c,x)=>x.holes.filter(h=>h.putt&&h.putt.kind==="c2"&&h.putt.made).length>=c.n},
 {id:"tour",make:r=>{const k=[10,5,3][Math.floor(r()*3)];return{k,s:`Daily top ${k}`,text:`Finish top ${k} in a daily tournament`};},
@@ -8501,7 +8498,7 @@ setTimeout(()=>sfx("cash"),700);
 function habitsRound(){
 if(!state.round||state.mode==="ctc"||state.round.habitsSeen)return;
 state.round.habitsSeen=true;
-const wk=weekStart(todayKey()),v=weekLoad(wk),x={mode:state.mode,total:state.round.total,holes:state.round.holes,spec:state.round.spec,build:buildObj()};
+const wk=weekStart(todayKey()),v=weekLoad(wk),x={mode:state.mode,daily:state.mode==="daily"||(state.mode==="tourney"&&!ladderTierOf(state.dateKey)),total:state.round.total,holes:state.round.holes,spec:state.round.spec,build:buildObj()};
 for(const c of weekChallenges(wk)){
 if(v.done[c.id])continue;
 if(c.def.round&&c.def.round(c,x))challengeDone(v,c);
