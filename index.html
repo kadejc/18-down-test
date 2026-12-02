@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 6ef561c -->
+<!-- 18 Down test build: branch graphics, commit 1a55678 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1888,6 +1888,16 @@ html, body { margin: 0; }
 .sh-door b small { font-size: 14px; opacity: .7; }
 .sh-door span { font-family: var(--label); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
 .sh-door:active { transform: translate(3px, 3px); box-shadow: inset 0 0 0 4px #8a5a35, 1px 1px 0 var(--ink); }
+/* Achievement banner (2026-12-02): slides down from the top, taps pass through it */
+.achv-pop { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 75; display: flex; align-items: center; gap: 10px; width: min(340px, calc(100vw - 24px)); padding: 8px 14px 8px 10px; border: 3px solid var(--ink); border-radius: 14px; background: linear-gradient(135deg, #fff1a8, #ffd23f 55%, #e8b94a); color: var(--ink); box-shadow: 4px 4px 0 var(--ink), 0 0 24px rgba(255,210,63,.6); transform: translate(-50%, -160%); transition: transform .32s cubic-bezier(.2,.9,.3,1.25); pointer-events: none; }
+.achv-pop.on { transform: translate(-50%, 0); }
+.achv-pop .ap-star { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #ffd23f; font-size: 26px; line-height: 1; }
+.achv-pop.on .ap-star { animation: ap-spin .7s ease-out .15s; }
+@keyframes ap-spin { from { transform: rotate(-180deg) scale(.4); } to { transform: none; } }
+.achv-pop .ap-txt { display: grid; min-width: 0; }
+.achv-pop small { font-family: var(--label); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+.achv-pop b { font-family: var(--display); font-size: 20px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .achv-pop { transition: none; } .achv-pop.on .ap-star { animation: none; } }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -12518,8 +12528,73 @@ function achieve(id){
   const def = ACHV_BY_ID.get(id); if (!def) return;
   a[id] = todayKey(); storeSet("18down.achv", JSON.stringify(a));
   habitNews(`★ ${def.name}`);   // the Achievements screen says how
-  // on the practice screens nothing shows the round's news, so pop it up there
-  if (["field", "comp", "runner", "me", "home", "settings", "ladder", "manager", "achievements"].includes(state.screen)){ ui.notice = "★ Achievement: " + def.name; showToast(); }
+  achvCelebrate(def);
+}
+/* An achievement's moment (Kade, 2026-12-02: "Achievements need a better notification that doesn't get in the way (at the
+   top) and maybe randomize some celebration noise and confetti or fireworks"). A gold banner slides down from the top for
+   2.4 seconds; taps go straight through it. Each one also gets a random fanfare and a random show: confetti, fireworks or
+   a shower of stars. Several at once queue up, one after another. */
+const ACHV_POP = {q: [], busy: false};
+function achvCelebrate(def){ ACHV_POP.q.push(def); if (!ACHV_POP.busy) achvPopNext(); }
+function achvPopNext(){
+  const def = ACHV_POP.q.shift(); if (!def){ ACHV_POP.busy = false; return; }
+  ACHV_POP.busy = true;
+  let el = document.getElementById("achv-pop");
+  if (!el){ el = document.createElement("div"); el.id = "achv-pop"; el.className = "achv-pop"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+  el.innerHTML = `<span class="ap-star" aria-hidden="true">★</span><span class="ap-txt"><small>Achievement</small><b>${esc(def.name)}</b></span>`;
+  el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+  achvFanfare(Math.floor(Math.random() * 4));
+  if (!REDUCED){ const k = Math.floor(Math.random() * 3);
+    if (k === 0 && typeof confetti === "function") confetti({count: 90, gold: Math.random() < .5, y: 20, power: .8});
+    else if (k === 1) fireworks();
+    else starShower(); }
+  setTimeout(() => { el.classList.remove("on"); setTimeout(achvPopNext, 350); }, 2400);
+}
+/* Four short fanfares, built from the game's own tones and bells (silent when muted). */
+function achvFanfare(n){
+  if (typeof sfxLive !== "function" || !sfxLive()) return;
+  try {
+    if (n === 0){ [523, 659, 784, 1047].forEach((f, i) => sfxBell(f, i * .09, .16, .9)); }                                   // up the chord
+    else if (n === 1){ [784, 784, 784, 1047].forEach((f, i) => sfxTone(f, i * .11, i === 3 ? .5 : .09, .12, "square")); }    // ta-ta-ta-taa
+    else if (n === 2){ sfxTone(392, 0, .5, .1, "triangle", 784, .01); [1047, 1319, 1568].forEach((f, i) => sfxBell(f, .32 + i * .07, .14, .8)); }   // a whoop and a sparkle
+    else { [659, 784, 988, 1319].forEach((f, i) => sfxTone(f, i * .07, .14, .1, "triangle")); sfxBell(1568, .3, .16, 1.1); sfxNoise(.3, .35, .05, "highpass", 4000); }   // a run and a shimmer
+  } catch (e) {}
+}
+/* Fireworks: four or five rockets climb from the bottom and burst near the top. */
+function fireworks(){
+  const cv = document.createElement("canvas"); cv.className = "fx-layer"; cv.setAttribute("aria-hidden", "true"); document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const cols = ["#ffd23f", "#ff6b35", "#5fe3ff", "#f2417f", "#b8ff6b", "#ffffff"], n = 4 + Math.floor(Math.random() * 2);
+  const rockets = Array.from({length: n}, (_, i) => ({x: W * (.15 + .7 * Math.random()), y: H, ty: H * (.12 + .22 * Math.random()), at: i * 260, c: cols[Math.floor(Math.random() * cols.length)], sparks: null}));
+  const t0 = performance.now(), life = 2600;
+  (function tick(now){
+    const age = now - t0; g.clearRect(0, 0, W, H);
+    for (const r of rockets){
+      const a = age - r.at; if (a < 0) continue;
+      if (!r.sparks){ r.y = H - (H - r.ty) * Math.min(1, a / 500); g.fillStyle = r.c; g.fillRect(r.x - 1.5, r.y, 3, 9);
+        if (a >= 500) r.sparks = Array.from({length: 46}, (_, k) => { const ang = k / 46 * Math.PI * 2, v = 2.2 + Math.random() * 2.6; return {x: r.x, y: r.ty, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: a}; }); }
+      else for (const p of r.sparks){ p.vy += .05; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; const f = Math.max(0, 1 - (a - 500) / 1300);
+        g.globalAlpha = f; g.fillStyle = r.c; g.beginPath(); g.arc(p.x, p.y, 2.2, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+    }
+    if (age < life + n * 260) requestAnimationFrame(tick); else cv.remove();
+  })(t0);
+}
+/* A shower of gold stars falling from the top. */
+function starShower(){
+  const cv = document.createElement("canvas"); cv.className = "fx-layer"; cv.setAttribute("aria-hidden", "true"); document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const st = Array.from({length: 34}, () => ({x: Math.random() * W, y: -20 - Math.random() * H * .5, v: 2.5 + Math.random() * 3, s: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .12, c: Math.random() < .7 ? "#ffd23f" : "#fff1a8"}));
+  const star = (x, y, s, r) => { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); for (let i = 0; i < 10; i++){ const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? s * .45 : s; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fill(); g.stroke(); g.restore(); };
+  const t0 = performance.now(), life = 2600;
+  (function tick(now){
+    const age = now - t0; g.clearRect(0, 0, W, H); g.strokeStyle = "#10272a"; g.lineWidth = 1.2;
+    g.globalAlpha = Math.max(0, 1 - Math.max(0, age - life * .7) / (life * .3));
+    for (const p of st){ p.y += p.v; p.r += p.vr; g.fillStyle = p.c; star(p.x, p.y, p.s, p.r); }
+    g.globalAlpha = 1;
+    if (age < life) requestAnimationFrame(tick); else cv.remove();
+  })(t0);
 }
 /* What can be read off saved progress: rating, skill tiers, Distance Comp best, career wins. Runs on every save of My
    Player, so anything already done (before this list existed) counts the next time you play. */
