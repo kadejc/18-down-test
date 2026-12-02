@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit a9aa0a2 -->
+<!-- 18 Down test build: branch graphics, commit e06408b -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -884,11 +884,13 @@ const REEL_SPONSORS=["Innova","Discraft","Discmania","Prodigy","MVP","Trilogy","
 const BRAND_REEL={"Lone Star Disc":"Lone Star","Meridian Discs":"Meridian"};
 const TRILOGY=["Latitude 64","Dynamic Discs","Westside"];
 const GOATS=["Ken Climo","Paul McBeth"],LEGEND_WINDOW=2;
+const GOAT_THROUGH={"Paul McBeth":2022};
 function legendTier(name,year){
+if(GOAT_THROUGH[name]){if(year<=GOAT_THROUGH[name])return"goat";}
 const L=typeof LEGENDS!=="undefined"&&LEGENDS[name];
 if(!L||!L.titles||!L.titles.length)return null;
 if(year<Math.min(...L.titles)||year>Math.max(...L.titles)+LEGEND_WINDOW)return null;
-return GOATS.includes(name)?"goat":"legend";
+return GOATS.includes(name)&&!GOAT_THROUGH[name]?"goat":"legend";
 }
 function legendStats(seasons){
 const pct=(k,p)=>{const v=seasons.map(s=>s[k]).filter(x=>typeof x==="number").sort((a,b)=>a-b);return v[Math.min(v.length-1,Math.floor(p*v.length))];};
@@ -1376,16 +1378,16 @@ const r=playRound(course,b,tourneySeed(key,100+n,who),{pressure:2,lift:lift||0})
 return{strokes:r.holes[idx].par+r.holes[idx].rel,hole:r.holes[idx]};
 }
 const LADDER=[
-{id:"mini",rate:900,name:"Mini",rounds:1,field:23,first:120,maxFirst:120,local:[908,958],cap:1014,up:3,home:true},
-{id:"c",rate:915,name:"C-Tier",rounds:2,field:35,first:3500,local:[958,1000],cap:1018,up:3,home:true},
-{id:"b",rate:935,name:"B-Tier",rounds:2,field:47,first:7000,local:[972,1007],cap:1022,up:3,home:true},
-{id:"a",rate:960,name:"A-Tier",rounds:3,field:59,first:10000,local:[962,997],pros:[100,140],proShare:.2,cap:1028,up:6},
-{id:"jomez",rate:985,name:"Jomez Series",rounds:3,field:53,first:20000,depth:[70,140],cap:1038,up:7},
-{id:"dgpt",rate:1010,name:"DGPT",rounds:3,field:71,first:25000,depth:[30,120],cap:1042,up:5},
-{id:"dgptp",rate:1015,name:"DGPT+",rounds:4,field:71,first:30000,depth:[15,105],cap:1048,up:4},
-{id:"major",rate:1020,name:"Major",rounds:4,field:71,first:50000,depth:[0,80],cap:1052,up:7},
-{id:"playoff",rate:1025,name:"DGPT Playoffs",rounds:3,field:39,first:40000,depth:[0,48],cap:1058,up:3},
-{id:"champ",rate:1025,name:"DGPT Championship",rounds:4,field:23,first:60000,depth:[0,30],cap:1058,up:2},
+{id:"mini",rate:900,name:"Mini",rounds:1,field:23,first:120,maxFirst:120,local:[908,958],up:3,home:true},
+{id:"c",rate:915,name:"C-Tier",rounds:2,field:35,first:3500,local:[958,1000],up:3,home:true},
+{id:"b",rate:935,name:"B-Tier",rounds:2,field:47,first:7000,local:[972,1007],up:3,home:true},
+{id:"a",rate:960,name:"A-Tier",rounds:3,field:59,first:10000,local:[962,997],pros:[100,140],proShare:.2,up:6},
+{id:"jomez",rate:985,name:"Jomez Series",rounds:3,field:53,first:20000,depth:[70,140],up:7},
+{id:"dgpt",rate:1010,name:"DGPT",rounds:3,field:71,first:25000,depth:[30,120],up:5},
+{id:"dgptp",rate:1015,name:"DGPT+",rounds:4,field:71,first:30000,depth:[15,105],up:4},
+{id:"major",rate:1020,name:"Major",rounds:4,field:71,first:50000,depth:[0,80],up:7},
+{id:"playoff",rate:1025,name:"DGPT Playoffs",rounds:3,field:39,first:40000,depth:[0,48],up:3},
+{id:"champ",rate:1025,name:"DGPT Championship",rounds:4,field:23,first:60000,depth:[0,30],up:2},
 {id:"worlds",rate:1030,name:"Worlds",rounds:5,field:89,first:80000,depth:[0,95],up:1},
 ];
 function careerShort(t){
@@ -2655,7 +2657,7 @@ function formTier(v){return v<=-.5?0:v<-.15?1:v<=.15?2:v<.5?3:4;}
 function formLine(v,who){const L=FORM_LINES[formTier(v)];return L[hashStr(who+"|"+(state.round?state.round.total+"|"+state.round.holes.length:""))%L.length];}
 function formValue(f,k){return Math.max(-1,Math.min(1,f[k] / 6));}
 function teamRowsHTML(holes,live){
-const b=buildObj(),f=slotForm(holes);
+const b=careerBlend(buildObj()),f=slotForm(holes);
 return`<div class="ld-team" aria-label="How each of your pros played">${SLOTS.map(k => {
     const p = b[k], v = live ? 0 : formValue(f, k), w = Math.abs(v) * 50, t = formTier(v);
     const name = p.me ? "My Player" : p.short || p.name;
@@ -2684,11 +2686,24 @@ const me=(state.tour&&state.tour.me)||meForMode();
 return liftFor(me.pdga||meRating(meLoad()),state.dateKey);
 }
 function teamLiftFact(){
+if(careerOn())return["trophy","Pros play at your level",`Every pro you draft plays about ${Math.round(ME_PULL * 100)}% at your player's level and ${Math.round((1 - ME_PULL) * 100)}% his own. GOATs and Legends play above it.`];
 const r=meRating(meLoad()),l=Math.round(liftFor(r,state.dateKey)*10) / 10;
 return["trophy",`Team ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill (your ${r} rating)`,`Your ${r} rating ${l >= 0 ? "lifts" : "drags"} the whole team: ${l >= 0 ? "+" : "−"}${Math.abs(l)} skill`];
 }
+const ME_PULL=.75,LEGEND_EDGE=5;
+function careerOn(){return state.mode==="tourney"&&typeof ladderTierOf==="function"&&!!ladderTierOf(state.dateKey)&&!isRanked();}
+function careerBlend(build){
+if(!careerOn())return build;
+const me=meLoad(),mine={bh:meStat(me,"bh"),fh:meStat(me,"fh"),ap:meStat(me,"ap"),c1:meStat(me,"c1"),c2:meStat(me,"c2")},out={};
+for(const k of SLOTS){const p=build[k];if(!p){continue;}if(p.me){out[k]=p;continue;}
+const edge=p.legend==="goat"?2*LEGEND_EDGE:p.legend?LEGEND_EDGE:0,q=Object.assign({},p,{tee:null,teeBase:null});
+for(const s of["bh","fh","ap","c1","c2"])if(typeof p[s]==="number")q[s]=Math.min(100,Math.round((ME_PULL*mine[s]+(1-ME_PULL)*p[s]+(s==="c2"?edge / 2:edge))*10) / 10);
+q.pdga=Math.round(ME_PULL*meRating(me)+(1-ME_PULL)*(p.pdga||PDGA_MID));
+out[k]=q;}
+return out;
+}
 function roundPlay(seed,pressure){
-const r=playRound(course(),buildObj(),seed,{pressure,lift:careerLift()});
+const r=playRound(course(),careerBlend(buildObj()),seed,{pressure,lift:careerOn()?0:careerLift()});
 r.spec={seed,pressure};return r;
 }
 const BIG_FROM=16;
@@ -2730,7 +2745,7 @@ if(!round||!picks||!Object.keys(picks).length)return round;
 const c=course(),bo=buildObj(),spec=round.spec||{};
 for(const[i,v]of Object.entries(picks)){
 const k=clutchSlot(v),pro=bo[k];if(!pro)continue;
-const x=playRound(c,Object.assign({},bo,{c1:pro}),spec.seed,{pressure:spec.pressure||0,lift:careerLift()});
+const x=playRound(c,careerBlend(Object.assign({},bo,{c1:pro})),spec.seed,{pressure:spec.pressure||0,lift:careerOn()?0:careerLift()});
 round.holes[+i]=Object.assign(x.holes[+i],{clutch:k});
 if(v&&typeof v==="object"&&v.made!=null)clutchForce(round.holes[+i],v.made);
 }
@@ -3346,7 +3361,7 @@ return`<div class="wrap wide">
           return `${lbHTML(short, t.rounds, t.rounds, "Top of the leaderboard")}${rows.length > short.length ? `<details class="grade-box lb-more"><summary><span class="section-h">Full leaderboard (${rows.length})</span></summary><div class="lb-scroll">${lbHTML(rows, t.rounds, t.rounds, "Final leaderboard")}</div></details>` : ""}`;
         })()],
         ["rounds", "Rounds", `<p class="fine">Your rounds: ${me.scores.map(fmtTotal).join(", ")} (${fmtTotal(me.total)}). Winner: ${esc(winner || "")}.</p>`],
-        ["team", "Team", `<div class="reveal">${SLOTS.map(k => `<div><small>${SLOT_LABEL[k]}</small><b>${esc(b[k].short)}</b><span class="tnum">${fmtSlot(k, b[k][k])}</span></div>`).join("")}</div>
+        ["team", "Team", `<div class="reveal">${SLOTS.map(k => `<div><small>${SLOT_LABEL[k]}</small><b>${esc(b[k].short)}</b><span class="tnum">${fmtSlot(k, careerBlend(b)[k][k])}</span></div>`).join("")}</div>
           <p class="fine">Balance ${fmtMoney(meBalance(meLoad()))}</p>`],
       ])}
     </section>
