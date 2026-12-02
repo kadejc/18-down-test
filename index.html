@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit e1ab66e -->
+<!-- 18 Down test build: branch graphics, commit 87dff73 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5981,7 +5981,7 @@ const CLOTHES = {
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
     CL("Cow print", "#fbf8ee", 50000, "cow", 2, "pm500"), CL("Kilt", "#2f6a3a", 55000, "kilt", 2, "comp500"), CL("Speedo", "#c8102e", 20000, "speedo"),
-    CL("Disco Pants", "#c9ccd3", 85000, "disco", 3, "streak7"), CL("Assless Chaps", "#7a4a24", 110000, "chaps", 4, "si25"),
+    CL("Disco Pants", "#c9ccd3", 85000, "disco", 3, "streak7"), CL("Leather chaps", "#7a4a24", 110000, "chaps", 4, "si25"),
     CL("Champion Gold", "#d4af37", 25000, null, 1), CL("Chrome", "#e5e4e2", 50000, "chrome", 2, "df20_fh"),
     // achievement shorts (2026-12-01)
     CL("Escape", "#4a5332", 10000, "|@escape", 0, "sr5"), CL("Fairway", "#3d8b37", 20000, "|@fairway:1", 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, "|@fairway:-1", 0, "df20_fh"),
@@ -7126,22 +7126,23 @@ function clFull(t){ return CL_FULL.has(t); }
 function clShortsShape(t){ return CL_SHORTS[CL_SHORTS[t] && t !== "norm" ? t : "norm"]; }
 function clShortsPat(t, c){
   if (CL_FUN_SHORTS[t]) return CL_FUN_SHORTS[t](c);
-  if (String(t || "").includes("|")){ const [b, mk] = clSplit(t); return clShortsPat(b, c) + (mk[0] === "@" ? clIconMark(mk, 60, 133, .95, c, 34) : clMark(mk, 60, mk.includes("~") ? 131 : 136, 14, c, 34)); }
+  // a mark is a pattern over both legs, never one symbol in the middle (Kade, 2026-12-02)
+  if (String(t || "").includes("|")){ const [b, mk] = clSplit(t), at = [[41, 123], [79, 123], [45, 142], [75, 142]]; return clShortsPat(b, c) + at.map(([x, y]) => mk[0] === "@" ? clIconMark(mk, x, y, .5, c, 16) : clMark(mk, x, y, 7, c, 16)).join(""); }
   if (t === "plaid") return `<rect x="30" y="110" width="60" height="50" fill="#2f5a8a"/>` + [120, 130, 140, 150].map(y => `<rect x="30" y="${y}" width="60" height="3" fill="rgba(228,80,63,.8)"/>`).join("") + [42, 52, 62, 72, 82].map(x => `<rect x="${x}" y="110" width="3" height="50" fill="rgba(90,196,106,.7)"/>`).join("");
   if (t === "board") return `<rect x="30" y="110" width="60" height="50" fill="#1fa3a3"/>` + [[44, 124], [66, 122], [48, 142], [76, 140], [58, 134]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 1, 2, 3, 4].map(k => `<ellipse cx="0" cy="-3.5" rx="2.2" ry="3.6" transform="rotate(${k * 72})" fill="#ffd23f"/>`).join("")}<circle r="1.5" fill="#e4503f"/></g>`).join("");
   if (t === "camo") return `<rect x="30" y="110" width="60" height="50" fill="#6f7a4a"/>` + [[44, 122, 8, 5, "#4a5332"], [70, 128, 9, 5, "#8d8a5a"], [52, 140, 8, 5, "#3c3a2a"], [76, 146, 7, 5, "#4a5332"], [60, 120, 6, 4, "#3c3a2a"]].map(([x, y, a, b, cc]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${(x * 7) % 40 - 20} ${x} ${y})" fill="${cc}"/>`).join("");
   if (t === "track") return `<rect x="30" y="110" width="60" height="50" fill="#1d1d1f"/><path d="M40 116 L39 152 M43.5 116 L43 152 M80 116 L81 152 M76.5 116 L77 152" stroke="#fbf8ee" stroke-width="2"/>`;
-  if (t === "tiedye"){ const cols = ["#f2417f", "#ffd23f", "#7fd0f2", "#8e5bd6"]; let s = ""; for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6, P = (r, aa) => `${(60 + r * Math.cos(aa)).toFixed(1)} ${(134 + r * Math.sin(aa)).toFixed(1)}`; s += `<path d="M60 134 Q${P(14, a + .9)} ${P(40, a + .5)} L${P(40, a + .5 + Math.PI / 6)} Q${P(14, a + .9 + Math.PI / 6)} 60 134Z" fill="${cols[i % 4]}"/>`; } return `<rect x="30" y="110" width="60" height="50" fill="#8e5bd6"/>` + s; }
+  if (t === "tiedye"){ const cols = ["#f2417f", "#ffd23f", "#7fd0f2", "#8e5bd6"]; let s = ""; for (const [cx, cy] of [[44, 128], [76, 140]]) for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6, P = (r, aa) => `${(cx + r * Math.cos(aa)).toFixed(1)} ${(cy + r * Math.sin(aa)).toFixed(1)}`; s += `<path d="M${cx} ${cy} Q${P(10, a + .9)} ${P(30, a + .5)} L${P(30, a + .5 + Math.PI / 6)} Q${P(10, a + .9 + Math.PI / 6)} ${cx} ${cy}Z" fill="${cols[i % 4]}"/>`; } return `<rect x="30" y="110" width="60" height="50" fill="#8e5bd6"/>` + s; }   // a swirl on each leg
   if (t === "cow") return `<rect x="30" y="110" width="60" height="50" fill="#fbf8ee"/><path d="M38 118 q8 -4 12 4 q2 8 -6 9 q-8 0 -6 -13z M64 120 q10 -3 14 4 q-2 9 -10 7 q-7 -3 -4 -11z M46 138 q8 -2 9 6 q-3 7 -10 4 q-4 -5 1 -10z M72 140 q6 -1 7 5 q-3 6 -8 3z M58 128 q3 -1 4 2 q-2 3 -4 1z" fill="#1d1d1f"/>`;
   if (t === "kilt") return `<rect x="28" y="110" width="64" height="50" fill="#2f6a3a"/>` + [118, 126, 134, 142, 150].map(y => `<rect x="28" y="${y}" width="64" height="3" fill="rgba(200,16,46,.85)"/>`).join("") + [38, 48, 58, 68, 78, 88].map(x => `<rect x="${x}" y="110" width="2.5" height="50" fill="rgba(200,16,46,.75)"/><rect x="${x + 4}" y="110" width="1" height="50" fill="rgba(255,210,63,.8)"/>`).join("")
-    + `<path d="M30 118 h60" stroke="#3a2414" stroke-width="3"/><rect x="54" y="122" width="12" height="13" rx="3" fill="#6b4a2f" stroke="${CL_INK}" stroke-width="1.5"/><path d="M57 135 v5 M60 135 v6 M63 135 v5" stroke="#fbf8ee" stroke-width="1.5"/>`;
+    + `<path d="M30 118 h60" stroke="#3a2414" stroke-width="3"/>`;   // no sporran (2026-12-02)
   if (t === "disco"){
     let s = `<defs><linearGradient id="dsc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0f2f7"/><stop offset=".35" stop-color="#b8bcc8"/><stop offset=".55" stop-color="#e9d7ff"/><stop offset=".75" stop-color="#9fa6b5"/><stop offset="1" stop-color="#d9f2ff"/></linearGradient></defs><rect x="28" y="110" width="66" height="76" fill="url(#dsc)"/>`;
     const cols = ["#ffffff", "#ff7ad9", "#7fd0f2", "#ffd23f", "#b388ff"]; let k = 0;
     for (let y = 114; y < 186; y += 5) for (let x = 30 + (y / 5 % 2) * 2.5; x < 94; x += 5) s += `<circle cx="${x}" cy="${y}" r="1.3" fill="${cols[(k++ * 7) % 5]}" opacity=".85"/>`;
     return s + `<path d="M44 120 L48 176 M72 122 L76 178" stroke="#fff" stroke-width="2.5" opacity=".7"/>`;
   }
-  if (t === "chaps") return `<rect x="28" y="110" width="66" height="76" fill="#7a4a24"/><path d="M60 116 V182" stroke="#5a3418" stroke-width="2"/><path d="M38 116 h44 v7 h-44z" fill="#3a2414"/><rect x="55" y="115" width="10" height="9" rx="1.5" fill="#d6d9dc" stroke="${CL_INK}" stroke-width="1.2"/>`
+  if (t === "chaps") return `<rect x="28" y="110" width="66" height="76" fill="#7a4a24"/><path d="M38 116 h44 v6 h-44z" fill="#3a2414"/>` + [126, 134, 142, 150, 158, 166, 174].map(y => `<path d="M37 ${y} l-4 2 M83 ${y} l4 2" stroke="#c9a06a" stroke-width="1.6"/>`).join("") + `<path d="M44 128 q4 -3 8 0 M68 128 q4 -3 8 0" stroke="#5a3418" stroke-width="1.4" fill="none"/>`   // fringe down the outsides, nothing in the middle
     + `<path d="M52 124 Q60 128 68 124 L63 140 h-6Z" fill="#1d1d1f"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<path d="M${38.6 + i * .1} ${130 + i * 5} h-5 M${82.4 - i * .1} ${130 + i * 5} h5" stroke="#5a3418" stroke-width="2"/>`).join("")}<path d="M44 132 q4 30 2 46 M76 132 q-4 30 -2 46" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/>`;
   // prestige shorts (2026-12-01)
   if (t === "checker"){ let s = ""; for (let y = 110, r = 0; y < 160; y += 6, r++) for (let x = 30, k = 0; x < 90; x += 6, k++) s += `<rect x="${x}" y="${y}" width="6" height="6" fill="${(r + k) % 2 ? "#f4f1dc" : "#141414"}"/>`; return s + `<rect x="30" y="110" width="60" height="4" fill="#d4af37"/>`; }
@@ -7151,8 +7152,10 @@ function clShortsPat(t, c){
   if (t === "digicamo"){ const r = mulberry32(9), cols = ["#4a5560", "#6b7783", "#2e353c", "#8d98a3"]; let s = `<rect x="30" y="110" width="60" height="50" fill="#4a5560"/>`; for (let y = 110; y < 160; y += 4) for (let x = 30; x < 90; x += 4) if (r() < .45) s += `<rect x="${x}" y="${y}" width="4" height="4" fill="${cols[Math.floor(r() * 4)]}"/>`; return s; }   // Platinum: digital camo, for Escape artist
   if (t === "holo") return `<defs><linearGradient id="cso" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".25" stop-color="#9ff0ff"/><stop offset=".5" stop-color="#fff3a0"/><stop offset=".75" stop-color="#c9b6ff"/><stop offset="1" stop-color="#8affc1"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#cso)"/><path d="M36 110 L30 120 M54 110 L34 150 M64 110 L40 160 M86 116 L64 160" stroke="rgba(255,255,255,.7)" stroke-width="2"/>` + clSpark(76, 124, 3, "#ffffff");   // Diamond: holographic, for Curator
   if (t === "pinstripe") return `<rect x="30" y="110" width="60" height="50" fill="#14213d"/>` + [34, 40, 46, 52, 58, 64, 70, 76, 82, 88].map(x => `<path d="M${x} 110 V160" stroke="${x % 12 === 4 ? "#d4af37" : "rgba(244,241,220,.55)"}" stroke-width=".9"/>`).join("") + `<rect x="30" y="110" width="60" height="5" fill="#d4af37"/>`;   // Hall of Fame: pinstripes, for Tour form
-  if (t === "nova") return `<defs><radialGradient id="csn" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".15" stop-color="#ffe066"/><stop offset=".4" stop-color="#ff5ac8"/><stop offset=".75" stop-color="#3a0d5a"/><stop offset="1" stop-color="#0d0414"/></radialGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#csn)"/>`   // Legend: a supernova, for 1,000 makes
-    + [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k * Math.PI / 4; return `<path d="M60 137 L${(60 + 30 * Math.cos(a)).toFixed(1)} ${(137 + 30 * Math.sin(a)).toFixed(1)}" stroke="#fff6c9" stroke-width="1.2" opacity=".7"/>`; }).join("") + clSpark(40, 118, 2.4, "#ffffff") + clSpark(82, 154, 2.2, "#ffffff");
+  // Legend: a supernova, for 1,000 makes: a starfield all over (it was one burst in the middle: Kade, 2026-12-02)
+  if (t === "nova") return `<defs><linearGradient id="csn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a0d5a"/><stop offset=".5" stop-color="#7a1f8a"/><stop offset="1" stop-color="#0d0414"/></linearGradient></defs><rect x="30" y="110" width="60" height="50" fill="url(#csn)"/>`
+    + [[36, 118, 2.4, "#ffe066"], [50, 124, 1.6, "#ffffff"], [70, 118, 2.2, "#ff9ad8"], [84, 128, 2.4, "#ffffff"], [40, 136, 1.8, "#ff9ad8"], [80, 144, 1.8, "#ffe066"], [36, 150, 2.2, "#ffffff"], [74, 154, 1.6, "#ffffff"], [46, 152, 1.4, "#ffe066"]].map(([x, y, r, cc]) => clSpark(x, y, r, cc)).join("")
+    + [[56, 114], [64, 130], [44, 128], [86, 112], [32, 144], [88, 152], [58, 146]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8" fill="#fff6c9"/>`).join("");
   if (t === "speedo") return `<rect x="30" y="110" width="60" height="30" fill="#c8102e"/><path d="M38 118 h44" stroke="#fbf8ee" stroke-width="2"/>`;
   return `<rect x="30" y="110" width="60" height="50" fill="${c}"/>`;
 }
