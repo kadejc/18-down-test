@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 1ae8a29 -->
+<!-- 18 Down test build: branch graphics, commit 97038ca -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3842,7 +3842,7 @@ function sponsorHTML(){
     ${offers.map(o => { const d = DEALS[o.lvl], sure = ui.signSure === o.name; return `<div class="spons-offer"><span><b>${esc(o.name)}</b><small title="${esc(signLine(d) + " · " + dealLine(d))}">${d.sign ? fmtMoney(d.sign) + " to sign · " : ""}${dealShort(d)}</small></span>
       <button class="btn small ${sure ? "primary" : ""}" data-act="signSponsor" data-name="${esc(o.name)}" data-lvl="${o.lvl}">${sure ? "Confirm" : s ? "Switch" : "Sign"}</button></div>`; }).join("")}
     ${L.merch && L.merch.n ? `<small class="spons-next">Merch: ${L.merch.n} left at ${fmtMoney(L.merch.price)} · fans buy ~${merchCap(L, false)} per event</small>` : ""}
-    ${!offers.length && next ? `<small class="spons-next">Next offers at ${next.fans.toLocaleString("en-US")} fans${next.level > L.level ? ` and ${esc(LADDER[next.level].name)}` : ""}</small>` : ""}
+    ${!offers.length && next ? `<small class="spons-next">Next: ${next.fans.toLocaleString("en-US")} fans${next.level > L.level ? ` · ${esc(LADDER[next.level].name)}` : ""}</small>` : ""}
   </div>`;
 }
 /* Teaching (Kade, 2026-11-28: "make it so you can give lessons and clinics depending on how many fans you have").
@@ -3871,7 +3871,7 @@ function teachGive(kind){
 function teachHTML(){
   const fans = ladderLoad().fans || 0, d = teachDay(meLoad());
   const row = (kind, title) => { const o = teachOffer(kind, fans), need = TEACH[kind + "Fans"];
-    if (!o) return `<div class="teach-row"><span><b>${title}</b><small>Opens at ${need} fans</small></span><button class="btn small" disabled>Locked</button></div>`;
+    if (!o) return `<div class="teach-row"><span><b>${title}</b><small>${need} fans</small></span><button class="btn small" disabled>Locked</button></div>`;
     const left = Math.max(0, o.per - (d[kind] || 0));
     return `<div class="teach-row"><span><b>${title}</b><small>${kind === "clinic" ? `${o.n} fans × ${fmtMoney(o.fee)} = ${fmtMoney(o.pay)}` : `${fmtMoney(o.pay)} each · ${left} of ${o.per} left today`}</small></span>
       <button class="btn small${left > 0 ? " primary" : ""}" id="teach-${kind}" data-act="teach" data-kind="${kind}" ${left > 0 ? "" : "disabled"}>${left > 0 ? `+${fmtMoney(o.pay)}` : "Tomorrow"}</button></div>`; };
@@ -3907,7 +3907,7 @@ function homeAreaHTML(){
   if (typeof HOME_STATES === "undefined") return "";
   const me = meLoad(), st = me.home, counts = Object.fromEntries(Object.keys(HOME_STATES).map(k => [k, homeCourses(k).length]));
   return `<div class="home-area"><b>Home area</b><div class="home-chips">${Object.entries(HOME_STATES).map(([k, name]) => `<button class="${st === k ? "on" : ""}" data-act="homeArea" data-st="${k}" ${counts[k] ? "" : "disabled"} title="${esc(name)}: ${counts[k]} local course${counts[k] === 1 ? "" : "s"}">${k}<small>${"★".repeat(sceneStars(sceneOf(k) || 0))}</small></button>`).join("")}</div>
-    <small>${st ? `${counts[st]} courses ${infoTip(`${["Weak", "Light", "Solid", "Strong", "Elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}. Your Mini, C-Tier and B-Tier events are played here.`, "Home area")}` : "Pick a home state"}</small></div>`;
+    <small>${st ? `${counts[st]} courses ${infoTip(`${["Weak", "Light", "Solid", "Strong", "Elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}. Your Mini, C-Tier and B-Tier events are played here.`, "Home area")}` : "Pick one"}</small></div>`;
 }
 /* The career hub: the ladder, what each rung takes, and where you are. */
 /* The Career dashboard (Kade, 2026-12-02: "Manager needs to be better and in a spot you see more often. Maybe a single
@@ -4413,7 +4413,7 @@ function viewDraft(){
           ${skipBtn("year", "skip-year", "skipYear", "New year", altYear)}
         </div>${respinNote()}`}
         ${poolHTML()}`}`}`}`}
-        ${state.mode === "ctc" ? "" : state.mode === "tourney" ? `<button class="linkish" data-act="newRun">Leave · your draft is saved</button>` : `<button class="linkish" data-act="newRun">Leave · the draft starts over</button>`}
+        ${state.mode === "ctc" ? "" : state.mode === "tourney" ? `<button class="linkish" data-act="newRun">Leave</button> ${infoTip("Your draft is saved.", "Leaving")}` : `<button class="linkish" data-act="newRun">Leave</button> ${infoTip("The draft starts over.", "Leaving")}`}
       </section>
     </div>
   </div>`;
@@ -4490,7 +4490,7 @@ function runSpin(draw, which){
     // nobody left to pick on that roster: say so and spin again (Kade, 2026-11-29: "if there's no players on a roster available, spin again")
     if (!draw.me && state.screen === "draft" && !availablePool(poolSeasons(), draw.sponsor, draw.year, usedNames(), draw.cut).length){
       const next = drawSpin(poolSeasons(), usedNames(), Math.random, {full: sponsorsFull()});
-      if (next){ ui.notice = "No one left on that roster. Spinning again."; showToast(); setTimeout(() => { if (token === playToken) runSpin(next, "both"); }, 700); return; }
+      if (next){ ui.notice = "Empty roster: respin"; showToast(); setTimeout(() => { if (token === playToken) runSpin(next, "both"); }, 700); return; }
     }
     render();
     const pool = document.getElementById("pool");
@@ -4782,7 +4782,7 @@ function loadHole(h, quiet){
     setTimeout(() => pop.remove(), 900);
   }
   const bo = h.clutch ? buildObj() : null, putter = bo && bo[h.clutch] ? (bo[h.clutch].me ? "My Player" : bo[h.clutch].short || bo[h.clutch].name) : "";
-  document.getElementById("call").textContent = `Hole ${h.n}: ${holeLabel(h)} for ${h.thrower.short || h.thrower.name}.${putter ? ` Clutch putt: ${putter}.` : ""}`;
+  document.getElementById("call").textContent = `${h.n} · ${holeLabel(h)} · ${h.thrower.short || h.thrower.name}${putter ? ` · clutch ${putter}` : ""}`;   // short (2026-12-02)
 }
 async function playHole(h, token){
   const rng = mulberry32((state.round.seed ^ (h.n * 2654435761)) >>> 0);
@@ -5414,7 +5414,7 @@ function viewResult(){
           <div><b>${s.c2Made}/${s.c2Att}</b><span>C2</span></div>
           <div><b>${s.ob}</b><span>OB</span></div>
         </div>
-        ${pay ? `<p class="fine">${pay.note} Balance ${fmtMoney(meBalance(meLoad()))}.</p>` : ""}`],
+        ${pay ? `<p class="fine">How it pays ${infoTip(esc(pay.note), "How it pays")}</p>` : ""}`],
         ["draft", "Draft", `<section class="bd rc-bd" id="breakdown" aria-label="Draft grade">${breakdownHTML(true)}</section>`],
         daily && !state.replay ? ["friends", "Friends", `<section class="bd rc-bd" id="daily-lb" aria-label="Friends today">${typeof dlHTML === "function" ? dlHTML() : ""}</section>`] : null,
       ])}
@@ -5562,14 +5562,14 @@ function viewBoard(){
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(t.name)}${state.tour && state.tour.ranked ? " · Ranked" : ""}</b>${esc(c.name)}</span></div>
     <div class="split">
       <section style="display:grid;gap:14px">
-        <p class="eyebrow">After round ${done} of ${t.rounds}${last ? "" : " " + infoTip(esc(pressureText(nextPressure)), "Next round")}</p>
+        <p class="eyebrow">Round ${done}/${t.rounds}${last ? "" : " " + infoTip(esc(pressureText(nextPressure)), "Next round")}</p>
         <div class="result-top"><div style="min-width:0"><h1 class="verdict">${fmtPlace(me.place, me.tied)}</h1>
-          <p class="verdict-line">You’re ${fmtTotal(me.total)} through ${done}. ${me.place === 1 ? (me.tied ? "Tied for the lead." : "You lead by " + (rows.find(r => !r.you).total - me.total) + ".") : (me.total - rows[0].total) + " back of the lead."}</p></div></div>
+          <p class="verdict-line">${me.place === 1 ? (me.tied ? "Tied 1st" : "Lead by " + (rows.find(r => !r.you).total - me.total)) : (me.total - rows[0].total) + " back"}</p></div></div>
         ${state.round && state.round.holes && state.round.holes.length === 18 ? `<div class="rc-team"><p class="ld-nine">Round ${done}: your team · rated ${roundRating(c, state.tour.scores[done - 1])}</p>${teamRowsHTML(state.round.holes, false)}</div>` : ""}
         ${typeof habitNewsHTML === "function" ? habitNewsHTML() : ""}
         <div class="actions">
           ${playoff ? `<button class="btn primary full" id="to-playoff" data-act="toPlayoff">Go to the playoff</button>`
-            : last ? `<button class="btn primary full" id="finish-t" data-act="finishTourney">See your payout</button>`
+            : last ? `<button class="btn primary full" id="finish-t" data-act="finishTourney">Payout</button>`
             : `<button class="btn primary full" id="play" data-act="play">Play round ${done + 1}</button>${state.tour.swapAt === done ? "" : `<button class="btn small full" id="swap-open" data-act="swapOpen">Swap one pro</button>`}`}
           <button class="linkish" data-act="newRun">Home</button>
         </div>
@@ -5760,7 +5760,7 @@ function viewEarnings(){
   const top10 = car.events.filter(e => e.place <= 10).length;
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Tournament history</b></span></div>
-    <div class="payout big"><span>Balance</span><b class="tnum">${fmtMoney(meBalance(meLoad()))}</b><small>Spend it on My Player’s skills.</small></div>
+    <div class="payout big"><span>Balance</span><b class="tnum">${fmtMoney(meBalance(meLoad()))}</b></div>
     <div class="statline"><div><b>${car.events.length}</b><span>Events</span></div><div><b>${wins}</b><span>Wins</span></div><div><b>${top10}</b><span>Top 10s</span></div><div><b>${car.events.length ? fmtMoney(Math.round(car.total / car.events.length)) : "$0"}</b><span>Won per event</span></div></div>
     ${car.events.length ? `<div class="ev-list">${car.events.map(e => `<div class="ev"><div><b>${esc(e.tier)}</b><small>${esc(e.course)}, ${esc(fmtDate(e.key))}</small></div><span class="tnum">${fmtPlace(e.place, e.tied)}</span><span class="tnum">${fmtTotal(e.total)}</span><b class="tnum">${fmtMoney(e.pay)}</b></div>`).join("")}</div>`
       : `<p class="fine">No events yet.</p>`}
@@ -6187,7 +6187,7 @@ function meTrain(k, amt){
   if (g <= 0) return 0;
   me.train[k] = Math.round(((me.train[k] || 0) + g) * 10) / 10;
   meSave(me);
-  if (me.train[k] >= TRAIN_DAY && typeof careerToast === "function") careerToast(`${FORM_SHORT[k]} practice done today: +${TRAIN_DAY} form`);
+  if (me.train[k] >= TRAIN_DAY && typeof careerToast === "function") careerToast(`${FORM_SHORT[k]} +${TRAIN_DAY} form`);
   return g;
 }
 /* A career event's finish, as form for the skill My Player played (Kade, 2026-11-28: "playing poorly makes you worse with a
@@ -6434,7 +6434,7 @@ app.addEventListener("click", ev => {
   } else if (act === "gearTab"){
     ui.gearTab = el.dataset.tab; ui.clothBuy = null; ui.discBuy = null; render();
     const need = GEAR_TABS.findIndex(x => x[0] === ui.gearTab);
-    if (need >= 2 && mePrestige(meLoad()) < need){ ui.notice = `${PRESTIGE_SETS[need]} opens at Prestige ${need}: win Worlds, then tap Prestige on the Career ladder${need > 1 ? " (once for each level)" : ""}.`; showToast(); }
+    if (need >= 2 && mePrestige(meLoad()) < need){ ui.notice = `${PRESTIGE_SETS[need]}: Prestige ${need}`; showToast(); }
   } else if (act === "shopTab"){
     // a spot in the shop: its shelf slides up; the same spot again, or the ×, puts it away (and anything being tried on)
     const t = el.dataset.tab && el.dataset.tab !== ui.shopTab ? el.dataset.tab : null;
@@ -6534,7 +6534,7 @@ app.addEventListener("click", ev => {
     render(); if (g && typeof showToast === "function") showToast();
   } else if (act === "coach"){
     const c = COACHES.find(x => x.id === el.dataset.id); if (c && coachOpen(c)){ ui.coach = c.id; render(); }
-    else if (c){ ui.notice = `The ${c.name} opens once your career reaches the ${LADDER[c.level].name}.`; showToast(); }
+    else if (c){ ui.notice = `${c.name}: reach ${LADDER[c.level].name}`; showToast(); }
   } else if (act === "meOnly"){
     ui.meOnly = !ui.meOnly;
     storeSet("18down.meonly", ui.meOnly ? "1" : "0");
@@ -6581,7 +6581,7 @@ app.addEventListener("click", ev => {
     const me = meLoad(); me.home = el.dataset.st || null; meSave(me); render();
   } else if (act === "careerEvent"){
     const t = LADDER_BY_ID[el.dataset.id], L = ladderLoad(), resume = L.current && ladderTierOf(L.current) === t;
-    if (!resume && careerShort(t)){ careerToast(`${t.name} needs a ${t.rate} rating. You're ${meRating(meLoad())}.`); return; }
+    if (!resume && careerShort(t)){ careerToast(`Needs ${t.rate} rating (you: ${meRating(meLoad())})`); return; }
     if (resume || (t && t.home)){
       if (!openCareerEvent(el.dataset.id)){ careerToast(`Need ${fmtMoney(tripCost(t, meLoad().home || "").total)} to enter`); }
     } else { ui.pickTier = ui.pickTier === el.dataset.id && state.screen === "ladder" ? null : el.dataset.id; state.screen = "ladder"; render(); }
@@ -7706,8 +7706,8 @@ function compLadderHTML(step){
 }
 function compStackLine(step){
   const n = COMP_LADDER[step];
-  if (meLoad().compRethrow) return "<b>Rethrow for the wheel:</b> reach 700 ft to spin Risk It again.";
-  return step ? `<b>${step} in a row.</b> Next throw: ${n[0]} ft or more for ${step === COMP_LADDER.length - 1 ? "a wheel spin" : fmtMoney(n[1])}.` : `Clear ${n[0]} ft to start a stack: ${fmtMoney(n[1])}.`;
+  if (meLoad().compRethrow) return "<b>Rethrow</b> · 700 ft: spin";
+  return step ? `<b>${step} in a row</b> · ${n[0]} ft: ${step === COMP_LADDER.length - 1 ? "spin" : fmtMoney(n[1])}` : `${n[0]} ft: ${fmtMoney(n[1])}`;
 }
 function viewComp(){
   const ct = typeof ctFor === "function" ? ctFor("distance") : null;
@@ -7724,9 +7724,9 @@ function viewComp(){
         <span id="comp-aim-v" aria-live="polite">${aimText(compAim)}</span>
         <button type="button" id="comp-aim-r" aria-label="Turn the run-up right">${arrow("M9 4 L18 12 L9 20 Z")}</button>
       </div>
-      <button type="button" id="comp-throw" class="comp-throw" aria-label="Tap to lock the angle">Tap<small>lock angle</small></button>
+      <button type="button" id="comp-throw" class="comp-throw" aria-label="Tap to lock the angle">Tap<small>angle</small></button>
     </div>
-    <p class="comp-msg" id="comp-msg" aria-live="polite">Tap to lock the angle.</p>
+    <p class="comp-msg" id="comp-msg" aria-live="polite">Lock the angle</p>
     <div class="statline comp-stats">
       <div><b id="cs-best" class="tnum">${c.best ? c.best + " ft" : "–"}</b><span>Today’s best</span></div>
       <div><b id="cs-pb" class="tnum">${me.compBest ? me.compBest + " ft" : "–"}</b><span>Personal best</span></div>
@@ -7740,7 +7740,7 @@ function viewComp(){
 
 let comp = null;
 function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888"; }
-const COMP_BTN = {angle: ["Tap", "lock angle", "Tap to lock the angle"], height: ["Tap", "lock height", "Tap to lock the height"], power: ["Hold", "release at top", "Hold to run up, let go to throw"]};
+const COMP_BTN = {angle: ["Tap", "angle", "Tap to lock the angle"], height: ["Tap", "height", "Tap to lock the height"], power: ["Hold", "let go", "Hold to run up, let go to throw"]};
 function compSetPhase(p, now){
   const c = comp; c.phase = p; c.t0 = now === undefined ? performance.now() : now;
   const b = document.getElementById("comp-throw"), t = COMP_BTN[p];
@@ -7799,22 +7799,22 @@ function compPress(){
   const c = comp; if (!c) return;
   const now = performance.now();
   if (c.phase === "angle" && c.ct && !c.ctOpen){ if (!ctBegin()){ compMsg(ctWhyNot()); return; } c.ctOpen = true; }   // a contest throw is used the moment you lock the angle
-  if (c.phase === "angle"){ c.lock.angle = compAngleAt(now - c.t0); compSetPhase("height", now); compMsg(`${angleText(c.lock.angle)}. Tap to lock the height.`); }
-  else if (c.phase === "height"){ c.lock.height = compHeightAt(now - c.t0); compSetPhase("power", now); compMsg(`Hold, then let go at the top of the bar.`); }
+  if (c.phase === "angle"){ c.lock.angle = compAngleAt(now - c.t0); compSetPhase("height", now); compMsg(`${angleText(c.lock.angle)} · height`); }
+  else if (c.phase === "height"){ c.lock.height = compHeightAt(now - c.t0); compSetPhase("power", now); compMsg("Hold, let go"); }
   else if (c.phase === "power") compHoldStart();
 }
 function compHoldStart(){
   if (!comp || comp.phase !== "power") return;
   comp.phase = "hold"; comp.hold = {t0: performance.now()}; comp.banner = null;
   const b = document.getElementById("comp-throw"); if (b) b.classList.add("held");
-  compMsg("Let go at the top of the bar.");
+  compMsg("Let go at top");
 }
 function compRelease(ts){
   const c = comp;
   if (!c || c.phase !== "hold") return;
   const b = document.getElementById("comp-throw"); if (b) b.classList.remove("held");
   const now = performance.now(), t = Math.min(now - c.hold.t0, COMP_RISE + COMP_FALL), tm = compTiming(t);
-  if (tm.early && tm.bar < COMP_MIN_BAR){ c.lastPose = compPose(now); c.phase = "power"; c.hold = null; c.readyT = now; compMsg("Hold longer: let go at the top."); return; }
+  if (tm.early && tm.bar < COMP_MIN_BAR){ c.lastPose = compPose(now); c.phase = "power"; c.hold = null; c.readyT = now; compMsg("Hold longer"); return; }
   const ga = c.lock, aim = c.aim + tm.off;
   const f = compFlight(tm.power, aim, ga.angle, ga.height, c.wind);
   // Before the plant he hurries the throw; after it the disc just leaves his hand where it is.
@@ -7826,7 +7826,7 @@ function compRelease(ts){
   const btn = document.getElementById("comp-throw"); if (btn) btn.innerHTML = "…";
   window.__compLast = {power: tm.power, bar: tm.bar, early: tm.early, off: tm.off, run: c.aim, aim, angle: ga.angle, height: ga.height, ft: f.ft, x: f.x, ob: f.ob, stepBefore: c.step};
   const when = tm.bar >= COMP_SWEET ? "right on time" : tm.early ? "early, so it came out left" : "late, so it got pulled right";
-  compMsg(`${angleText(ga.angle)}, ${heightText(ga.height)}, ${Math.round(tm.power * 100)}% power: ${when}.`);
+  compMsg(`${Math.round(tm.power * 100)}% · ${tm.bar >= COMP_SWEET ? "on time" : tm.early ? "early" : "late"}`);
 }
 /* The stack above the field: bank a rung with a pop, or knock the stack down. */
 function compLadderShow(res){
@@ -7854,14 +7854,12 @@ function compLand(){
     else if (res.rung >= 2 || res.pb) confetti({count: 40 + res.rung * 30, x: from.x, y: from.y, gold: res.rung >= 4, power: 1 + res.rung * .08}); }
   c.marks.push({x: Math.round(f.x), z: Math.round(f.z), ob: f.ob, ft: f.ft}); c.marks = c.marks.slice(-8);
   if (!f.ob) c.best = Math.max(c.best, f.ft);
-  const shape = f.ground === "roll" ? "Too much anhyzer for that power: it turned over and rolled away."
-    : f.over > 0 && f.d > 0 ? "Too much hyzer: it stayed on its edge and hooked left."
-    : f.dh < -0.14 ? "Too low: it ran out of air." : f.dh > 0.14 ? "Too high: it stalled out."
-    : f.e > 8 ? "Hyzer flip: safe, but the S-curve goes farther." : f.e < -4 ? "A touch too much anhyzer." : f.Q > 0.9 ? "That was nearly perfect." : "Good S-curve.";
+  const shape = f.ground === "roll" ? "Rolled over" : f.over > 0 && f.d > 0 ? "Hooked" : f.dh < -0.14 ? "Too low" : f.dh > 0.14 ? "Too high"
+    : f.e > 8 ? "Hyzer flip" : f.e < -4 ? "Turned over" : f.Q > 0.9 ? "Perfect" : "Good S";   // two words (2026-12-02)
   const why = (f.ob ? (f.x > 0 ? "It finished right of the line. " : "It finished left of the line. ") : "") + shape;
   const stack = res.top ? (res.rethrow ? " The rethrow made it: spin Risk It again!" : " All seven in a row: the stack is complete! Spin the wheel.") : res.rethrow ? " The rethrow came up short: the ladder starts over." : res.rung > 0 ? ` That’s ${res.rung + 1} in a row.` : res.broke ? (res.rung === 0 ? " The stack broke, and this throw starts a new one." : " The stack broke.") : "";
   c.banner = {main: f.ob ? "OB" : f.ft + " ft", sub: res.pay ? "+" + fmtMoney(res.pay) + (res.rung > 0 ? " · " + (res.rung + 1) + " in a row" : "") : res.broke ? "Stack broken" : res.pb ? "Personal best" : "", t: performance.now(), ob: f.ob, bad: !res.pay && res.broke};
-  compMsg(`${f.ob ? "OB." : f.ft + " ft."} ${why}${res.pay ? " You won " + fmtMoney(res.pay) + "." : ""}${stack}${res.pb ? " New personal best." : ""}${fl.bar >= COMP_SWEET ? "" : fl.early ? " Early." : " Late."}`);
+  compMsg(`${f.ob ? "OB" : f.ft + " ft"} · ${shape}${res.pb ? " · Best!" : ""}`);
   const me = meLoad(), d = compDay(me);
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set("cs-best", d.best ? d.best + " ft" : "–"); set("cs-pb", me.compBest ? me.compBest + " ft" : "–"); set("cs-stack", (me.compStackBest || 0) + " of " + COMP_LADDER.length); set("cs-paid", fmtMoney(d.paid));
@@ -8669,7 +8667,7 @@ function viewField(){
       ${fw2dBoxHTML()}
       ${opts}
       ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3], b[4])).join("")}
-      <p class="fw-out" id="fw-out" role="status" aria-live="polite">${fieldSling() ? fieldSlingReach() || "Pull back to aim" : "Tap anywhere"}</p>
+      <p class="fw-out" id="fw-out" role="status" aria-live="polite">${fieldSling() ? fieldSlingReach() || "Pull back" : "Tap anywhere"}</p>
       ${fieldEasierHTML()}
       <button class="btn primary fw-go" id="fw-go"${fieldSling() ? " hidden" : ""}>${S.btn[0]}</button>
     </section>
@@ -8762,7 +8760,7 @@ function fieldResult(S){
     // about 1 in 6 on a 230 ft hole down to 1 in 20 at 450
     if (!hit && R.where === "Parked" && (SL ? R.toB <= 4 : a.q === 3 && p.q === 3 && Math.random() < Math.max(.05, .16 - (h.len - 230) * .0005))){ R.where = "Ace"; R.kind = "in"; R.toB = 0; }
     if (SL) R.pts = R.kind === "in" ? 4 : R.where === "Parked" ? 3 : R.where === "On the green" ? 2 : R.where === "Fairway" ? 1 : 0;
-    R.text = R.kind === "in" ? "Ace! · In the basket" : `${R.where} · ${R.toB} ft to the basket`;
+    R.text = R.kind === "in" ? "Ace!" : `${R.where} · ${R.toB} ft`;
     R.sfx = hit ? "tree" : R.kind === "in" ? "chains" : "land";
   } else if (g === "scr" && fieldSling()){
     const SL = FS.shot || {a: 0, power: .5}, gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
@@ -8771,13 +8769,13 @@ function fieldResult(S){
       X.land = {x: was.x + nw.x - old.x, z: was.z + nw.z - old.z}; X.toB = Math.round(Math.hypot(X.land.x, X.land.z - L.dist)); }
     Object.assign(R, {power: SL.power, via: {x: X.cross, z: fieldSlingGap().z}, dist: L.dist, gap: ui.scrGap || "mid", ang: 0, path: X.through ? X.path : null});
     let q;
-    if (!X.through){ R.kind = "tree"; R.ft = 0; q = 0; R.text = "Tree · still in the rough"; }
+    if (!X.through){ R.kind = "tree"; R.ft = 0; q = 0; R.text = "Tree"; }
     else {
       R.land = X.land; R.ft = X.toB; R.long = X.land.z > L.dist;
       // Kade, 2026-12-02: "make it so you have to park it to be good": only Parked (inside 11 ft) counts; 12 to 20 ft is a miss now
       q = X.toB <= 11 ? 3 : 1;
       R.kind = Math.hypot(X.land.x, X.land.z - L.dist) <= fieldSlingZone(k).hole ? "in" : X.toB <= 11 ? "near" : "off";   // in the basket: within 2 to 4 ft by skill
-      R.text = R.kind === "in" ? "In the basket!" : R.kind === "near" ? `${fieldNear(R.ft) || "Close"} · ${R.ft} ft from the basket` : `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
+      R.text = R.kind === "in" ? "In!" : R.kind === "near" ? `${fieldNear(R.ft) || "Close"} · ${R.ft} ft` : `${R.long ? "Long" : "Short"} · ${R.ft} ft`;
     }
     R.q = q; R.pts = q === 0 ? 0 : gap.pts[3 - q];
     R.good = R.kind === "near" || R.kind === "in";
@@ -8787,21 +8785,21 @@ function fieldResult(S){
     R.aimQ = s.q; R.powQ = pw.q;
     R.pts = s.q === 0 ? 0 : gap.pts[3 - Math.round((s.q + pw.q) / 2)];   // a tree hit earns nothing
     R.ang = Math.random() * Math.PI * 2;
-    if (s.q === 0){ R.kind = "tree"; R.ft = 0; R.text = `${fieldWord(0, s.early)} · Tree · still in the rough`; }
-    else if (s.q === 1){ R.kind = "branch"; R.ft = Math.round(L.dist * .6); R.text = `${fieldWord(1, s.early)} · clipped a branch · ${R.ft} ft out`; }
+    if (s.q === 0){ R.kind = "tree"; R.ft = 0; R.text = `${fieldWord(0, s.early)} · Tree`; }
+    else if (s.q === 1){ R.kind = "branch"; R.ft = Math.round(L.dist * .6); R.text = `${fieldWord(1, s.early)} · Branch`; }
     else if (pw.q >= 2){
       // through the gap at the right speed. Kade, 2026-11-28: a Perfect lands anywhere inside 11 ft, any other green anywhere else
       // inside circle 1 (11 to 33 ft); even over the area, so any spot is as likely as any other
       R.kind = "near";
       R.ft = s.q === 3 && pw.q === 3 ? Math.max(1, Math.round(11 * Math.sqrt(Math.random()))) : Math.round(Math.sqrt(121 + Math.random() * (400 - 121)))   /* both greens: inside 20 ft (Kade, 2026-11-29) */;
-      R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${fieldNear(R.ft)} · ${R.ft} ft from the basket`;
+      R.text = `${fieldWord(Math.min(s.q, pw.q))} · ${R.ft} ft`;
       // Kade, 2026-12-01: "give perfect shots a chance of going in". A Perfect on both bars holes out about 1 in 4 from 40 ft,
       // 1 in 6 from 100 and 1 in 13 from 140
-      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In the basket!`; }
+      if (s.q === 3 && pw.q === 3 && Math.random() < Math.max(.06, .3 - L.dist * .0016)){ R.kind = "in"; R.ft = 0; R.text = `${fieldWord(3)} · In!`; }
     } else {
       // through the gap, but the power was off: it comes up short or runs long by what it carried past or short of the basket
       R.kind = "off"; R.long = carry > L.dist; R.ft = Math.max(34, Math.abs(carry - L.dist));
-      R.text = `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
+      R.text = `${R.long ? "Long" : "Short"} · ${R.ft} ft`;
     }
     R.good = R.kind === "near" || R.kind === "in"; R.dist = L.dist; R.gap = ui.scrGap || "mid";
     R.sfx = R.kind === "tree" ? "tree" : R.kind === "in" ? "chains" : "land";   // only a tree hit sounds like a tree
@@ -8809,7 +8807,7 @@ function fieldResult(S){
     const s = r[0]; R.good = s.q >= 2; R.pts = s.q; R.ft = S.ft;
     FS.run = R.good ? FS.run + 1 : 0;
     R.band = fieldDist().id;
-    R.text = R.good ? `${fieldWord(s.q)} · Chains from ${S.ft} ft` : `${fieldWord(s.q, s.early)} · ${s.q === 1 ? "Spit out" : "Missed"}`;
+    R.text = R.good ? `${fieldWord(s.q)} · ${S.ft} ft` : `${fieldWord(s.q, s.early)} · ${s.q === 1 ? "Spit out" : "Missed"}`;
     R.sfx = R.good ? "chains" : "clank";
   }
   R.pts = Math.round(R.pts * fieldDist().m);
@@ -8838,7 +8836,7 @@ function fieldShow(R, sound){
   const out = document.getElementById("fw-out"); if (out){ out.textContent = R.text; out.className = "fw-out " + (R.good ? "good" : "bad"); }
   const card = document.getElementById("fw-card"); if (card) card.outerHTML = fieldCardHTML(R.k);
   const run = document.getElementById("fw-run"); if (run) run.textContent = FS.run;
-  if (R.A.up && typeof careerToast === "function"){ careerToast(`${SLOT_NAME[R.k]} tier ${meLoad().levels[R.k]}! Rating ${meRating(meLoad())}`); setTimeout(() => sfx("eagle"), 350); }
+  if (R.A.up && typeof careerToast === "function"){ careerToast(`${SLOT_NAME[R.k]} tier ${meLoad().levels[R.k]}!`); setTimeout(() => sfx("eagle"), 350); }
   if (typeof refreshMoney === "function") refreshMoney();
 }
 
@@ -9238,7 +9236,7 @@ function fieldSlingPow(D){ return D && D.tA ? Math.max(0, Math.min(1, 1 - (perfo
 function fieldSlingBind(){
   const cv = document.getElementById("fw-canvas"); if (!cv) return; cv.style.touchAction = "none";
   const pt = e => { const b = cv.getBoundingClientRect(); return {x: e.clientX - b.left, y: e.clientY - b.top, h: b.height}; };
-  const arm = D => { if (D.tA || !fieldSlingAim(D)) return; D.tA = performance.now(); const out = document.getElementById("fw-out"); if (out) out.textContent = fieldSlingReach() || "Let go in the green"; fieldSlingTick(); };
+  const arm = D => { if (D.tA || !fieldSlingAim(D)) return; D.tA = performance.now(); const out = document.getElementById("fw-out"); if (out){ if (fieldSlingReach()) out.textContent = fieldSlingReach(); else out.innerHTML = "Let go " + infoTip("Let go while the white is on the green part of the line: that is the right length. Yellow might be. Red is too long or short.", "When to let go"); } fieldSlingTick(); };
   cv.onpointerdown = e => { if (FS.busy || (FW2.st && FW2.st.phase !== "ready")) return; const p = pt(e); FS.drag = {x0: p.x, y0: p.y, x: p.x, y: p.y, h: p.h, t0: performance.now()}; try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
   cv.onpointermove = e => { if (!FS.drag) return; const p = pt(e); FS.drag.x = p.x; FS.drag.y = p.y; arm(FS.drag); };
   cv.onpointerup = () => fieldSlingRelease();
@@ -9954,8 +9952,8 @@ function runDown(ev){
   const p = runPoint(ev);
   if (r.phase === "ready"){
     if (r.ct && !ctBegin()){ runMsg(ctWhyNot()); return; }
-    r.phase = "throw"; r.t0 = performance.now(); runMsg("Drag left or right to steer."); return; }
-  if (r.phase === "done"){ runReset(); runMsg("Tap the field to throw."); return; }
+    r.phase = "throw"; r.t0 = performance.now(); runMsg("Drag to steer"); return; }
+  if (r.phase === "done"){ runReset(); runMsg("Tap to throw"); return; }
   r.drag = {x0: p.x, base: r.steer};
 }
 function runMove(ev){
@@ -10111,8 +10109,8 @@ function runCrash(now, t, basket){
   { const b = r.cv.getBoundingClientRect(), from = {x: b.left + b.width / 2, y: b.top + b.height * .4};
     if (caught){ coinFly(from, bonus); confetti({count: 90, x: from.x, y: from.y}); } else if (rec.pb && rec.before > 0) confetti({count: 80, x: from.x, y: from.y}); }
   window.__runLast = r.result;
-  const what = roul ? "Lost it all at the Swinging Roulette Basket" : mando ? (r.mandos.some(m => m.dbl && m.t === t) ? "Missed the double mando! It had to go between" : `Missed the mando! It had to go ${t.mando < 0 ? "left" : "right"}`) : basket === "dog" ? "A dog snagged it out of the air" : caught ? `Chains! It caught the basket for a ${fmtMoney(bonus)} bonus` : basket ? "Clang! Off the cage" : "Smack!";
-  runMsg(`${what}${/[!?.]$/.test(what) ? "" : "."} ${ft.toLocaleString("en-US")} ft${rec.pb ? ", your longest flight yet" : ""}.${r.runCoins ? ` ${fmtMoney(r.runCoins)} this flight.` : ""} Tap the field to throw again.`);
+  const what = roul ? "Roulette: lost it all" : mando ? "Missed mando" : basket === "dog" ? "Dog got it" : caught ? `Chains! +${fmtMoney(bonus)}` : basket ? "Clang!" : "Smack!";   // two words (2026-12-02)
+  runMsg(`${what} · ${ft.toLocaleString("en-US")} ft${rec.pb ? " · Best!" : ""}${r.runCoins ? ` · +${fmtMoney(r.runCoins)}` : ""}`);
   const me = meLoad(), dd = runDay(me), set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set("rs-best", me.runnerBest ? me.runnerBest.toLocaleString("en-US") + " ft" : "–");
   set("rs-today", dd.best ? dd.best.toLocaleString("en-US") + " ft" : "–");
@@ -10733,7 +10731,7 @@ function viewVotes(){
   const years = [...new Set(vtPlayers().map(p => p.year))].sort((a, b) => b - a), lab = Object.fromEntries(VT_SKILLS);
   const tabs = [["players", "Players"], ["add", "Add a player"], ["results", "Results"]];
   let body = "";
-  if (vt.status === "loading" || vt.status === "idle") body = `<p class="vt-status">Loading everyone’s votes…</p>`;
+  if (vt.status === "loading" || vt.status === "idle") body = `<p class="vt-status">Loading…</p>`;
   else if (vt.status === "error") body = `<div class="vt-status err"><p><b>Couldn’t reach the ratings server.</b> Voting needs the website and a connection.</p><p class="fine">${esc(vt.err)}</p><button class="btn small" data-vt="retry">Try again</button></div>`;
   else if (vt.tab === "players") body = `
       <div class="vt-find"><input id="vt-q" type="search" placeholder="Search players" autocomplete="off" value="${esc(vt.q)}" aria-label="Search players">
@@ -10764,7 +10762,7 @@ function viewVotes(){
   function k2(k){ return {bh: "BH", fh: "FH", c1: "C1X", c2: "C2"}[k]; }
   return `<div class="wrap">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Player Ratings</b></span></div>
-    <label class="me-name"><span>Your name, shown with your votes</span><input id="vt-name" maxlength="20" autocomplete="off" placeholder="Your name" value="${esc(vtName())}"></label>
+    <label class="me-name"><span>Your name ${infoTip("Shown with your votes.", "Your name")}</span><input id="vt-name" maxlength="20" autocomplete="off" placeholder="Your name" value="${esc(vtName())}"></label>
     <div class="tabs" role="tablist">${tabs.map(([t, l]) => `<button class="chip" data-vt="tab" data-tab="${t}" role="tab" aria-selected="${vt.tab === t}" aria-pressed="${vt.tab === t}">${l}</button>`).join("")}</div>
     ${vt.note ? `<p class="vt-note" role="status">${esc(vt.note)}</p>` : ""}
     ${body}
@@ -10873,7 +10871,7 @@ function ctScore(v){
   c.scores[c.used - 1] = CT_GAMES[c.game].classic ? Math.round(v) : Math.max(0, Math.round(v));
   if (c.used >= c.attempts){ c.finishedAt = new Date().toISOString(); }
   ctSync(); ctStrip();
-  if (c.finishedAt && !CT_GAMES[c.game].classic) setTimeout(() => { if (CT === c){ CT = null; fr.note = "You’re done. Results appear below as other players finish."; state = fresh(); state.screen = "friends"; fr.status = "idle"; render(); window.scrollTo(0, 0); } }, 2600);
+  if (c.finishedAt && !CT_GAMES[c.game].classic) setTimeout(() => { if (CT === c){ CT = null; fr.note = "Done: results below"; state = fresh(); state.screen = "friends"; fr.status = "idle"; render(); window.scrollTo(0, 0); } }, 2600);
 }
 /* Send the entry to the database, one write at a time, always with the latest numbers. */
 let ctBusy = false, ctAgain = false;
@@ -10914,15 +10912,15 @@ async function frAuth(path, body){
 }
 async function frSendCode(){
   const email = (document.getElementById("fr-email") || {}).value || ""; fr.email = email.trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fr.email)){ fr.note = "Type your email address."; render(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fr.email)){ fr.note = "Type your email"; render(); return; }
   fr.busy = true; fr.note = ""; render();
-  try { await frAuth("otp", {email: fr.email, create_user: true, data: {}, gotrue_meta_security: {}}); fr.step = "code"; fr.note = "We emailed a code to " + fr.email + ". It can take a minute."; }
-  catch (e) { fr.note = /rate|limit|seconds/i.test(e.message) ? "Too many emails just now. Wait a minute and try again." : "Couldn’t send the code: " + e.message; }
+  try { await frAuth("otp", {email: fr.email, create_user: true, data: {}, gotrue_meta_security: {}}); fr.step = "code"; fr.note = "Code sent to " + fr.email; }
+  catch (e) { fr.note = /rate|limit|seconds/i.test(e.message) ? "Too many tries: wait a minute" : "Couldn’t send the code: " + e.message; }
   fr.busy = false; render();
 }
 async function frVerify(){
   const token = ((document.getElementById("fr-code") || {}).value || "").replace(/\D/g, "");
-  if (token.length < 6){ fr.note = "Type the code from the email."; render(); return; }
+  if (token.length < 6){ fr.note = "Type the code"; render(); return; }
   fr.busy = true; fr.note = ""; render();
   try {
     let j = null, last = null;
@@ -10931,7 +10929,7 @@ async function frVerify(){
     vtStore("18down.sb", JSON.stringify({access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Date.now() / 1000 + (j.expires_in || 3600), uid: j.user && j.user.id, email: (j.user && j.user.email) || fr.email}));
     fr.step = "email"; fr.status = "idle"; fr.note = "";
     vt.status = "idle";   // votes now belong to the account
-  } catch (e) { fr.note = /expired|invalid/i.test(e.message) ? "That code didn’t work. Check it, or send a new one." : "Couldn’t sign in: " + e.message; }
+  } catch (e) { fr.note = /expired|invalid/i.test(e.message) ? "Code didn’t work" : "Couldn’t sign in: " + e.message; }
   fr.busy = false; render();
 }
 function frSignOut(){
@@ -11130,7 +11128,7 @@ async function frBoot(){
 setTimeout(frBoot, 1600);
 setInterval(() => {
   document.querySelectorAll("[data-until]").forEach(el => { const ms = +el.dataset.until - Date.now(); el.textContent = ms <= 0 ? "0:00" : frClock(ms); if (ms <= 0 && !el.dataset.fired){ el.dataset.fired = "1"; setTimeout(() => { if (state.screen === "friends") frLoad(); }, 1500); } });
-  if (CT && Date.now() >= CT.closesAt && !CT.finishedAt){ const c = CT; CT = null; fr.note = "Time ran out before you finished, so that buy-in is gone."; state = fresh(); state.screen = "friends"; fr.status = "idle"; render(); }
+  if (CT && Date.now() >= CT.closesAt && !CT.finishedAt){ const c = CT; CT = null; fr.note = "Time ran out: buy-in lost"; state = fresh(); state.screen = "friends"; fr.status = "idle"; render(); }
 }, 1000);
 setInterval(() => { if (state.screen === "friends" && fr.status === "ready" && !fr.busy && !document.querySelector("#fr-start-form input:focus, #fr-add:focus, #fr-name:focus")) frLoad(); }, 25000);
 function frClock(ms){ const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`; }
@@ -11167,8 +11165,7 @@ function viewFriends(){
   const bar = `<div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Friends</b>${u ? esc(u.email) : ""}</span></div>`;
   const note = fr.note ? `<p class="vt-note" role="status">${esc(fr.note)}</p>` : "";
   if (!u) return `<div class="wrap">${bar}${note}
-    <div class="fr-box"><h2 class="section-h">Sign in with your email</h2>
-      <p class="fine">No password: we email you a code.</p>
+    <div class="fr-box"><h2 class="section-h">Sign in ${infoTip("No password: we email you a code.", "How sign-in works")}</h2>
       ${fr.step === "email" ? `<label class="me-name"><span>Email</span><input id="fr-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${esc(fr.email)}"></label>
         <div class="actions"><button class="btn primary" id="fr-send" data-fr="send" ${fr.busy ? "disabled" : ""}>${fr.busy ? "Sending…" : "Email me a code"}</button></div>`
       : `<label class="me-name"><span>Code from the email</span><input id="fr-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
@@ -12245,17 +12242,17 @@ function streakDaily(key){
 
 /* ----- Weekly challenges ----- */
 const CHALLENGES = [
-  {id: "classic", make: r => { const t = [-9, -10, -11][Math.floor(r() * 3)]; return {t, text: `Shoot ${fmtTotal(t)} or better in a Classic round`}; },
+  {id: "classic", make: r => { const t = [-9, -10, -11][Math.floor(r() * 3)]; return {t, s: `${fmtTotal(t)} Classic`, text: `Shoot ${fmtTotal(t)} or better in a Classic round`}; },
     round: (c, x) => x.mode === "daily" && x.total <= c.t},
-  {id: "c2", make: r => { const n = 3 + Math.floor(r() * 2); return {n, text: `Make ${n} C2 putts in one round`}; },
+  {id: "c2", make: r => { const n = 3 + Math.floor(r() * 2); return {n, s: `${n} C2 putts`, text: `Make ${n} C2 putts in one round`}; },
     round: (c, x) => x.holes.filter(h => h.putt && h.putt.kind === "c2" && h.putt.made).length >= c.n},
-  {id: "tour", make: r => { const k = [10, 5, 3][Math.floor(r() * 3)]; return {k, text: `Finish top ${k} in a daily tournament`}; },
+  {id: "tour", make: r => { const k = [10, 5, 3][Math.floor(r() * 3)]; return {k, s: `Daily top ${k}`, text: `Finish top ${k} in a daily tournament`}; },
     tourney: (c, place) => place <= c.k},
-  {id: "under", make: r => { const n = 4 + Math.floor(r() * 3); return {n, text: `Shoot under par in ${n} rounds this week (any mode)`}; },
+  {id: "under", make: r => { const n = 4 + Math.floor(r() * 3); return {n, s: `Under par ×${n}`, text: `Shoot under par in ${n} rounds this week (any mode)`}; },
     count: x => x.total < 0},
-  {id: "nobrand", make: r => { const b = ["Innova", "Discraft", "Discmania", "MVP"][Math.floor(r() * 4)]; return {b, text: `Shoot under par with no ${b} pros`}; },
+  {id: "nobrand", make: r => { const b = ["Innova", "Discraft", "Discmania", "MVP"][Math.floor(r() * 4)]; return {b, s: `No ${b}`, text: `Shoot under par with no ${b} pros`}; },
     round: (c, x) => x.total < 0 && SLOTS.every(k => { const s = x.build[k]; return s && (s.me || s.sponsor !== c.b); })},
-  {id: "finish", make: () => ({text: "Birdie (or better) the last three holes of a round"}),
+  {id: "finish", make: () => ({s: "Birdie finish", text: "Birdie (or better) the last three holes of a round"}),
     round: (c, x) => x.holes.slice(15).every(h => h.rel < 0)},
 ];
 function weekChallenges(wk){
@@ -12268,7 +12265,7 @@ function challengeDone(v, c){
   if (v.done[c.id]) return;
   v.done[c.id] = true;
   const me = meLoad(); me.challengeTotal = (me.challengeTotal || 0) + CHALLENGE_PRIZE; meSave(me);
-  habitNews(`Challenge done: ${c.text}. +${fmtMoney(CHALLENGE_PRIZE)}`);
+  habitNews(`✓ ${c.s || "Challenge"} +${fmtMoney(CHALLENGE_PRIZE)}`);
   if (weekChallenges(v.wk).every(x => v.done[x.id]) && typeof achieve === "function") achieve("week");
   setTimeout(() => sfx("cash"), 700);
 }
@@ -12341,7 +12338,7 @@ function weekPanelHTML(){
   return `<section class="week-panel" aria-label="This week">
     <h2 class="section-h">This week</h2>
     <p class="streak">Classic streak <b class="tnum">${st}</b>${best > st ? ` · best ${best}` : ""}</p>
-    <ul class="challenges">${weekChallenges(wk).map(c => `<li class="${v.done[c.id] ? "done" : ""}"><span>${v.done[c.id] ? "✓" : "○"}</span><span>${esc(c.text)}${c.def.count && !v.done[c.id] ? ` (${v.counts[c.id] || 0}/${c.n})` : ""}</span><b class="tnum">${fmtMoney(CHALLENGE_PRIZE)}</b></li>`).join("")}</ul>
+    <ul class="challenges">${weekChallenges(wk).map(c => `<li class="${v.done[c.id] ? "done" : ""}"><span>${v.done[c.id] ? "✓" : "○"}</span><span>${esc(c.s || c.text)} ${infoTip(esc(c.text), "Challenge")}${c.def.count && !v.done[c.id] ? ` (${v.counts[c.id] || 0}/${c.n})` : ""}</span><b class="tnum">${fmtMoney(CHALLENGE_PRIZE)}</b></li>`).join("")}</ul>
     <h3 class="fr-h">Weekly league</h3>
     <div id="league">${leagueHTML()}</div>
   </section>`;
