@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 87dff73 -->
+<!-- 18 Down test build: branch graphics, commit a65bd21 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1866,6 +1866,19 @@ html, body { margin: 0; }
 /* pop-up messages show over the shop shelf (Kade, 2026-12-02: a locked coach said nothing: its message was behind the shelf) */
 .toast { z-index: 70; }
 .sh-wheel .sh-rng { font-size: 12px; font-weight: 700; opacity: .75; line-height: 1; }
+/* Home: one Play Career button (Kade, 2026-12-02), and the Career dashboard it opens */
+.hub-career { position: relative; z-index: 2; margin: 8px 16px 0; display: grid; justify-items: center; gap: 2px; padding: 14px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--tang, #ff6b35); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; font: inherit; }
+.hub-career b { font-family: var(--label); font-size: 26px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1; }
+.hub-career small { font-size: 13px; font-weight: 700; opacity: .8; }
+.hub-career:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.career-dash .cl-head { grid-template-columns: repeat(4, 1fr); }
+.cd-next { display: grid; gap: 6px; padding: 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--pond-2); box-shadow: 4px 4px 0 var(--ink); }
+.cd-next > small { font-family: var(--label); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.cd-next > b { font-family: var(--display); font-size: 28px; line-height: 1.05; }
+.cd-next .btn.primary { min-height: 52px; font-size: 18px; margin-top: 4px; }
+.cd-h { margin: 6px 0 -8px; font-family: var(--label); font-size: 19px; letter-spacing: .02em; }
+.hub-career, .hub-skin { box-sizing: border-box; width: calc(100% - 32px); }
+.career-dash .cl-head b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -3852,37 +3865,37 @@ function homeAreaHTML(){
     <small>${st ? `${counts[st]} courses ${infoTip(`${["Weak", "Light", "Solid", "Strong", "Elite"][sceneStars(sceneOf(st) || 0) - 1]} scene: ${sceneOf(st) >= .5 ? "tougher locals, more fans" : "easier locals, fewer fans"}. Your Mini, C-Tier and B-Tier events are played here.`, "Home area")}` : "Pick a home state"}</small></div>`;
 }
 /* The career hub: the ladder, what each rung takes, and where you are. */
-/* Career Manager (Kade, 2026-11-28): its own screen, opened from the home page's career card: level, rating, wins, fans,
-   home area, sponsor and teaching, condensed to fit one phone screen. The Career screen is the event ladder. */
-function viewManager(){
-  const L = ladderLoad(), titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0);
-  return `<div class="wrap">
-    <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career Manager</b></span></div>
-    <div class="cm">
-    <div class="cl-head"><div><small>Level${mePrestige(meLoad()) ? ` · ★${mePrestige(meLoad())}` : ""}</small><b>${esc(LADDER[L.level].name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(meLoad())}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
-    ${homeAreaHTML()}
-    ${sponsorHTML()}
-    ${teachHTML()}</div>
-    ${typeof careerExtrasHTML === "function" ? careerExtrasHTML() : ""}
-    <div class="row"><button class="btn small" data-act="go" data-screen="ladder">Career events</button></div>
-  </div>`;
-}
+/* The Career dashboard (Kade, 2026-12-02: "Manager needs to be better and in a spot you see more often. Maybe a single
+   button at the top just says play career and it takes you to a dashboard and your next event(s)"). The home screen's Play
+   Career button opens it: where you stand (level, rating, wins, fans and the rating you need next), your next event with
+   one Play button (or its venues), the manager (home area, sponsor, teaching, collection), then every event on the ladder.
+   It used to be two screens, Career (the ladder) and Career Manager; "manager" now opens this one too. */
+function viewManager(){ return viewLadder(); }
 function viewLadder(){
-  const L = ladderLoad(), cur = L.current && ladderTierOf(L.current);
-  const titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0);
-  return `<div class="wrap">
+  const L = ladderLoad(), me = meLoad(), cur = L.current && ladderTierOf(L.current), lvl = LADDER[L.level];
+  const titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0), P = mePrestige(me);
+  const can = cur || [...LADDER].slice(0, lvl.level + 1).reverse().find(t => !careerShort(t)) || LADDER[0];
+  const cost = t => t.home ? tripCost(t, me.home || "").total : 0;
+  const playBtn = cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume</button>`
+    : can.home ? `<button class="btn primary full" data-act="careerEvent" data-id="${can.id}">Play${cost(can) ? " · " + fmtMoney(cost(can)) : ""}</button>` : venueHTML(can);
+  return `<div class="wrap career-dash">
     <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career</b></span></div>
+    <div class="cl-head"><div><small>Level${P ? ` · ★${P}` : ""}</small><b>${esc(lvl.name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(me)}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
+    ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
     ${canPrestige() ? prestigeCard() : ""}
-    ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
+    <section class="cd-next" aria-label="Next event"><small>${cur ? "In progress" : "Next event"}</small><b>${esc(can.name)}</b>${stakesHTML(can)}${playBtn}</section>
+    <h3 class="cd-h">Manager</h3>
+    <div class="cm">${homeAreaHTML()}${sponsorHTML()}${teachHTML()}</div>
+    ${typeof careerExtrasHTML === "function" ? careerExtrasHTML() : ""}
+    <h3 class="cd-h">Events</h3>
     <ol class="cl-ladder">${LADDER.map(t => {
       const open = t.level <= L.level, next = t.level === L.level, best = L.best[t.id], wins = (L.wins || {})[t.id] || 0;
       return `<li class="rung${open ? " open" : ""}${next ? " next" : ""}">
         <div class="rung-main"><b>${esc(t.name)}</b>${stakesHTML(t)}
           <small class="rung-need">${open && careerShort(t) && cur !== t ? `<span class="rung-rate">Needs ${t.rate} rating</span>` : open ? careerUpShort(t) : "Locked"}${best ? ` · best ${fmtPlace(best)}` : ""}${wins ? ` · ${wins} win${wins > 1 ? "s" : ""}` : ""}</small></div>
-        ${open && (cur === t || !careerShort(t)) ? `<button class="btn small${next ? " primary" : ""}" data-act="careerEvent" data-id="${t.id}" ${cur && cur !== t ? "disabled" : ""}>${cur === t ? "Resume" : t.home ? (tripCost(t, meLoad().home || "").total ? `Play · ${fmtMoney(tripCost(t, meLoad().home || "").total)}` : "Play · Free") : ui.pickTier === t.id ? "Close" : "Events"}</button>` : `<span class="rung-lock" aria-label="Locked">${ico("hidden")}</span>`}
-      ${ui.pickTier === t.id && open && !cur ? venueHTML(t) : ""}
+        ${open && (cur === t || !careerShort(t)) && t !== can ? `<button class="btn small" data-act="careerEvent" data-id="${t.id}" ${cur && cur !== t ? "disabled" : ""}>${t.home ? (cost(t) ? `Play · ${fmtMoney(cost(t))}` : "Play") : "Venues"}</button>` : ""}
+      ${ui.pickTier === t.id && open && !cur && t !== can ? venueHTML(t) : ""}
       </li>`; }).join("")}</ol>
-    <div class="row"><button class="btn small" data-act="go" data-screen="bulletin">Back to Tournaments</button></div>
   </div>`;
 }
 
@@ -11660,7 +11673,7 @@ function parkGuessH(){ return parkDims(window.innerWidth || 390, window.innerHei
 function parkGuessW(){ return parkDims(window.innerWidth || 390, window.innerHeight || 844).W; }
 function parkGuessR(){ const d = parkDims(window.innerWidth || 390, window.innerHeight || 844); return d.H * 170 / (window.innerHeight || 844); }
 function parkFit(){
-  const box = document.querySelector(".park-box"), over = document.querySelector(".park-wrap .hub-hero") || document.querySelector(".park-wrap .park-head");
+  const box = document.querySelector(".park-box"), over = [...document.querySelectorAll(".park-wrap .hub-hero, .park-wrap .hub-career, .park-wrap .hub-skin")].pop() || document.querySelector(".park-wrap .park-head");   // the lowest card on top
   if (!box) return;
   const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
   const b = box.getBoundingClientRect(), d = parkDims(w, h), wantH = d.H, wantW = d.W, wantR = over ? Math.round(d.H * (over.getBoundingClientRect().bottom - b.top + 6) / h) : 0;
@@ -11732,13 +11745,7 @@ function viewHome(){
   return `<div class="wrap park-wrap hub">
     <header class="park-head">${moneyChip()}<h1>18 Down</h1><button class="gear-btn" id="settings" data-act="go" data-screen="settings" aria-label="Settings">${ico("gear")}</button></header>
     ${!me.skinSet && L && !L.played && !cur ? `<section class="hub-skin" aria-label="Your player">${clFigure(lookFull(me.look), "20 0 80 200", "hub-skin-me")}<div class="hub-skin-sw">${skinSwatches(me)}</div><button class="btn primary" data-act="skinDone">Done</button></section>` : ""}
-    ${lvl ? `<section class="hub-hero slim" aria-label="Career">
-      <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} ${L.fans === 1 ? "fan" : "fans"}</small><b>${esc(lvl.name)}</b></button>
-      <div class="hub-btns"><button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${can.id}">${cur ? "Resume" : can.home ? `Play ${esc(can.name)}${tripCost(can, me.home || "").total ? " · " + fmtMoney(tripCost(can, me.home || "").total) : ""}` : "Events"}</button><button class="btn hub-mgr" id="hub-manager" data-act="go" data-screen="manager">Manager</button></div>
-      ${!cur && !L.played ? `<p class="hub-hint">New? Start with the Mini.</p>` : ""}
-      ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
-      <ol class="hub-steps" aria-label="Rung ${lvl.level + 1} of ${LADDER.length}">${LADDER.map((t, i) => `<li class="${i < L.level ? "done" : i === L.level ? "now" : ""}" title="${esc(t.name)}"></li>`).join("")}</ol>
-    </section>` : ""}
+    ${lvl ? `<button class="hub-career" id="hub-ladder" data-act="go" data-screen="ladder"><b>Play Career</b><small>${esc(cur ? cur.name + " in progress" : lvl.name)}</small></button>` : ""}
     <div class="park-box"><section class="park${PL.s < .82 ? " compact" : ""}" style="${lookStyle(me)};--pkr:${(360 / PL.H).toFixed(4)}" aria-label="The park. Pick where to go.">
       ${parkSVG(PL.H, PL.R, PL.W)}
       ${spot("runner", "runner", "s-woods", "Disc Runner", n.runner)}
