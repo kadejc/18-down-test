@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 7158174 -->
+<!-- 18 Down test build: branch graphics, commit 66506c5 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3353,7 +3353,7 @@ function hubGoalHTML(lvl){
   const goal = careerShort(lvl) ? lvl : LADDER[i + 1];
   if (!goal || !goal.rate || r >= goal.rate) return "";
   const from = LADDER[Math.max(0, goal.level - 1)].rate || 900, pct = Math.max(0, Math.min(1, (r - from) / Math.max(1, goal.rate - from)));
-  return `<div class="hub-goal" aria-label="${esc(goal.name)} needs a ${goal.rate} rating, you're ${r}"><small><b>${esc(goal.name)}</b> · ${goal.rate - r} rating to go · practice raises it</small><i><b style="width:${Math.round(pct * 100)}%"></b></i></div>`;
+  return `<div class="hub-goal" aria-label="${esc(goal.name)} needs a ${goal.rate} rating, you're ${r}"><small><b>${esc(goal.name)}</b> · ${goal.rate - r} rating to go</small><i><b style="width:${Math.round(pct * 100)}%"></b></i></div>`;
 }
 /* What an event pays for 1st and what it costs to play (entry, plus travel from home: a range over the venues). */
 function nextEvent(t, venue){ const L = ladderLoad(), cur = L.current && ladderTierOf(L.current) === t ? L.current : null; return careerTier(t, cur || ladderKey((L.played || 0) + 1, t.id, venue)); }
@@ -3775,7 +3775,7 @@ function homeAreaHTML(){
 function viewManager(){
   const L = ladderLoad(), titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0);
   return `<div class="wrap">
-    <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career Manager</b>Sponsors, fans, teaching</span></div>
+    <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career Manager</b></span></div>
     <div class="cm">
     <div class="cl-head"><div><small>Level${mePrestige(meLoad()) ? ` · ★${mePrestige(meLoad())}` : ""}</small><b>${esc(LADDER[L.level].name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(meLoad())}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
     ${homeAreaHTML()}
@@ -3789,7 +3789,7 @@ function viewLadder(){
   const L = ladderLoad(), cur = L.current && ladderTierOf(L.current);
   const titles = Object.values(L.wins || {}).reduce((a, b) => a + b, 0);
   return `<div class="wrap">
-    <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career</b>Earn your way up</span></div>
+    <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career</b></span></div>
     ${canPrestige() ? prestigeCard() : ""}
     ${cur ? `<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume ${esc(cur.name)}</button>` : ""}
     <ol class="cl-ladder">${LADDER.map(t => {
@@ -4243,8 +4243,9 @@ function hardKey(){ return `<span class="tier-key" title="Ratings hidden until t
 const SLOT_WHAT = {bh: "Throws your tee shots on backhand holes", fh: "Throws your tee shots on forehand holes", ap: "Plays your second shots on par 4s and 5s and saves par from the rough", c1: "Makes all your putts, inside and outside the circle"};
 const SLOT_CELL = {bh: "Backhand", fh: "Forehand", ap: "Scramble", c1: "Putting"};
 function done0(){ return SLOTS.every(k => state.picks[k]); }
+/* Only when a spot is held for My Player: otherwise each pro's row already shows just the open spots (2026-12-02 cleanup). */
 function slotBanner(){
-  if (done0()) return "";
+  if (done0() || !SLOTS.some(k => !state.picks[k] && heldForMe(k))) return "";
   return `<div class="slot-banner pick"><small>Open spots</small><div class="sb-chips">${SLOTS.filter(k => !state.picks[k]).map(k => `<span class="s-${k}">${SLOT_FULL[k]}${heldForMe(k) ? " (My Player)" : ""}</span>`).join("")}</div></div>`;
 }
 function poolHTML(){ return pickerPoolHTML(); }
@@ -4260,7 +4261,7 @@ function viewDraft(){
   const altYear = spin && draws.some(d => d.sponsor === spin.sponsor && d.year !== spin.year);
   const reel = (id, label, text) => `<div class="reel"><span class="lab">${label}</span><div class="window" id="${id}"><div class="item ${text ? "" : "empty"}">${text ? esc(text) : "–"}</div></div></div>`;
   return `<div class="wrap wide">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(c.name)}</b>${state.mode === "daily" ? (state.replay ? "Classic replay · no prize, " : "Classic, ") : state.mode === "ctc" ? "Contest, " : state.mode === "tourney" ? "Tournament, " : state.mode === "picker" ? "Picker, " : "Mini, "}${done ? "Build complete" : state.mode === "picker" ? "pick " + (n + 1) + " of 4" : needMeSlot() ? "My Player’s spot" : "Pick " + (n + 1) + " of 4"}</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${esc(c.name)}</b>${state.mode === "daily" ? (state.replay ? "Classic replay · no prize" : "Classic") : state.mode === "ctc" ? "Contest" : state.mode === "tourney" ? "Tournament" : state.mode === "picker" ? "Picker" : "Mini"}${!done && state.mode !== "picker" && needMeSlot() ? " · My Player’s spot" : ""}</span></div>
     <div class="split">
       ${buildPanel(c, b, state.spinning)}
       <section class="draw" aria-label="The draw">
@@ -5370,7 +5371,7 @@ function viewTour(){
   const ctx = tourneyCtx(state.dateKey);
   const {t, c} = ctx;
   return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${ladderTierOf(state.dateKey) ? "Career" : "Daily tournament"}</b>${ladderTierOf(state.dateKey) ? "Earn your way up" : esc(fmtDate(state.dateKey))}</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${ladderTierOf(state.dateKey) ? "Career" : "Daily tournament"}</b>${ladderTierOf(state.dateKey) ? "" : esc(fmtDate(state.dateKey))}</span></div>
     <div><p class="eyebrow">${ladderTierOf(state.dateKey) ? "Career event" : "Today’s event"}</p>
       <div class="reel tier-reel"><div class="window" id="reel-tier"><div class="item">${esc(state.landing ? "–" : t.name)}</div></div></div>
     </div>
@@ -5620,7 +5621,7 @@ function viewEarnings(){
   const wins = car.events.filter(e => e.place === 1).length;
   const top10 = car.events.filter(e => e.place <= 10).length;
   return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Tournament history</b>Daily tournaments</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Tournament history</b></span></div>
     <div class="payout big"><span>Balance</span><b class="tnum">${fmtMoney(meBalance(meLoad()))}</b><small>Spend it on My Player’s skills.</small></div>
     <div class="statline"><div><b>${car.events.length}</b><span>Events</span></div><div><b>${wins}</b><span>Wins</span></div><div><b>${top10}</b><span>Top 10s</span></div><div><b>${car.events.length ? fmtMoney(Math.round(car.total / car.events.length)) : "$0"}</b><span>Won per event</span></div></div>
     ${car.events.length ? `<div class="ev-list">${car.events.map(e => `<div class="ev"><div><b>${esc(e.tier)}</b><small>${esc(e.course)}, ${esc(fmtDate(e.key))}</small></div><span class="tnum">${fmtPlace(e.place, e.tied)}</span><span class="tnum">${fmtTotal(e.total)}</span><b class="tnum">${fmtMoney(e.pay)}</b></div>`).join("")}</div>`
@@ -8218,7 +8219,10 @@ const FIELD_BONUS = 30;
    tier 49. Modeled on the fastest path (grind to about 1031 with the 15 results rating, then climb the ladder): about 24 hours
    with 60-second career rounds, 26 with 90. It was 20 + 2 a tier (about 7 hours), then 60 + 18 before results rating. */
 function fieldNeed(lv){ return 70 + 24 * lv; }
-const FIELD_GAMES = [["bh", "Backhand"], ["fh", "Forehand"], ["scr", "Scramble"], ["sbh", "New BH"], ["sfh", "New FH"], ["sscr", "New SCR"]];   // Putting has its own screen (the Putting Green)
+/* Kade, 2026-12-02: the pull-back games replace the timing-bar ones ("new ones replace old"), so Fieldwork has three tabs.
+   The bar games (bh, fh, scr) are still in the code but have no tab; a saved or linked old tab opens its pull-back game. */
+const FIELD_GAMES = [["sbh", "Backhand"], ["sfh", "Forehand"], ["sscr", "Scramble"]];   // Putting has its own screen (the Putting Green)
+const FIELD_OLD = {bh: "sbh", fh: "sfh", scr: "sscr"};
 function fieldG(){ if (FW2.ext) return "putt"; const g = SLING_GAMES[ui.fieldGame] || ui.fieldGame; return g === "putt" || g === "scr" ? g : "drive"; }
 function fieldHandK(){ return ui.fieldGame === "fh" || ui.fieldGame === "sfh" ? "fh" : "bh"; }
 const FIELD_GAPS = {
@@ -8298,7 +8302,11 @@ const FIELD_DIST = {
   scr:   [{id: "s", name: "40–70 ft",  lo: 40,  hi: 70,  m: .5}, {id: "m", name: "70–100 ft", lo: 70,  hi: 100, m: 1}, {id: "l", name: "100–140 ft", lo: 100, hi: 140, m: 1.5}],
   drive: [{id: "s", name: "230–290 ft", lo: 230, hi: 290, m: .75}, {id: "m", name: "300–360 ft", lo: 300, hi: 360, m: 1}, {id: "l", name: "380–450 ft", lo: 380, hi: 450, m: 1.5}],
 };
-function fieldDist(){ const g = fieldG(), id = (ui.fieldDist || {})[g] || "m"; return FIELD_DIST[g].find(d => d.id === id) || FIELD_DIST[g][1]; }
+/* The distance band: yours if you picked one, else the middle, or the short holes while the middle is past your reach
+   (Kade, 2026-12-02 cleanup: a new player opened Fieldwork on holes too long to reach). */
+function fieldDist(){ const g = fieldG(), L = FIELD_DIST[g], id = (ui.fieldDist || {})[g];
+  if (id) return L.find(d => d.id === id) || L[1];
+  return g === "drive" && L[1].lo > fieldMaxFt(fieldHandK()) ? L[0] : L[1]; }
 function fieldDistPick(){ const d = fieldDist(); return d.lo + Math.round(Math.random() * (d.hi - d.lo) / 5) * 5; }
 /* Skill (Kade, 2026-11-28): how far you can throw, the gaps you can hit and the putts that come easy all grow with the skill's
    level (tiers plus form), 0 at tier 0 to 1 at tier 50. */
@@ -8398,7 +8406,7 @@ function fieldBar(id, label, H, center, o){
   const reach = o && o.reach < 1 ? o.reach : 1, pc = v => (v * 100).toFixed(1) + "%";
   const sweet = c => reach < 1 || H.noLuck ? `<i class="focus-sweet${reach < 1 ? " fw-ghost" : ""}" style="left:${pc(c - H.band)};width:${pc(H.band * 2)}"></i>`
     : `<i class="focus-luck" style="left:${pc(c - H.band * FIELD_LUCK)};width:${pc(H.band * FIELD_LUCK * 2)};background:${fieldLuckGrad()}"></i>`;
-  return `<div class="fw-bar-wrap"><small>${label}</small><div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>Hole ${o.need} ft</b></i>` : sweet(center)}<i class="focus-mark"></i></div></div>`;
+  return `<div class="fw-bar-wrap">${label ? `<small>${label}</small>` : ""}<div class="focus-bar fw-bar${reach < 1 ? " short" : ""}" id="${id}">${reach < 1 ? `<i class="fw-lock" style="left:${pc(reach)}"><b>Hole ${o.need} ft</b></i>` : sweet(center)}<i class="focus-mark"></i></div></div>`;
 }
 function fieldSetup(){
   const g = fieldG(), k = fieldSkill();
@@ -8415,10 +8423,11 @@ function fieldSetup(){
   const ft = FS.putt, H = ct ? {band: .09, period: 1500 / .7, noLuck: true} : fieldHard(k, Math.max(.35, Math.min(1.3, 1.15 - (ft - (12 + 38 * fieldSf(k))) / 45)));
   // the green sits somewhere new on the bar every putt (Kade, 2026-11-28: "randomize the green every putt")
   if (FS.puttC == null){ const m = H.band + .04; FS.puttC = m + roll(1) * Math.max(0, 1 - 2 * m); }
-  return {k, ft, bars: [["fw-putt", ft + " ft", H, FS.puttC]], btn: ["Putt"]};
+  return {k, ft, bars: [["fw-putt", "", H, FS.puttC]], btn: ["Putt"]};   // the caption already gives the distance
 }
 
 function viewField(){
+  if (FIELD_OLD[ui.fieldGame]) ui.fieldGame = FIELD_OLD[ui.fieldGame];
   const g = fieldG(), S = fieldSetup(), k = S.k;
   const seg = (act, key, list, on) => `<div class="seg fw-seg">${list.map(([v, l]) => `<button type="button" class="${v === on ? "on" : ""}" data-act="${act}" data-${key}="${v}" aria-pressed="${v === on}">${l}</button>`).join("")}</div>`;
   const tab = fieldSling() || (g === "scr" ? "scr" : fieldHandK());
@@ -8428,7 +8437,7 @@ function viewField(){
   setTimeout(fieldStart, 0);
   // one screen, no scrolling; tap anywhere under the header to stop the marker (Kade, 2026-11-28)
   return `<div class="wrap fw-page${g === "putt" ? " no-tabs" : ""}" id="fw-page">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${g === "putt" ? "Putting Green" : "Fieldwork"}</b>Practice for skill points</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>${g === "putt" ? "Putting Green" : "Fieldwork"}</b></span></div>
     ${g === "putt" ? "" : `<div class="tabs shop-tabs" role="tablist">${FIELD_GAMES.map(([v, l]) => `<button role="tab" class="chip" aria-selected="${v === tab}" aria-pressed="${v === tab}" data-act="fieldGame" data-game="${v}">${l}</button>`).join("")}</div>`}
     ${fieldCardHTML(k)}
     <section class="fw-game">
@@ -8673,8 +8682,7 @@ function fw2dReady(){
   S.zoom = putt ? 1 + Math.max(0, (FS.putt || 20) - 10) / 30 : 1; S.f = S.f0 * S.zoom;
   Object.assign(S, {phase: "ready", t0: 0, gx, d: {x: gx + .3, y: 3, z: 1, bank: 0}, cam: fw2dHome(), hz: S.H * .36, pose: null, stamp: null, puff: null, fly: null, hit: null, post: null, shakeT: 0});
   const cap = document.getElementById("fw-cap"), g = fieldG();
-  if (cap) cap.textContent = g === "drive" ? (fieldHandK() === "fh" ? "Forehand" : "Backhand") + ` · ${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
-  if (cap && FW2.world && FW2.world.scene) cap.insertAdjacentHTML("beforeend", `<em class="fw-scene">${FW2.world.scene.name}</em>`);
+  if (cap) cap.textContent = g === "drive" ? `${fieldHole().shape} · ${fieldHole().len} ft` : g === "scr" ? `${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft` : (FS.putt || 20) + " ft putt" + (FS.run ? ` · ${FS.run} in a row` : "");
   const st = document.getElementById("fw-stamp"); if (st) st.className = "fw-stamp";
   cancelAnimationFrame(FW2.raf);
   const loop = now => { if ((state.screen !== "field" && !FW2.ext) || !document.getElementById("fw-canvas")) return; fw2dStep(now); fw2dDraw(now); FW2.raf = requestAnimationFrame(loop); };
@@ -9434,7 +9442,7 @@ function viewRunner(){
     <div class="comp-stage" id="run-stage">
       <canvas id="run-canvas" aria-label="Disc Runner. Tap to throw, then drag left or right to steer around the trees."></canvas>
     </div>
-    <p class="comp-msg" id="run-msg" aria-live="polite">Tap to throw, then drag to steer.</p>
+    <p class="comp-msg" id="run-msg" aria-live="polite"></p>
     <div class="statline comp-stats">
       <div><b id="rs-best" class="tnum">${me.runnerBest ? me.runnerBest.toLocaleString("en-US") + " ft" : "–"}</b><span>Longest flight</span></div>
       <div><b id="rs-today" class="tnum">${d.best ? d.best.toLocaleString("en-US") + " ft" : "–"}</b><span>Today’s best</span></div>
@@ -10518,7 +10526,7 @@ function viewVotes(){
   }
   function k2(k){ return {bh: "BH", fh: "FH", c1: "C1X", c2: "C2"}[k]; }
   return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Player Ratings</b>Vote on the numbers</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Player Ratings</b></span></div>
     <label class="me-name"><span>Your name, shown with your votes</span><input id="vt-name" maxlength="20" autocomplete="off" placeholder="Your name" value="${esc(vtName())}"></label>
     <div class="tabs" role="tablist">${tabs.map(([t, l]) => `<button class="chip" data-vt="tab" data-tab="${t}" role="tab" aria-selected="${vt.tab === t}" aria-pressed="${vt.tab === t}">${l}</button>`).join("")}</div>
     ${vt.note ? `<p class="vt-note" role="status">${esc(vt.note)}</p>` : ""}
@@ -10919,7 +10927,7 @@ function viewFriends(){
   const u = sbUser();
   if (u && fr.status === "idle") frLoad();
   if (!u) fr.status = "out";
-  const bar = `<div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Friends</b>${u ? esc(u.email) : "Sign in to play together"}</span></div>`;
+  const bar = `<div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Friends</b>${u ? esc(u.email) : ""}</span></div>`;
   const note = fr.note ? `<p class="vt-note" role="status">${esc(fr.note)}</p>` : "";
   if (!u) return `<div class="wrap">${bar}${note}
     <div class="fr-box"><h2 class="section-h">Sign in with your email</h2>
@@ -11541,7 +11549,7 @@ function viewHome(){
   return `<div class="wrap park-wrap hub">
     <header class="park-head">${moneyChip()}<h1>18 Down</h1><button class="gear-btn" id="settings" data-act="go" data-screen="settings" aria-label="Settings">${ico("gear")}</button></header>
     ${lvl ? `<section class="hub-hero slim" aria-label="Career">
-      <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} fans</small><b>${esc(lvl.name)}</b>${cur ? `<span>${esc(cur.name)} in progress</span>` : ""}</button>
+      <button class="hub-go" id="hub-ladder" data-act="go" data-screen="ladder"><small>Career${P ? ` · ★${P}` : ""} · ${(L.fans || 0).toLocaleString("en-US")} ${L.fans === 1 ? "fan" : "fans"}</small><b>${esc(lvl.name)}</b></button>
       <div class="hub-btns"><button class="btn primary" id="hub-play" data-act="careerEvent" data-id="${can.id}">${cur ? "Resume" : can.home ? `Play ${esc(can.name)}${tripCost(can, me.home || "").total ? " · " + fmtMoney(tripCost(can, me.home || "").total) : ""}` : "Events"}</button><button class="btn hub-mgr" id="hub-manager" data-act="go" data-screen="manager">Manager</button></div>
       ${!cur && !L.played ? `<p class="hub-hint">New? Start with the Mini.</p>` : ""}
       ${typeof hubGoalHTML === "function" ? hubGoalHTML(lvl) : ""}
@@ -11550,7 +11558,7 @@ function viewHome(){
     <div class="park-box"><section class="park${PL.s < .82 ? " compact" : ""}" style="${lookStyle(me)};--pkr:${(360 / PL.H).toFixed(4)}" aria-label="The park. Pick where to go.">
       ${parkSVG(PL.H, PL.R, PL.W)}
       ${spot("runner", "runner", "s-woods", "Disc Runner", n.runner)}
-      ${spot("field", "field", "s-field", "Fieldwork", n.field, ' data-game="bh"')}
+      ${spot("field", "field", "s-field", "Fieldwork", n.field, ' data-game="sbh"')}
       ${spot("area-putt", "field", "s-green", "Putting Green", n.putt, ' data-game="putt"')}
       ${spot("area-board", "go", "s-board" + (n.tourneyOpen ? " live" : ""), "Tournaments", n.board, ' data-screen="bulletin"')}
       ${n.tourneyOpen ? `<span class="pin-pulse" aria-hidden="true" style="${SP.pin}"></span>` : ""}
@@ -11561,7 +11569,9 @@ function viewHome(){
   </div>`;
 }
 
-/* Settings: sound, your name, home area, links to the rest, and a career reset. One screen, no scrolling. */
+/* Settings: sound, your name, Player Ratings and account, and a career reset. One screen, no scrolling. Home area,
+   Collection, Achievements and the Career ladder have their own homes (Career Manager, Tournaments), so they aren't
+   repeated here (2026-12-02 cleanup). */
 function viewSettings(){
   const me = meLoad(), muted = typeof SFX !== "undefined" && SFX.muted;
   const row = (label, ctl) => `<div class="set-row"><span>${label}</span>${ctl}</div>`;
@@ -11572,13 +11582,9 @@ function viewSettings(){
       ${row("Sound", `<button class="set-toggle ${muted ? "" : "on"}" id="set-sound" data-act="setSound" aria-pressed="${!muted}"><i></i>${muted ? "Off" : "On"}</button>`)}
       <label class="set-row"><span>Name</span><input id="me-name" maxlength="20" autocomplete="off" placeholder="My Player" value="${esc(me.name || "")}" data-act-input="me-name"></label>
     </section>
-    ${typeof homeAreaHTML === "function" ? homeAreaHTML() : ""}
     <section class="set-card">
       ${link("Player Ratings", "go", ' data-screen="votes"')}
       ${link("Friends and account", "go", ' data-screen="friends"')}
-      ${link("Collection", "go", ' data-screen="collection"')}
-      ${link("Achievements", "go", ' data-screen="achievements"')}
-      ${link("Career ladder", "go", ' data-screen="ladder"')}
     </section>
     <button class="btn small set-reset ${ui.resetSure ? "danger" : ""}" id="set-reset" data-act="resetCareer">${ui.resetSure ? "Tap again: back to Mini, fans to 0" : "Reset career"}</button>
   </div>`;
@@ -11589,13 +11595,12 @@ function viewBulletin(){
   const status = ts && ts.done ? `${ico("trophy", "Finished")} <em class="tnum">${esc(fmtPlace(ts.place, ts.tied))}</em> · ${esc(fmtMoney(ts.pay))}`
     : ts && ts.scores && ts.scores.length ? `${ico("play", "In progress")} Round ${ts.scores.length + 1}` : `${ico("same", "Same event and field for everyone today")}`;
   return `<div class="wrap">
-    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Tournaments</b>The bulletin board</span></div>
+    <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Tournaments</b></span></div>
     <section class="cork" aria-label="Bulletin board">
       <button class="flyer f-career" id="career" data-act="go" data-screen="ladder">
         <i class="tack" aria-hidden="true"></i>
         <span class="flyer-kicker">Career</span>
         <b class="flyer-title">${typeof ladderLoad === "function" ? esc(LADDER[ladderLoad().level].name) : "Career"}</b>
-        <span class="flyer-status">${ico("trophy")} Earn your way up</span>
       </button>
       <button class="flyer f-tour${ts && ts.done ? "" : " live"}" id="daily" data-act="tourney">
         <i class="tack" aria-hidden="true"></i>
@@ -11982,7 +11987,7 @@ function streakDaily(key){
   storeSet("18down.streak", JSON.stringify(s));
   if (s.count >= 7 && typeof achieve === "function") achieve("streak7");
   if (s.count >= 30 && typeof achieve === "function") achieve("streak30");
-  habitNews(s.count > 1 ? `${s.count}-day Classic streak` : "Streak started: play tomorrow's Classic to keep it going");
+  habitNews(s.count > 1 ? `${s.count}-day Classic streak` : "Classic streak started");
 }
 
 /* ----- Weekly challenges ----- */
@@ -12136,7 +12141,7 @@ function collAdd(ids){
   for (const id of ids) if (id && id !== "me" && SEASON_BY_ID.has(id) && !have.has(id)){ have.add(id); added++; }
   if (!added) return;
   storeSet("18down.coll", JSON.stringify([...have]));
-  habitNews(`${added} new season${added === 1 ? "" : "s"} for your collection (${have.size} of ${SEASONS.length})`);
+  habitNews(`+${added} to your collection`);
   if (have.size >= 25) achieve("coll25");
   if (have.size >= 100) achieve("coll100");
   if (have.size >= 250) achieve("coll250");
@@ -12285,7 +12290,7 @@ function achieve(id){
   const a = achvLoad(); if (a[id]) return;
   const def = ACHV_BY_ID.get(id); if (!def) return;
   a[id] = todayKey(); storeSet("18down.achv", JSON.stringify(a));
-  habitNews(`Achievement: ${def.name}. ${def.how}.`);
+  habitNews(`★ ${def.name}`);   // the Achievements screen says how
   // on the practice screens nothing shows the round's news, so pop it up there
   if (["field", "comp", "runner", "me", "home", "settings", "ladder", "manager", "achievements"].includes(state.screen)){ ui.notice = "★ Achievement: " + def.name; showToast(); }
 }
