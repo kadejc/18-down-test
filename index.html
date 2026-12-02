@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 806a025 -->
+<!-- 18 Down test build: branch graphics, commit f8ec7cd -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -609,10 +609,10 @@ summary { cursor: pointer; font-family: var(--label); font-weight: 700; font-siz
 .hot { position: absolute; border: 0; background: transparent; cursor: pointer; border-radius: 8px; padding: 0; }
 .hot:hover, .hot:focus-visible { background: rgba(255,255,255,.14); outline: 2px dashed var(--chalk); outline-offset: -2px; }
 .h-discs { left: 2%; top: 14%; width: 33%; height: 48%; }
-.h-rating { left: 36%; top: 15%; width: 22%; height: 24%; }
+
 .h-rack { left: 64%; top: 10%; width: 34%; height: 56%; }
-.h-counter { left: 0; top: 74%; width: 18%; height: 26%; }
-.h-register { left: 14%; top: 60%; width: 20%; height: 40%; }
+
+.h-flyer { left: 2%; top: 76%; width: 30%; height: 23%; }
 .shop-tabs { margin-top: 16px; }
 .shop-panel { display: grid; gap: 14px; margin-top: 12px; }
 .shop-panel .tag { font-family: var(--label); font-weight: 700; }
@@ -1848,6 +1848,21 @@ html, body { margin: 0; }
 .hub-skin-sw .swatch, .set-skin .swatch { width: 30px; height: 30px; }
 .hub-skin .btn { flex: none; }
 .set-skin { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+/* Kade, 2026-12-02: "freeze the tabs at the top and leave the whole shelf the same size no matter how many discs are in it".
+   The shelf is always half the screen; its tabs stay put and only the items scroll, with the Buy bar at the bottom. */
+.shop-page.open { padding-bottom: 52vh; }
+.shop-sheet { height: 50vh; max-height: none; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.shop-sheet > .sh-grid, .shop-sheet > .sh-skills { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding: 4px 2px 8px 0; }
+.shop-sheet > .sh-parts, .shop-sheet > .sh-sets, .shop-sheet > .sh-coach { flex: none; }
+.shop-sheet .sh-close { position: absolute; top: 10px; right: 12px; margin: 0; }
+.shop-sheet .sh-buy { position: static; flex: none; margin: 0 -14px calc(-14px - env(safe-area-inset-bottom, 0px)); }
+/* no transform on the shelf when it's up: a transform would trap the i pop-ups (position: fixed) inside it */
+.shop-sheet { left: 0; right: 0; margin-inline: auto; transform: none; overflow: visible; }
+.shop-sheet.rise { animation: sh-rise2 .28s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes sh-rise2 { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce){ .shop-sheet.rise { animation: none; } }
+.sh-buy b { min-width: 3em; }
+.sh-buy .btn { min-width: 0; padding-inline: 12px; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -6516,13 +6531,11 @@ app.addEventListener("click", ev => {
     startPlayoff();
   } else if (act === "finishTourney"){
     finishTourney();
-  } else if (act === "earnings"){
+  } else if (act === "earnings"){   // the Pro Shop had the receipt and history; history has its own screen (2026-12-02)
     state = fresh();
-    ui.shopTab = "receipt";
-    state.screen = "me";
+    state.screen = "earnings";
     render();
-    const hEl = document.getElementById("history");
-    if (hEl) hEl.scrollIntoView({block: "start"}); else window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   } else if (act === "daily"){
     const key = dailyKey(new Date());
     const saved = dailySaved(key);
@@ -11720,10 +11733,10 @@ function viewBulletin(){
 
 /* ---------- Pro shop (My Player) ----------
    Kade, 2026-12-02: "completely rework the pro shop. I want the least amount of text and I want it to feel like a shop
-   experience." The shop is the screen: tap the disc wall, the clothes rack, the counter (lessons) or the register
-   and that spot's shelf slides up from the bottom. Items are pictures with a price tag; tapping one puts it on My Player in
+   experience." The shop is the screen: tap the disc wall, the clothes rack or the lessons flyer
+   (Kade, 2026-12-02: "add a flyer for lessons") and that spot's shelf slides up from the bottom. Items are pictures with a price tag; tapping one puts it on My Player in
    the shop (tried on, not bought), and the shelf's Buy button buys it. Lessons are icons with prices; the i says how they work. */
-const SHOP_SPOTS = ["discs", "gear", "skills", "receipt"];   // no mirror (Kade, 2026-12-02): skin is picked at the start and in Settings
+const SHOP_SPOTS = ["discs", "gear", "skills"];   // no receipt (Kade, 2026-12-02); history has its own screen   // no mirror (Kade, 2026-12-02): skin is picked at the start and in Settings
 const SHOP_POSE = {a: 270, ha: 270, hip: [0, 50, 0], spine: [0, 27, 0], FR: [-6, 0, 0], FL: [6, 0, 0],
   R: {h: [-17, 48, -6], bend: [-1, -.3, 0]}, L: {h: [15, 47, -4], bend: [1, -.3, 0]}, face: [0, 0, -1], pivot: 0, pivotR: 0, disc: true};
 /* What My Player has on in the shop: his own look, plus whatever he's trying on. */
@@ -11734,8 +11747,7 @@ function shopLook(me){
   return L;
 }
 function viewMe(){
-  const me = meLoad(), bal = meBalance(me), car = career(), spot = SHOP_SPOTS.includes(ui.shopTab) ? ui.shopTab : null;
-  const day = dailyKey(new Date()), paidToday = me.bonus.day === day && typeof me.bonus.paid === "number" ? me.bonus.paid : 0;
+  const me = meLoad(), bal = meBalance(me), spot = SHOP_SPOTS.includes(ui.shopTab) ? ui.shopTab : null;
   const hot = (cls, t, label) => `<button class="hot ${cls}${spot === t ? " on" : ""}" data-act="shopTab" data-tab="${t}" aria-label="${label}"></button>`;
   const tag = (price, can) => `<span class="sh-tag${can ? "" : " no"}">${fmtMoney(price)}</span>`;
   // one shelf item: its picture, then a check if it's on, nothing if owned, else its price tag
@@ -11750,7 +11762,7 @@ function viewMe(){
     const price = c ? c.p : d.price, lk = prestigeLocked(it), can = !lk && bal >= price;
     return `<div class="sh-buy"><b>${esc(c ? c.n : d.name)}</b>
       <button class="btn primary" data-act="${c ? "clothBuy" : "discBuy"}" ${can ? "" : "disabled"}>${lk ? esc(lockWhy(it)) : can ? "Buy " + fmtMoney(price) : fmtMoney(price)}</button>
-      <button class="sh-x" data-act="${c ? "clothCancel" : "discCancel"}" aria-label="Put it back">×</button></div>`;
+      ${lk ? tip(it) : ""}<button class="sh-x" data-act="${c ? "clothCancel" : "discCancel"}" aria-label="Put it back">×</button></div>`;   // a locked one: try it on, and the i says how to unlock it
   };
   // the sets (Shop, Gold, then one per prestige) on both the disc wall and the rack (Kade, 2026-12-02: "discs should have
   // the prestige tabs as well"); a special item has an i that says what opens it
@@ -11783,15 +11795,6 @@ function viewMe(){
     shelf = `<div class="sh-coach" role="group" aria-label="Coach">${COACHES.map(c => { const open = coachOpen(c), on = co.id === c.id;
         return `<button class="${on ? "on" : ""}${open ? "" : " locked"}" data-act="coach" data-id="${c.id}" ${open ? "" : `aria-disabled="true"`} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}</button>`; }).join("")}${how}</div>
       <div class="sh-skills">${SLOTS.map(k => `<div class="sh-sk"><span class="sh-sk-who s-${k}"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></span>${btn("yt", k, ico("play", "YouTube"))}${btn("clinic", k, ico("same", "Clinic"))}${btn("lesson", k, ico("trophy", "Lesson"))}</div>`).join("")}</div>`;
-  } else if (spot === "receipt"){
-    shelf = `<div class="receipt">
-        <p class="rc-head">18 DOWN PRO SHOP<br><small>${esc(meName(me))} · ${esc(fmtDate(day))}</small></p>
-        ${[["Tournaments", car.total], ["Mini", me.miniTotal || 0], ["Classic", me.classicTotal || 0], ["Putting green", me.bonusTotal || 0], ["Distance Comp", me.compTotal || 0], ["Disc Runner coins", me.runnerTotal || 0], ["Friend contests", me.contestNet || 0], ["Teaching", me.teachTotal || 0], ["Skills and re-spins", -((me.spent || 0) - (me.discSpent || 0) - (me.clothSpent || 0))], ["Discs", -(me.discSpent || 0)], ["Clothes", -(me.clothSpent || 0)]]
-          .map(([l, v]) => `<div class="rc-line"><span>${l}</span><i></i><b class="tnum">${v < 0 ? "−" + fmtMoney(-v) : fmtMoney(Math.abs(v))}</b></div>`).join("")}
-        <div class="rc-line rc-total"><span>Balance</span><i></i><b class="tnum">${fmtMoney(bal)}</b></div>
-        <p class="rc-foot">Putting today ${fmtMoney(paidToday)}. Thanks for shopping local.</p>
-      </div>
-      ${historyHTML()}`;
   }
   const rise = ui.shopRise; ui.shopRise = false;
   return `<div class="wrap wide shop-page${spot ? " open" : ""}">
@@ -11799,12 +11802,10 @@ function viewMe(){
     <section class="shop-stage" id="me-fig" style="${lookStyle({look: shopLook(me)})}">
       <canvas id="shop-canvas" aria-label="${esc(meName(me))} standing in the pro shop"></canvas>
       ${hot("h-discs", "discs", "Disc wall")}
-      ${hot("h-rating", "skills", "Lessons")}
       ${hot("h-rack", "gear", "Clothes rack")}
-      ${hot("h-counter", "skills", "Lessons at the counter")}
-      ${hot("h-register", "receipt", "Register: receipt and history")}
+      ${hot("h-flyer", "skills", "Lessons flyer")}
     </section>
-    ${spot ? `<section class="shop-sheet${rise ? " rise" : ""} sh-${spot}" role="dialog" aria-label="${{discs: "Disc wall", gear: "Clothes rack", skills: "Lessons", receipt: "Register"}[spot]}">
+    ${spot ? `<section class="shop-sheet${rise ? " rise" : ""} sh-${spot}" role="dialog" aria-label="${{discs: "Disc wall", gear: "Clothes rack", skills: "Lessons"}[spot]}">
       <button class="sh-close" data-act="shopTab" data-tab="" aria-label="Close">×</button>
       ${shelf}
       ${tryBar()}
@@ -11905,7 +11906,7 @@ function drawShop(){
   const cv = document.getElementById("shop-canvas"); if (!cv) return;
   // the shop fills the screen; with a shelf up it shrinks so My Player stays in sight above the shelf
   const W = cv.parentElement.clientWidth, vh = window.innerHeight || 800, open = !!document.querySelector(".shop-sheet");
-  const H = Math.round(open ? Math.max(220, Math.min(W * .9, vh * .4)) : Math.max(280, Math.min(W * 1.9, vh - 110)));
+  const H = Math.round(open ? Math.max(200, Math.min(W * .9, vh * .38)) : Math.max(280, Math.min(W * 1.9, vh - 110)));
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -11972,6 +11973,20 @@ function drawShop(){
   g.fillStyle = "#9fe0b0"; g.fillRect(rg.x + rg.w * 0.12, rg.y + rg.h * 0.15, rg.w * 0.76, rg.h * 0.32);
   g.fillStyle = "#10272a"; g.font = `700 ${Math.round(rg.h * 0.28)}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.textAlign = "center";
   g.fillText(fmtMoney(meBalance(me)), rg.x + rg.w / 2, rg.y + rg.h * 0.32);
+  // the lessons flyer taped to the counter: tap it for lessons
+  { const fw = Math.min(W * 0.25, 120), fh = Math.min(H * 0.2, fw * 1.15), fx = W * 0.04, fy = H * 0.775;
+    g.save(); g.translate(fx + fw / 2, fy + fh / 2); g.rotate(-0.05);
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(-fw / 2 + 3, -fh / 2 + 4, fw, fh);
+    g.fillStyle = "#fbf3d6"; g.fillRect(-fw / 2, -fh / 2, fw, fh); g.strokeStyle = col.ink; g.lineWidth = 1.2; g.strokeRect(-fw / 2, -fh / 2, fw, fh);
+    g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(-fw * .18, -fh / 2 - 5, fw * .36, 10);   // tape
+    g.fillStyle = "#e0483a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `400 ${Math.round(fw * 0.19)}px Shrikhand, Georgia, serif`; g.fillText("Lessons", 0, -fh * .26);
+    // a disc into the chains
+    const bk = fh * .16; g.strokeStyle = col.ink; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -fh * .08); g.lineTo(0, fh * .16); g.moveTo(-bk * .7, -fh * .08); g.lineTo(bk * .7, -fh * .08); g.moveTo(-bk * .6, fh * .06); g.lineTo(bk * .6, fh * .06); g.stroke();
+    g.fillStyle = "#ffd23f"; g.beginPath(); g.ellipse(-bk * 1.3, -fh * .02, bk * .45, bk * .2, -0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    // tear-off tabs along the bottom
+    g.strokeStyle = "rgba(16,39,42,.5)"; g.lineWidth = 1; for (let i = 1; i < 6; i++){ const x = -fw / 2 + fw * i / 6; g.beginPath(); g.moveTo(x, fh * .3); g.lineTo(x, fh / 2); g.stroke(); }
+    g.setLineDash([2, 2]); g.beginPath(); g.moveTo(-fw / 2, fh * .3); g.lineTo(fw / 2, fh * .3); g.stroke(); g.setLineDash([]);
+    g.restore(); }
   g.fillStyle = "#f4ecd6"; g.fillRect(rg.x + rg.w * 0.3, rg.y - 8, rg.w * 0.4, 9);
 }
 
