@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit a5a97e8 -->
+<!-- 18 Down test build: branch graphics, commit 7158174 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8540,8 +8540,9 @@ function fieldResult(S){
     if (!X.through){ R.kind = "tree"; R.ft = 0; q = 0; R.text = "Tree · still in the rough"; }
     else {
       R.land = X.land; R.ft = X.toB; R.long = X.land.z > L.dist;
-      q = X.toB <= 11 ? 3 : X.toB <= 20 ? 2 : 1;
-      R.kind = Math.hypot(X.land.x, X.land.z - L.dist) <= fieldSlingZone(k).hole ? "in" : X.toB <= 20 ? "near" : "off";   // in the basket: within 2 to 4 ft by skill
+      // Kade, 2026-12-02: "make it so you have to park it to be good": only Parked (inside 11 ft) counts; 12 to 20 ft is a miss now
+      q = X.toB <= 11 ? 3 : 1;
+      R.kind = Math.hypot(X.land.x, X.land.z - L.dist) <= fieldSlingZone(k).hole ? "in" : X.toB <= 11 ? "near" : "off";   // in the basket: within 2 to 4 ft by skill
       R.text = R.kind === "in" ? "In the basket!" : R.kind === "near" ? `${fieldNear(R.ft) || "Close"} · ${R.ft} ft from the basket` : `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
     }
     R.q = q; R.pts = q === 0 ? 0 : gap.pts[3 - q];
