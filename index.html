@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 9904e2e -->
+<!-- 18 Down test build: branch graphics, commit cc78a8b -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8297,17 +8297,23 @@ function fwSfx(name, a){
 }
 /* Practice distances (Kade, 2026-11-28: "practice specific distances for more or less points"). Each game has three; the
    attempt's points are multiplied by m (rounded), and longer ones are harder: a smaller green and a faster marker. */
+// drive short band: was 230 to 290; a tier 0 reach (220 BH, 200 FH) got no hole it could reach (2026-12-02)
 const FIELD_DIST = {
   putt:  [{id: "s", name: "10–20 ft",  lo: 10,  hi: 20,  m: .5}, {id: "m", name: "20–33 ft",  lo: 20,  hi: 33,  m: 1}, {id: "l", name: "33–66 ft",  lo: 33,  hi: 66,  m: 2}],
   scr:   [{id: "s", name: "40–70 ft",  lo: 40,  hi: 70,  m: .5}, {id: "m", name: "70–100 ft", lo: 70,  hi: 100, m: 1}, {id: "l", name: "100–140 ft", lo: 100, hi: 140, m: 1.5}],
-  drive: [{id: "s", name: "230–290 ft", lo: 230, hi: 290, m: .75}, {id: "m", name: "300–360 ft", lo: 300, hi: 360, m: 1}, {id: "l", name: "380–450 ft", lo: 380, hi: 450, m: 1.5}],
+  drive: [{id: "s", name: "180–290 ft", lo: 180, hi: 290, m: .75}, {id: "m", name: "300–360 ft", lo: 300, hi: 360, m: 1}, {id: "l", name: "380–450 ft", lo: 380, hi: 450, m: 1.5}],
 };
-/* The distance band: yours if you picked one, else the middle, or the short holes while the middle is past your reach
-   (Kade, 2026-12-02 cleanup: a new player opened Fieldwork on holes too long to reach). */
+/* The distance band: yours if you picked one this visit, else the best for your skill (Kade, 2026-12-02: "default to the
+   distance best used for the skill level"): on drives the longest band you can reach at least 20 ft into, which pays the
+   most, else the short one; Scramble and putts the middle. */
 function fieldDist(){ const g = fieldG(), L = FIELD_DIST[g], id = (ui.fieldDist || {})[g];
   if (id) return L.find(d => d.id === id) || L[1];
-  return g === "drive" && L[1].lo > fieldMaxFt(fieldHandK()) ? L[0] : L[1]; }
-function fieldDistPick(){ const d = fieldDist(); return d.lo + Math.round(Math.random() * (d.hi - d.lo) / 5) * 5; }
+  if (g !== "drive") return L[1];
+  const mx = fieldMaxFt(fieldHandK()); return [...L].reverse().find(d => d.lo + 20 <= mx) || L[0]; }
+/* A hole's length in the band; drives stop at your reach (a 290 ft hole at a 282 ft reach was all red), unless the whole
+   band is past it, which shows the "skill too low" note. */
+function fieldDistPick(){ const d = fieldDist(), hi = fieldG() === "drive" && fieldMaxFt(fieldHandK()) >= d.lo ? Math.min(d.hi, fieldMaxFt(fieldHandK())) : d.hi;
+  return d.lo + Math.floor(Math.random() * (hi - d.lo) / 5 + 1e-9) * 5; }
 /* Skill (Kade, 2026-11-28): how far you can throw, the gaps you can hit and the putts that come easy all grow with the skill's
    level (tiers plus form), 0 at tier 0 to 1 at tier 50. */
 function fieldSf(k){ return Math.max(0, Math.min(1, meLv(meLoad(), k) / ME_TIERS)); }
@@ -8658,6 +8664,10 @@ function fw2dWorld(){
   const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
   const clear = t => t.gapTree || t.wall || (gap ? Math.min(segD(t.x, t.z, 0, 0, gap.x, gap.z), segD(t.x, t.z, gap.x, gap.z, 0, basket)) > gap.half + 3 : !(g !== "drive" && Math.abs(t.x) < 6 && t.z > -4 && t.z < basket));
   FW2.world = {key, g, basket, gap, cx, bx, trees: trees.filter(t => (t.gapTree || t.wall || Math.hypot(t.x - bx, t.z - basket) > 32) && Math.abs(t.x - cx(t.z)) > (g === "drive" ? fieldHole().half + 2 : 0) && clear(t))};
+  // A lane for the pull-back drive (Kade, 2026-12-02: an S-curve "impossible bh without going through the trees"): some
+  // S-curves left only 2 to 4 degrees of aim between the trees, because the disc's own flight doesn't follow the fairway.
+  // Find the aim whose flight lands nearest the basket and clear the trees within 12 ft of that flight.
+  if (g === "drive" && fieldSling()) FW2.world.trees = FW2.world.trees.filter(fieldSlingLane(FW2.world));
   // the look for this hole (graphics branch: see GRAPHICS_PLAN.md and scenes.js)
   if (typeof fwPickScene === "function"){ const r2 = mulberry32(hashStr("scene|" + key)); FW2.world.scene = (ui.fwScene && FW_SCENES[ui.fwScene]) || fwPickScene(r2); fwDress(FW2.world, r2); }
   return FW2.world;
@@ -8939,6 +8949,14 @@ function fieldSlingPath(a, d, power, hand, scr, bend){
   };
 }
 function fieldSlingScrMax(k){ return SCR_MAX * (.85 + .15 * fieldSf(k)); }
+/* The natural flight to this drive hole's basket for your hand and reach; returns a test that keeps trees off it. */
+function fieldSlingLane(Wd){
+  const h = fieldHole(), hand = fieldHandK(), mx = fieldMaxFt(hand), ft = Math.min(mx, h.len), p = Math.max(0, Math.min(1, (ft / mx - .25) / .75)), bend = fieldSlingShape();
+  let best = null;
+  for (let a = -.6; a <= .6; a += .01){ const P = fieldSlingPath(a, ft, p, hand, false, bend), e = P(1), d = Math.hypot(e.x - Wd.bx, e.z - h.len); if (!best || d < best.d) best = {d, P}; }
+  const pts = []; for (let u = 0; u <= 1; u += .02) pts.push(best.P(u));
+  return t => !pts.some(q => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 12);
+}
 /* The pull: {power 0-1, a radians, + to the right}; null for a pull too short to throw. */
 function fieldSlingAim(D){
   const dx = D.x - D.x0, dy = D.y - D.y0; if (dy < 10) return null;
