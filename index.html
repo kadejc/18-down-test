@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 84c15ad -->
+<!-- 18 Down test build: branch graphics, commit a807d3b -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6343,7 +6343,11 @@ function render(focusId){
   if (state.mode === "ctc" && typeof CT !== "undefined" && CT && !CT.team) ctDraftSave();
   rendering = true;
   if (typeof CT !== "undefined" && CT && !(CT_GAMES[CT.game].screens || [CT_GAMES[CT.game].screen]).includes(state.screen)) CT = null;   // walking away from a contest's game ends that sitting
+  // a list marked data-keep-scroll stays where it was when it's drawn again with the same key (Kade, 2026-12-02: tapping a
+  // disc on the shelf scrolled it back to the top)
+  const keepScroll = [...app.querySelectorAll("[data-keep-scroll]")].map(e => [e.dataset.keepScroll, e.scrollTop]);
   app.innerHTML = views[state.screen]();
+  for (const [k, top] of keepScroll){ const e = app.querySelector(`[data-keep-scroll="${k}"]`); if (e) e.scrollTop = top; }
   rendering = false;
   frameScreen();
   paintDiscs();
@@ -11779,13 +11783,13 @@ function viewMe(){
   if (spot === "discs"){
     const all = DISCS.map((d, i) => i).filter(i => inTab(DISCS[i]) && (discOwned(me, i) || !DISCS[i].gone));
     const own = all.filter(i => discOwned(me, i)), sale = all.filter(i => !discOwned(me, i)).sort((a, b) => DISCS[a].price - DISCS[b].price);
-    shelf = `${sets}<div class="sh-grid">${own.concat(sale).map(i => wrapTip(discItem(i), DISCS[i])).join("")}</div>`;
+    shelf = `${sets}<div class="sh-grid" data-keep-scroll="discs|${gt}">${own.concat(sale).map(i => wrapTip(discItem(i), DISCS[i])).join("")}</div>`;
   } else if (spot === "gear"){
     const part = ["cap", "shirt", "pants"].includes(ui.gearPart) ? ui.gearPart : "cap";
     const idx = CLOTHES[part].map((x, i) => i).filter(i => inTab(CLOTHES[part][i]));
     const list = idx.filter(i => clothOwned(me, part, i)).concat(idx.filter(i => !clothOwned(me, part, i)).sort((a, b) => CLOTHES[part][a].p - CLOTHES[part][b].p));
     shelf = `<div class="sh-parts" role="tablist" aria-label="Clothes">${[["cap", "Hats"], ["shirt", "Shirts"], ["pants", "Bottoms"]].map(([p, l]) => `<button role="tab" class="sh-part${p === part ? " on" : ""}" data-act="gearPart" data-part="${p}" aria-selected="${p === part}" aria-label="${l}">${clThumb(me, p, me.look[p])}</button>`).join("")}</div>
-      ${sets}<div class="sh-grid">${list.map(i => wrapTip(clothItem(part, i), CLOTHES[part][i])).join("")}</div>`;
+      ${sets}<div class="sh-grid" data-keep-scroll="gear|${gt}|${part}">${list.map(i => wrapTip(clothItem(part, i), CLOTHES[part][i])).join("")}</div>`;
   } else if (spot === "skills"){
     const co = coachNow();
     const btn = (kind, k, icon) => { const c = kind === "lesson" ? co : null, open = wheelOpen(me, kind, k), left = wheelLeft(me, kind), price = wheelCost(me, kind, c), can = open && left && bal >= price;
@@ -11797,7 +11801,7 @@ function viewMe(){
       `<button class="linkish" data-act="ratings">Ratings, scoring, and sources</button>`]), "How lessons work");
     shelf = `<div class="sh-coach" role="group" aria-label="Coach">${COACHES.map(c => { const open = coachOpen(c), on = co.id === c.id;
         return `<button class="${on ? "on" : ""}${open ? "" : " locked"}" data-act="coach" data-id="${c.id}" ${open ? "" : `aria-disabled="true"`} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}</button>`; }).join("")}${how}</div>
-      <div class="sh-skills">${SLOTS.map(k => `<div class="sh-sk"><span class="sh-sk-who s-${k}"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></span>${btn("yt", k, ico("play", "YouTube"))}${btn("clinic", k, ico("same", "Clinic"))}${btn("lesson", k, ico("trophy", "Lesson"))}</div>`).join("")}</div>`;
+      <div class="sh-skills" data-keep-scroll="skills">${SLOTS.map(k => `<div class="sh-sk"><span class="sh-sk-who s-${k}"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></span>${btn("yt", k, ico("play", "YouTube"))}${btn("clinic", k, ico("same", "Clinic"))}${btn("lesson", k, ico("trophy", "Lesson"))}</div>`).join("")}</div>`;
   }
   const rise = ui.shopRise; ui.shopRise = false;
   return `<div class="wrap wide shop-page${spot ? " open" : ""}">
