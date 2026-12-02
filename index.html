@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 147a381 -->
+<!-- 18 Down test build: branch graphics, commit a5a97e8 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8946,7 +8946,7 @@ function fieldSlingScr(a, carry, G, dist, hand){
    being in the circle, yellow having a chance of being in the circle and red being too long and short"; then "there's no
    green. Drop the marker that travels up. The white dropout should be the power level"). The pull only aims. Once it's far
    enough back, a line appears along the flight, full power at the far end and the weakest at your hand, colored by length:
-   green carries the right distance (lands level with circle 1 on drives, within a few feet of the basket on Scramble),
+   green carries the right distance (within 8 to 16 ft of it on drives by skill, 3 to 6 ft on Scramble),
    yellow is a chance of the right length (90% next to the green down to 10% at its outer edge), red too long or short.
    Length only, trees too: when the colors also needed the aim, the green showed only inside a few degrees of aim and was
    rarely seen; the aim is still yours, so a green that is aimed off lands off to the side. The colors turn white from the
@@ -8955,7 +8955,9 @@ function fieldSlingScr(a, carry, G, dist, hand){
    slows the white; on drives it still sets how far you can throw. No scatter: the line is the throw. */
 const SLING_FADE = {hold: 500, gone: 2500};
 function fieldSlingSweep(k){ return (1400 + 800 * fieldSf(k)) * (REDUCED ? 1.4 : 1); }
-function fieldSlingZone(k){ const sf = fieldSf(k); return fieldG() === "drive" ? {g: 33, y: 33 + 15 + 35 * sf} : {g: 4 + 4 * sf, y: 4 + 4 * sf + 10 + 10 * sf, hole: 2 + 2 * sf}; }   // hole: in the basket on Scramble
+// Kade, 2026-12-01: "it's too easy right now" (green too wide). Drives: green 8 ft either way of the right length at tier 0 up
+// to 16 at tier 50 (was 33), yellow 8 to 20 ft past it; Scramble: green 3 to 6 ft, yellow 6 to 14 past it. hole: in the basket on Scramble.
+function fieldSlingZone(k){ const sf = fieldSf(k); return fieldG() === "drive" ? {g: 8 + 8 * sf, y: 8 + 8 * sf + 8 + 12 * sf} : {g: 3 + 3 * sf, y: 3 + 3 * sf + 6 + 8 * sf, hole: 2 + 2 * sf}; }
 function fieldSlingGap(){
   const L = fieldScrLie(), Wd = FW2.world;
   return Wd && Wd.gap ? Wd.gap : {z: Math.max(16, Math.round(L.dist * .27)), x: L.x, half: {wide: 14, mid: 8, tight: 4.5}[ui.scrGap || "mid"]};
