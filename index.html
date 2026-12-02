@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit a807d3b -->
+<!-- 18 Down test build: branch graphics, commit cfb1a12 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5956,7 +5956,10 @@ const CLOTHES = {
     // prestige 4 and 5 (2026-12-01)
     CL("Diamond halo", "#b9f2ff", 80000, "halo", 3, "clean"), CL("Crown of Fire", "#ff9a1f", 150000, "inferno", 5, "rr1100"),
     CL("Laurel wreath", "#e6c34a", 120000, "laurel", 4, "slam"), CL("Crown", "#e6be3a", 65000, "crown", 2, "w_champ"),
-    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr25"), CL("Dragon horns", "#7a0d0d", 160000, "dragon", 5, "worlds3")],
+    CL("Ninja band", "#1d1d1f", 55000, "ninja", 2, "intight"), CL("Unicorn horn", "#f7c6ff", 90000, "unicorn", 3, "ace"), CL("Top hat", "#141414", 110000, "tophat", 4, "sr25"), CL("Dragon horns", "#7a0d0d", 160000, "dragon", 5, "worlds3"),
+    // fun gear (Kade, 2026-12-02): basic in the shop, coolest at Legend; prestige only, no achievement
+    CL("Stars & Stripes cap", "#1f3a8a", 8000, "usa"), CL("Hard hat", "#ffd23f", 5000, "hardhat"), CL("Army helmet", "#5f6b3a", 30000, "army", 1), CL("Robot head", "#a7adb2", 60000, "robot", 2),
+    CL("Alien head", "#7ed957", 90000, "alien", 3), CL("Pirate hat", "#1d1d1f", 85000, "pirate", 3), CL("Hero mask", "#1d1d1f", 110000, "heromask", 4), CL("Wizard hat", "#3a2a8a", 120000, "wizard", 4), CL("Knight helm", "#a3abb4", 200000, "knight", 5)],
   shirt: [CL("Orange", "#ff6b2c", 0), CL("Blue", "#3a98d4", 1000), CL("Purple", "#7a4cc2", 1000), CL("Red", "#e4503f", 1000), CL("Cream", "#f4ecd6", 1000), CL("Green", "#2f8a5c", 1000),
     CL("Black", "#1d1d1f", 1000), CL("Yellow", "#ffd23f", 1000), CL("Pink", "#f2417f", 1000),
     CL("Tie-dye", "#f2417f", 10000, "tiedye"), CL("Stripes", "#f4ecd6", 10000, "stripes"), CL("Flames", "#1d1d1f", 10000, "flames"), CL("Hawaiian", "#3a98d4", 10000, "hawaii"), CL("Camo", "#6f7a4a", 10000, "camo"),
@@ -5971,7 +5974,9 @@ const CLOTHES = {
     CL("Historian", "#8a6d4b", 25000, "|@cards", 0, "coll250"),
     CL("Galaxy", "#2a1b6e", 90000, "galaxy", 3, "r1050"), CL("Black Gold", "#0d0d0f", 175000, "blackgold", 5, "eighteen"),
     CL("Chain Mail", "#4f565c", 125000, "chainmail", 4, "prl10"), CL("Lightning", "#232a66", 65000, "lightning", 2, "comp700"),
-    CL("Circuit", "#0b3d2e", 70000, "circuit", 2, "tier25"), CL("Aurora", "#0b2a4a", 100000, "aurora", 3, "week"), CL("Trophy", "#1a0f1f", 125000, "trophy", 4, "wins25"), CL("Dragon Scale", "#0f5a3a", 185000, "scales", 5, "alltier50")],
+    CL("Circuit", "#0b3d2e", 70000, "circuit", 2, "tier25"), CL("Aurora", "#0b2a4a", 100000, "aurora", 3, "week"), CL("Trophy", "#1a0f1f", 125000, "trophy", 4, "wins25"), CL("Dragon Scale", "#0f5a3a", 185000, "scales", 5, "alltier50"),
+    CL("Stars & Stripes", "#fbf8ee", 8000, "usa"), CL("Dress uniform", "#5f6b3a", 35000, "army", 1), CL("Robot chest", "#a7adb2", 65000, "robot", 2), CL("Space suit", "#eef0f3", 95000, "space", 3),
+    CL("Speedster", "#1f4fd1", 125000, "speedster", 4), CL("Suit of Armor", "#a3abb4", 225000, "armor", 5)],
   pants: [CL("Slate", "#27424c", 1000), CL("Black", "#1d1d1f", 0), CL("Brown", "#6b4a2f", 1000), CL("Tan", "#c9b48a", 1000), CL("Navy", "#3a4f7a", 1000), CL("Gray", "#7a7f86", 1000),
     CL("Olive", "#5f6b3a", 1000), CL("Maroon", "#7a2335", 1000), CL("Royal", "#2456b8", 1000),
     CL("Plaid", "#2f5a8a", 10000, "plaid"), CL("Board shorts", "#1fa3a3", 10000, "board"), CL("Camo", "#6f7a4a", 10000, "camo"), CL("Track stripes", "#1d1d1f", 10000, "track"), CL("Tie-dye", "#8e5bd6", 10000, "tiedye"),
@@ -5982,7 +5987,9 @@ const CLOTHES = {
     CL("Escape", "#4a5332", 10000, "|@escape", 0, "sr5"), CL("Fairway", "#3d8b37", 20000, "|@fairway:1", 0, "df20_bh"), CL("Flick", "#1f6fb2", 20000, "|@fairway:-1", 0, "df20_fh"),
     CL("Bogey-free", "#f4f4f4", 10000, "|@check", 0, "clean"),
     CL("Checkerboard", "#141414", 100000, "checker", 4, "coll250"), CL("Rainbow", "#9a5bff", 70000, "rainbow", 3, "prl5"), CL("Inferno", "#ff5a14", 150000, "inferno", 5, "putt50"),
-    CL("Digital camo", "#4a5560", 55000, "digicamo", 2, "sr5"), CL("Holographic", "#c9b6ff", 80000, "holo", 3, "coll100"), CL("Pinstripe", "#14213d", 105000, "pinstripe", 4, "rr1075"), CL("Supernova", "#2a0a3a", 160000, "nova", 5, "pm5000")],
+    CL("Digital camo", "#4a5560", 55000, "digicamo", 2, "sr5"), CL("Holographic", "#c9b6ff", 80000, "holo", 3, "coll100"), CL("Pinstripe", "#14213d", 105000, "pinstripe", 4, "rr1075"), CL("Supernova", "#2a0a3a", 160000, "nova", 5, "pm5000"),
+    CL("Stars & Stripes", "#1f3a8a", 8000, "usa"), CL("Cargo shorts", "#c9b48a", 5000, "cargo"), CL("Army shorts", "#4a5332", 30000, "army", 1), CL("Robot legs", "#a7adb2", 60000, "robot", 2),
+    CL("Space shorts", "#eef0f3", 90000, "space", 3), CL("Hero trunks", "#1f4fd1", 115000, "herotrunks", 4), CL("Plate armor", "#a3abb4", 200000, "armor", 5)],
 };
 const CLOTH_FREE = {cap: 0, shirt: 0, pants: 1};
 function clothOwned(me, part, i){ return (me.clothes && me.clothes[part] || []).includes(i) || CLOTH_FREE[part] === i; }
@@ -6919,9 +6926,72 @@ function clIconMark(spec, x, y, k, c, maxW){
   const s = Math.min(k, maxW / P.w);
   return `<g transform="translate(${x} ${y}) scale(${s.toFixed(3)})" stroke-linejoin="round"><g opacity=".9" stroke="${halo}" stroke-width="2.4">${draw(halo, halo, 3.6)}</g>${draw(ink, gold, 1.6)}</g>`;
 }
+/* Fun gear (Kade, 2026-12-02: "add some fun items like a suit of armor, different superhero inspired things. Aliens, robots,
+   military, USA ... put the coolest stuff in the highest tier down to the basic stuff in the normal shop"). All generic, no
+   real characters. Shop: stars and stripes, a hard hat, cargo shorts. Gold: military. Platinum: robot. Diamond: alien and
+   space, a pirate hat. Hall of Fame: a speedster hero and a wizard hat. Legend: a suit of armor. Hats are drawn on the
+   head (its middle at 60, 46 here, radius 17); shirts on 0-120 x 60-140 and shorts on 30-90 x 110-160, both clipped. */
+const CL_STEEL = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset=".35" stop-color="#a3abb4"/><stop offset=".55" stop-color="#e2e6ea"/><stop offset="1" stop-color="#6f7782"/></linearGradient></defs>`;
+const CL_STARS = (pts, r) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fbf8ee"/>`).join("");
+const CL_FUN_HAT = {
+  usa: () => { const I = CL_INK; return `<defs><clipPath id="clUsaCap"><path d="M42 44 A18 17 0 0 1 78 44 Z"/></clipPath></defs><g clip-path="url(#clUsaCap)"><rect x="40" y="25" width="40" height="20" fill="#fbf8ee"/>${[27, 31, 35, 39, 43].map(y => `<rect x="40" y="${y}" width="40" height="2" fill="#c8102e"/>`).join("")}<rect x="40" y="25" width="19" height="11" fill="#1f3a8a"/>${CL_STARS([[46, 29], [51, 29], [56, 29], [48.5, 33], [53.5, 33]], .9)}</g>`
+    + `<path d="M42 44 A18 17 0 0 1 78 44 Z" fill="none" stroke="${I}" stroke-width="2.4"/><path d="M40 44 Q60 39 80 44 Q81 48 78 49 Q60 45 42 49 Q39 48 40 44Z" fill="#1f3a8a" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/>`; },
+  hardhat: () => { const I = CL_INK; return `<path d="M41 44 Q41 24 60 24 Q79 24 79 44Z" fill="#ffd23f" stroke="${I}" stroke-width="2.2"/><path d="M56 25 h8 v19 h-8z" fill="#f0b800" stroke="${I}" stroke-width="1.4"/><path d="M67 26 Q78 30 78 44 L70 44 Q70 32 67 26Z" fill="rgba(16,39,42,.14)"/><path d="M34 44 Q60 40 86 44 Q87 48 84 49 H36 Q33 48 34 44Z" fill="#ffd23f" stroke="${I}" stroke-width="2.2"/>`; },
+  army: () => { const I = CL_INK; return `<path d="M39 46 Q38 22 60 22 Q82 22 81 46Z" fill="#5f6b3a" stroke="${I}" stroke-width="2.4"/><path d="M44 30 L76 42 M42 38 L70 25 M50 24 L80 40 M40 44 L63 23 M58 23 L80 33" stroke="rgba(30,35,15,.5)" stroke-width="1.2"/><path d="M68 24 Q81 28 80 46 L72 46 Q72 32 68 24Z" fill="rgba(16,39,42,.15)"/>`
+    + `<path d="M36 46 Q60 41 84 46 Q84 50 80 50 Q60 46 40 50 Q36 50 36 46Z" fill="#4a5332" stroke="${I}" stroke-width="2"/><path d="M43 50 Q45 62 55 65 M77 50 Q75 62 65 65" stroke="#3a2414" stroke-width="1.6" fill="none"/>`; },
+  robot: () => { const I = CL_INK; return `<path d="M60 22 V14" stroke="${I}" stroke-width="2"/><circle cx="60" cy="12" r="3" fill="#e4503f" stroke="${I}" stroke-width="1.6"/><rect x="35" y="36" width="6" height="13" rx="2" fill="#6f7782" stroke="${I}" stroke-width="1.6"/><rect x="79" y="36" width="6" height="13" rx="2" fill="#6f7782" stroke="${I}" stroke-width="1.6"/>`
+    + `<rect x="40" y="22" width="40" height="42" rx="6" fill="#a7adb2" stroke="${I}" stroke-width="2.4"/><rect x="67" y="23" width="12" height="40" rx="5" fill="rgba(16,39,42,.15)"/><rect x="44" y="34" width="32" height="12" rx="3" fill="#10272a"/><circle cx="52" cy="40" r="3" fill="#5fe3ff"/><circle cx="68" cy="40" r="3" fill="#5fe3ff"/>`
+    + `<rect x="49" y="52" width="22" height="6" rx="1" fill="#6f7782" stroke="${I}" stroke-width="1.2"/><path d="M53.5 52 v6 M58 52 v6 M62.5 52 v6 M67 52 v6" stroke="${I}" stroke-width=".9"/><circle cx="44" cy="27" r="1.2" fill="#6f7782"/><circle cx="76" cy="27" r="1.2" fill="#6f7782"/>`; },
+  alien: () => { const I = CL_INK; return `<path d="M51 27 Q47 15 42 10 M69 27 Q73 15 78 10" stroke="${I}" stroke-width="2" fill="none"/><circle cx="42" cy="10" r="3.4" fill="#b8ff6b" stroke="${I}" stroke-width="1.6"/><circle cx="78" cy="10" r="3.4" fill="#b8ff6b" stroke="${I}" stroke-width="1.6"/>`
+    + `<path d="M60 22 Q82 22 80 44 Q78 60 60 66 Q42 60 40 44 Q38 22 60 22Z" fill="#7ed957" stroke="${I}" stroke-width="2.4"/><path d="M66 23 Q82 26 80 44 Q78 58 64 65 Q74 46 66 23Z" fill="rgba(16,39,42,.15)"/>`
+    + `<path d="M45 42 Q52 37 57 44 Q54 52 47 49 Q43 46 45 42Z" fill="#10272a"/><path d="M75 42 Q68 37 63 44 Q66 52 73 49 Q77 46 75 42Z" fill="#10272a"/><circle cx="50" cy="43" r="1.2" fill="#fff"/><circle cx="70" cy="43" r="1.2" fill="#fff"/><path d="M56 58 Q60 60 64 58" stroke="${I}" stroke-width="1.4" fill="none"/>`; },
+  pirate: () => { const I = CL_INK; return `<path d="M28 41 Q40 17 60 25 Q80 17 92 41 Q76 34 60 46 Q44 34 28 41Z" fill="#1d1d1f" stroke="${I}" stroke-width="2.2" stroke-linejoin="round"/><path d="M28 41 Q44 34 60 46 Q76 34 92 41" fill="none" stroke="#d4af37" stroke-width="2"/>`
+    + `<circle cx="60" cy="32" r="4.2" fill="#fbf8ee"/><circle cx="58.4" cy="31.6" r="1" fill="#1d1d1f"/><circle cx="61.6" cy="31.6" r="1" fill="#1d1d1f"/><path d="M54.5 38 L65.5 42 M65.5 38 L54.5 42" stroke="#fbf8ee" stroke-width="1.7" stroke-linecap="round"/>`; },
+  heromask: c => { const I = CL_INK, m = c || "#1d1d1f"; return `<path d="M78 47 Q87 46 91 52 M78 50 Q85 53 87 59" stroke="${m}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M41 47 Q50 42 60 46.5 Q70 42 79 47 Q80 53 72 55.5 Q64 56 60 51.5 Q56 56 48 55.5 Q40 53 41 47Z" fill="${m}" stroke="${I}" stroke-width="1.6"/>`
+    + `<ellipse cx="53" cy="50" rx="3.6" ry="2.5" fill="#fbf8ee"/><ellipse cx="67" cy="50" rx="3.6" ry="2.5" fill="#fbf8ee"/><circle cx="53" cy="50" r="1.4" fill="${I}"/><circle cx="67" cy="50" r="1.4" fill="${I}"/>`; },
+  wizard: () => { const I = CL_INK; return `<path d="M40 44 Q52 30 55 8 Q60 2 66 8 Q64 10 62 9 Q66 30 80 44Z" fill="#3a2a8a" stroke="${I}" stroke-width="2.2" stroke-linejoin="round"/><path d="M41 42 Q60 38 79 42 L80 45 Q60 41 40 45Z" fill="#ffd23f"/>`
+    + clSpark(55, 26, 3, "#ffd23f") + clSpark(66, 35, 2.4, "#ffd23f") + clSpark(59, 16, 1.8, "#fbf8ee")
+    + `<path d="M29 45 Q60 39 91 45 Q93 50 85 51 Q60 47 35 51 Q27 50 29 45Z" fill="#3a2a8a" stroke="${I}" stroke-width="2.2"/>`; },
+  knight: () => { const I = CL_INK; return CL_STEEL("clKnH") + `<path d="M61 22 Q58 8 71 3 Q67 11 76 9 Q68 15 67 24Z" fill="#c8102e" stroke="${I}" stroke-width="1.6" stroke-linejoin="round"/>`
+    + `<path d="M39 31 Q39 19 60 19 Q81 19 81 31 L81 60 Q60 67 39 60Z" fill="url(#clKnH)" stroke="${I}" stroke-width="2.4"/><path d="M69 20 Q81 22 81 31 V60 Q75 63 69 64Z" fill="rgba(16,39,42,.14)"/><path d="M60 19 V65" stroke="rgba(16,39,42,.35)" stroke-width="1.6"/>`
+    + `<rect x="43" y="41" width="34" height="4.5" rx="1.5" fill="#10272a"/><path d="M39 36 H81" stroke="#d4af37" stroke-width="2"/>` + [52, 56, 64, 68].map(x => [52, 56].map(y => `<circle cx="${x}" cy="${y}" r="1" fill="#10272a"/>`).join("")).join(""); },
+};
+const CL_FUN_SHIRT = {
+  usa: () => `<rect x="0" y="60" width="120" height="80" fill="#fbf8ee"/>` + [62, 72, 82, 92, 102, 112, 122, 132].map(y => `<rect x="0" y="${y}" width="120" height="5" fill="#c8102e"/>`).join("") + `<rect x="38" y="58" width="23" height="28" fill="#1f3a8a"/>`
+    + CL_STARS([[43, 65], [49, 65], [55, 65], [46, 71], [52, 71], [58, 71], [43, 77], [49, 77], [55, 77], [46, 82], [52, 82]], 1.2),
+  army: () => { const I = CL_INK; return `<rect x="0" y="60" width="120" height="80" fill="#5f6b3a"/><path d="M50 59 L60 72 L70 59" fill="#4a5332" stroke="${I}" stroke-width="1.4"/><path d="M38 63 l9 2 M82 63 l-9 2" stroke="#d4af37" stroke-width="3"/>`
+    + `<rect x="43" y="77" width="11" height="9" rx="1" fill="none" stroke="#3c3a2a" stroke-width="1.4"/><rect x="66" y="77" width="11" height="9" rx="1" fill="none" stroke="#3c3a2a" stroke-width="1.4"/>`
+    + `<rect x="42" y="71" width="12" height="3" fill="#c8102e"/><rect x="42" y="71" width="4" height="3" fill="#1f3a8a"/><rect x="50" y="71" width="4" height="3" fill="#ffd23f"/><path d="M71 86 v4" stroke="#1f3a8a" stroke-width="2.4"/><circle cx="71" cy="92" r="2.6" fill="#d4af37" stroke="${I}" stroke-width=".8"/>`
+    + [80, 92, 104].map(y => `<circle cx="60" cy="${y}" r="1.6" fill="#d4af37"/>`).join("") + `<rect x="36" y="110" width="48" height="5" fill="#3a2414"/><rect x="57" y="109" width="6" height="7" fill="#d4af37" stroke="${I}" stroke-width=".8"/>`; },
+  robot: () => { const I = CL_INK; return `<rect x="0" y="60" width="120" height="80" fill="#a7adb2"/><rect x="44" y="70" width="32" height="22" rx="3" fill="#6f7782" stroke="${I}" stroke-width="1.4"/>`
+    + `<circle cx="50" cy="76" r="2" fill="#e4503f"/><circle cx="56" cy="76" r="2" fill="#ffd23f"/><circle cx="62" cy="76" r="2" fill="#5ac46a"/><rect x="48" y="81" width="24" height="7" rx="1" fill="#10272a"/><path d="M49 85 l3 -2 l3 4 l3 -4 l3 4 l3 -2 l3 1" stroke="#5fe3ff" stroke-width="1" fill="none"/>`
+    + `<path d="M38 98 H82 M38 108 H82" stroke="#6f7782" stroke-width="1.4"/><path d="M30 80 l6 3 M90 80 l-6 3" stroke="#ffd23f" stroke-width="2.4"/>` + [[42, 64], [78, 64], [42, 103], [78, 103], [42, 115], [78, 115]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#6f7782"/>`).join(""); },
+  space: () => { const I = CL_INK; return `<rect x="0" y="60" width="120" height="80" fill="#eef0f3"/><path d="M28 86 h12 M80 86 h12" stroke="#c9ccd3" stroke-width="3"/><rect x="47" y="77" width="26" height="17" rx="2" fill="#c9ccd3" stroke="${I}" stroke-width="1.4"/>`
+    + `<rect x="50" y="80" width="5" height="4" fill="#e4503f"/><rect x="57.5" y="80" width="5" height="4" fill="#3a98d4"/><rect x="65" y="80" width="5" height="4" fill="#5ac46a"/><rect x="50" y="87" width="20" height="3" fill="#10272a"/>`
+    + `<circle cx="73" cy="69" r="4.6" fill="#1f3a8a" stroke="${I}" stroke-width="1"/><ellipse cx="73" cy="69" rx="4.2" ry="1.4" fill="none" stroke="#fbf8ee" stroke-width=".9" transform="rotate(-20 73 69)"/><circle cx="73" cy="69" r="1.3" fill="#b8ff6b"/>`
+    + `<path d="M51 94 Q44 103 50 111" stroke="#7a7f86" stroke-width="2.4" fill="none"/><rect x="36" y="110" width="48" height="5" fill="#9aa1aa"/>`; },
+  // its own design, not a known hero's: blue, a bolt across the chest, a red belt
+  speedster: () => { const I = CL_INK; return `<rect x="0" y="60" width="120" height="80" fill="#1f4fd1"/><path d="M40 64 L80 64 L80 70 L40 70Z" fill="#ffd23f"/><path d="M74 66 L50 92 L60 93 L44 112 L72 86 L62 85 L78 66Z" fill="#ffd23f" stroke="${I}" stroke-width="1.2" stroke-linejoin="round"/>`
+    + `<path d="M28 84 l8 4 M92 84 l-8 4" stroke="#ffd23f" stroke-width="2.4"/><rect x="36" y="110" width="48" height="5" fill="#e4503f"/><rect x="56" y="109" width="8" height="7" rx="1" fill="#ffd23f" stroke="${I}" stroke-width=".8"/>`; },
+  armor: () => { const I = CL_INK; return CL_STEEL("clArmS") + `<rect x="0" y="60" width="120" height="80" fill="url(#clArmS)"/><path d="M40 64 Q60 58 80 64 L80 100 Q60 108 40 100Z" fill="url(#clArmS)" stroke="${I}" stroke-width="1.6"/>`
+    + `<path d="M60 61 V104" stroke="rgba(16,39,42,.3)" stroke-width="1.6"/><path d="M40 64 Q60 58 80 64" stroke="#d4af37" stroke-width="2.4" fill="none"/><path d="M60 73 V92 M52.5 80.5 H67.5" stroke="#c8102e" stroke-width="3.2"/>`
+    + `<path d="M38 104 Q60 112 82 104 M38 112 Q60 120 82 112" stroke="${I}" stroke-width="1.4" fill="none"/>` + [[44, 68], [76, 68], [44, 96], [76, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#d4af37"/>`).join("")
+    + `<path d="M27 84 Q29 66 42 61 L45 72 Q36 74 34 86Z" fill="url(#clArmS)" stroke="${I}" stroke-width="1.4"/><path d="M93 84 Q91 66 78 61 L75 72 Q84 74 86 86Z" fill="url(#clArmS)" stroke="${I}" stroke-width="1.4"/>`; },
+};
+const CL_FUN_SHORTS = {
+  usa: () => `<rect x="30" y="110" width="60" height="50" fill="#fbf8ee"/>` + [118, 126, 134, 142, 150].map(y => `<rect x="30" y="${y}" width="60" height="4" fill="#c8102e"/>`).join("") + `<rect x="30" y="110" width="30" height="50" fill="#1f3a8a"/>`
+    + CL_STARS([[37, 122], [45, 122], [53, 122], [41, 130], [49, 130], [37, 138], [45, 138], [53, 138], [41, 146], [49, 146]], 1.2),
+  cargo: () => `<rect x="30" y="110" width="60" height="50" fill="#c9b48a"/><rect x="30" y="114" width="60" height="4" fill="#6b4a2f"/><rect x="35" y="128" width="12" height="12" rx="1.5" fill="#b39d72" stroke="#6b5a3a" stroke-width="1.2"/><rect x="73" y="128" width="12" height="12" rx="1.5" fill="#b39d72" stroke="#6b5a3a" stroke-width="1.2"/><path d="M35 132 h12 M73 132 h12" stroke="#6b5a3a" stroke-width="1.2"/>`,
+  army: () => `<rect x="30" y="110" width="60" height="50" fill="#4a5332"/><rect x="30" y="114" width="60" height="4" fill="#3a2414"/><rect x="56" y="113" width="8" height="6" fill="#a7adb2" stroke="${CL_INK}" stroke-width=".8"/><rect x="34" y="126" width="11" height="11" rx="1.5" fill="none" stroke="#2f3520" stroke-width="1.4"/><rect x="75" y="126" width="11" height="11" rx="1.5" fill="none" stroke="#2f3520" stroke-width="1.4"/>`,
+  robot: () => `<rect x="30" y="110" width="60" height="50" fill="#a7adb2"/><path d="M30 126 H90 M30 138 H90" stroke="#6f7782" stroke-width="1.4"/><circle cx="47" cy="146" r="3.2" fill="#6f7782" stroke="${CL_INK}" stroke-width="1"/><circle cx="73" cy="146" r="3.2" fill="#6f7782" stroke="${CL_INK}" stroke-width="1"/>` + [[36, 120], [84, 120], [36, 132], [84, 132]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#6f7782"/>`).join(""),
+  space: () => `<rect x="30" y="110" width="60" height="50" fill="#eef0f3"/><rect x="30" y="114" width="60" height="4" fill="#9aa1aa"/><path d="M30 134 H90" stroke="#c9ccd3" stroke-width="3"/><rect x="72" y="122" width="11" height="8" rx="1" fill="#c9ccd3" stroke="${CL_INK}" stroke-width="1"/>`,
+  herotrunks: () => `<rect x="30" y="110" width="60" height="50" fill="#1f4fd1"/><rect x="30" y="114" width="60" height="5" fill="#e4503f"/><path d="M36 124 l5 4 l-3 2 l5 4 M84 124 l-5 4 l3 2 l-5 4" stroke="#ffd23f" stroke-width="1.6" fill="none"/>`,
+  armor: () => CL_STEEL("clArmP") + `<rect x="30" y="110" width="60" height="50" fill="url(#clArmP)"/><path d="M30 124 Q60 130 90 124 M30 134 Q60 140 90 134 M30 144 Q60 150 90 144" stroke="${CL_INK}" stroke-width="1.4" fill="none"/><path d="M30 116 H90" stroke="#d4af37" stroke-width="2.4"/>` + [36, 48, 72, 84].map(x => `<circle cx="${x}" cy="121" r="1.2" fill="#d4af37"/>`).join(""),
+};
 function clHat(type, c){
   if (String(type || "").includes("|")){ const [b, mk] = clSplit(type), at = {visor: [40, 7, 30], beanie: [44.6, 7.5, 32], bucket: [36.8, 6, 26]}[b] || [41, 10, 24]; if (mk[0] === "@"){ const ic = {visor: [37.6, .44, 36], beanie: [31, .58, 30], bucket: [30.5, .55, 28]}[b] || [35, .72, 28]; return clHat(b, c) + clIconMark(mk, 60, ic[0], ic[1], c, ic[2]); }
     return clHat(b, c) + clMark(mk, 60, at[0], at[1], c, at[2]); }
+  if (CL_FUN_HAT[type]) return CL_FUN_HAT[type](c);
   const I = CL_INK;
   if (type === "beanie") return `<path d="M42 44 Q41 22 60 21 Q79 22 78 44Z" fill="${c}" stroke="${I}" stroke-width="2"/>${[48, 54, 60, 66, 72].map(x => `<path d="M${x} 26 V40" stroke="rgba(0,0,0,.18)" stroke-width="1.6"/>`).join("")}<rect x="40" y="38" width="40" height="9" rx="3" fill="${c}" stroke="${I}" stroke-width="2"/><path d="M42 42.5 h36" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/><circle cx="60" cy="18" r="5" fill="#f4ecd6" stroke="${I}" stroke-width="1.8"/>`;
   if (type === "visor") return `<path d="M43 36 Q46 24 60 24 Q74 24 77 36" fill="#4a3324" stroke="${I}" stroke-width="1.6"/><rect x="41" y="34" width="38" height="7" rx="3" fill="${c}" stroke="${I}" stroke-width="2"/><path d="M40 40 Q60 34 80 40 Q60 50 40 40Z" fill="${c}" stroke="${I}" stroke-width="2"/>`;
@@ -6980,6 +7050,7 @@ function clHat(type, c){
 
 /* Shirt art fills the box x 0..120, y 60..140. */
 function clShirtPat(type, c, skin, noText){
+  if (CL_FUN_SHIRT[type]) return CL_FUN_SHIRT[type](c);
   if (String(type || "").includes("|")){ const [b, mk] = clSplit(type); return clShirtPat(b, c, skin, noText) + (mk[0] === "@" ? clIconMark(mk, 60, 90, 1.55, c, 40) : clMark(mk, 60, mk.includes("~") ? 92 : 98, 22, c, 38)); }
   if (type === "tiedye"){ const cols = ["#f2417f", "#ffd23f", "#7fd0f2", "#8e5bd6"]; let s = ""; for (let i = 0; i < 12; i++){ const a = i * Math.PI / 6, P = (r, aa) => `${(60 + r * Math.cos(aa)).toFixed(1)} ${(95 + r * Math.sin(aa)).toFixed(1)}`; s += `<path d="M60 95 Q${P(22, a + .9)} ${P(60, a + .5)} L${P(60, a + .5 + Math.PI / 6)} Q${P(22, a + .9 + Math.PI / 6)} 60 95Z" fill="${cols[i % 4]}"/>`; } return `<rect x="0" y="60" width="120" height="80" fill="#f2417f"/>` + s; }
   if (type === "stripes") return `<rect x="0" y="60" width="120" height="80" fill="#f4ecd6"/>` + [0, 1, 2, 3, 4, 5].map(i => `<rect x="0" y="${66 + i * 12}" width="120" height="6" fill="#3a4f7a"/>`).join("");
@@ -7052,6 +7123,7 @@ const CL_FULL = new Set(["disco", "chaps"]);
 function clFull(t){ return CL_FULL.has(t); }
 function clShortsShape(t){ return CL_SHORTS[CL_SHORTS[t] && t !== "norm" ? t : "norm"]; }
 function clShortsPat(t, c){
+  if (CL_FUN_SHORTS[t]) return CL_FUN_SHORTS[t](c);
   if (String(t || "").includes("|")){ const [b, mk] = clSplit(t); return clShortsPat(b, c) + (mk[0] === "@" ? clIconMark(mk, 60, 133, .95, c, 34) : clMark(mk, 60, mk.includes("~") ? 131 : 136, 14, c, 34)); }
   if (t === "plaid") return `<rect x="30" y="110" width="60" height="50" fill="#2f5a8a"/>` + [120, 130, 140, 150].map(y => `<rect x="30" y="${y}" width="60" height="3" fill="rgba(228,80,63,.8)"/>`).join("") + [42, 52, 62, 72, 82].map(x => `<rect x="${x}" y="110" width="3" height="50" fill="rgba(90,196,106,.7)"/>`).join("");
   if (t === "board") return `<rect x="30" y="110" width="60" height="50" fill="#1fa3a3"/>` + [[44, 124], [66, 122], [48, 142], [76, 140], [58, 134]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 1, 2, 3, 4].map(k => `<ellipse cx="0" cy="-3.5" rx="2.2" ry="3.6" transform="rotate(${k * 72})" fill="#ffd23f"/>`).join("")}<circle r="1.5" fill="#e4503f"/></g>`).join("");
@@ -11970,7 +12042,7 @@ function drawShop(){
     if (c === look.shirt){ g.fillStyle = col.chalk; g.beginPath(); g.arc(x, top + h + 6, 2.5, 0, Math.PI * 2); g.fill(); }
   });
   // My Player, standing at ease and facing you
-  shopGuy(g, W * 0.5, H * 0.94, Math.min(H, W * .78) * 0.0058, look, col);   // sized by the width too, so a tall shop doesn't make him a giant
+  shopGuy(g, W * 0.5, H * 0.94, Math.min(H * .85, W * 1.15) * 0.0058, look, col);   // tall in a tall shop (Kade: "the player is super short"), capped by the width
   // counter and register (left front)
   const ct = {x: -4, y: H * 0.74, w: W * 0.34, h: H * 0.3};
   g.fillStyle = "#6b4a2f"; g.fillRect(ct.x, ct.y, ct.w, ct.h); g.fillStyle = "#8a5a35"; g.fillRect(ct.x, ct.y, ct.w + 6, 7);
