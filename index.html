@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit a65bd21 -->
+<!-- 18 Down test build: branch graphics, commit 6ef561c -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1879,6 +1879,15 @@ html, body { margin: 0; }
 .cd-h { margin: 6px 0 -8px; font-family: var(--label); font-size: 19px; letter-spacing: .02em; }
 .hub-career, .hub-skin { box-sizing: border-box; width: calc(100% - 32px); }
 .career-dash .cl-head b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the trophy case (2026-12-02): two doors, Achievements and Collection */
+.h-trophy { left: 68%; top: 64%; width: 31%; height: 34%; }
+.sh-case { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-right: 40px; }
+.sh-door { display: grid; justify-items: center; gap: 4px; padding: 18px 8px 14px; border: 3px solid var(--ink); border-radius: 12px; background: linear-gradient(160deg, #2c4549, #1a2d30); color: var(--chalk); box-shadow: inset 0 0 0 4px #8a5a35, 4px 4px 0 var(--ink); cursor: pointer; font: inherit; }
+.sh-door .ico { width: 40px; height: 40px; color: #ffd23f; }
+.sh-door b { font-family: var(--display); font-size: 30px; line-height: 1; }
+.sh-door b small { font-size: 14px; opacity: .7; }
+.sh-door span { font-family: var(--label); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
+.sh-door:active { transform: translate(3px, 3px); box-shadow: inset 0 0 0 4px #8a5a35, 1px 1px 0 var(--ink); }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -3868,7 +3877,7 @@ function homeAreaHTML(){
 /* The Career dashboard (Kade, 2026-12-02: "Manager needs to be better and in a spot you see more often. Maybe a single
    button at the top just says play career and it takes you to a dashboard and your next event(s)"). The home screen's Play
    Career button opens it: where you stand (level, rating, wins, fans and the rating you need next), your next event with
-   one Play button (or its venues), the manager (home area, sponsor, teaching, collection), then every event on the ladder.
+   one Play button (or its venues), the manager (home area, sponsor, teaching; collection and achievements are in the Pro Shop's trophy case), then every event on the ladder.
    It used to be two screens, Career (the ladder) and Career Manager; "manager" now opens this one too. */
 function viewManager(){ return viewLadder(); }
 function viewLadder(){
@@ -3886,7 +3895,6 @@ function viewLadder(){
     <section class="cd-next" aria-label="Next event"><small>${cur ? "In progress" : "Next event"}</small><b>${esc(can.name)}</b>${stakesHTML(can)}${playBtn}</section>
     <h3 class="cd-h">Manager</h3>
     <div class="cm">${homeAreaHTML()}${sponsorHTML()}${teachHTML()}</div>
-    ${typeof careerExtrasHTML === "function" ? careerExtrasHTML() : ""}
     <h3 class="cd-h">Events</h3>
     <ol class="cl-ladder">${LADDER.map(t => {
       const open = t.level <= L.level, next = t.level === L.level, best = L.best[t.id], wins = (L.wins || {})[t.id] || 0;
@@ -6429,6 +6437,8 @@ app.addEventListener("click", ev => {
     state.screen = "me";
     render();
     window.scrollTo(0, 0);
+  } else if (act === "trophyCase"){   // back to the Pro Shop with the trophy case open
+    state = fresh(); state.screen = "me"; ui.shopTab = "trophies"; ui.clothBuy = null; ui.discBuy = null; render(); window.scrollTo(0, 0);
   } else if (act === "skinDone"){   // the first-start skin card
     const me = meLoad(); me.skinSet = true; meSave(me); render();
   } else if (act === "look"){
@@ -11827,7 +11837,7 @@ function viewBulletin(){
    experience." The shop is the screen: tap the disc wall, the clothes rack or the lessons flyer
    (Kade, 2026-12-02: "add a flyer for lessons") and that spot's shelf slides up from the bottom. Items are pictures with a price tag; tapping one puts it on My Player in
    the shop (tried on, not bought), and the shelf's Buy button buys it. Lessons are icons with prices; the i says how they work. */
-const SHOP_SPOTS = ["discs", "gear", "skills"];   // no receipt (Kade, 2026-12-02); history has its own screen   // no mirror (Kade, 2026-12-02): skin is picked at the start and in Settings
+const SHOP_SPOTS = ["discs", "gear", "skills", "trophies"];   // trophies: the case in the lower right (Kade, 2026-12-02)   // no receipt (Kade, 2026-12-02); history has its own screen   // no mirror (Kade, 2026-12-02): skin is picked at the start and in Settings
 const SHOP_POSE = {a: 270, ha: 270, hip: [0, 50, 0], spine: [0, 27, 0], FR: [-6, 0, 0], FL: [6, 0, 0],
   R: {h: [-17, 48, -6], bend: [-1, -.3, 0]}, L: {h: [15, 47, -4], bend: [1, -.3, 0]}, face: [0, 0, -1], pivot: 0, pivotR: 0, disc: true};
 /* What My Player has on in the shop: his own look, plus whatever he's trying on. */
@@ -11887,6 +11897,11 @@ function viewMe(){
         return `<button class="${on ? "on" : ""}${open ? "" : " locked"}" data-act="coach" data-id="${c.id}" ${open ? "" : `aria-disabled="true"`} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}</button>`; }).join("")}${how}</div>
       <div class="sh-skills" data-keep-scroll="skills">${SLOTS.map(k => `<div class="sh-sk"><span class="sh-sk-who s-${k}"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></span>${btn("yt", k, ico("play", "YouTube"))}${btn("clinic", k, ico("same", "Clinic"))}${btn("lesson", k, ico("trophy", "Lesson"))}</div>`).join("")}</div>`;
   }
+  // the trophy case (Kade, 2026-12-02: "Collection and achievements can go in that lower right section in the pro shop. Make
+  // it like a trophy case or locker"): two big doors, each with its count
+  if (spot === "trophies"){ const a = achvLoad(), got = ACHIEVEMENTS.filter(x => a[x.id]).length, coll = collLoad().length;
+    shelf = `<div class="sh-case"><button class="sh-door" data-act="go" data-screen="achievements">${ico("trophy")}<b class="tnum">${got}<small>/${ACHIEVEMENTS.length}</small></b><span>Achievements</span></button>`
+      + `<button class="sh-door" id="coll-open" data-act="go" data-screen="collection">${ico("same")}<b class="tnum">${coll}<small>/${SEASONS.length}</small></b><span>Collection</span></button></div>`; }
   const rise = ui.shopRise; ui.shopRise = false;
   return `<div class="wrap wide shop-page${spot ? " open" : ""}">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Pro Shop</b>${esc(meName(me))}</span></div>
@@ -11895,8 +11910,9 @@ function viewMe(){
       ${hot("h-discs", "discs", "Disc wall")}
       ${hot("h-rack", "gear", "Clothes rack")}
       ${hot("h-flyer", "skills", "Lessons flyer")}
+      ${hot("h-trophy", "trophies", "Trophy case: achievements and collection")}
     </section>
-    ${spot ? `<section class="shop-sheet${rise ? " rise" : ""} sh-${spot}" role="dialog" aria-label="${{discs: "Disc wall", gear: "Clothes rack", skills: "Lessons"}[spot]}">
+    ${spot ? `<section class="shop-sheet${rise ? " rise" : ""} sh-${spot}" role="dialog" aria-label="${{discs: "Disc wall", gear: "Clothes rack", skills: "Lessons", trophies: "Trophy case"}[spot]}">
       <button class="sh-close" data-act="shopTab" data-tab="" aria-label="Close">×</button>
       ${shelf}
       ${tryBar()}
@@ -12053,6 +12069,24 @@ function drawShop(){
     g.beginPath(); g.moveTo(x - w * 0.5, top + 3); g.lineTo(x - w * 0.2, top); g.lineTo(x + w * 0.2, top); g.lineTo(x + w * 0.5, top + 3); g.lineTo(x + w * 0.38, top + h); g.lineTo(x - w * 0.38, top + h); g.closePath(); g.fill(); g.stroke();
     if (c === look.shirt){ g.fillStyle = col.chalk; g.beginPath(); g.arc(x, top + h + 6, 2.5, 0, Math.PI * 2); g.fill(); }
   });
+  // the trophy case, lower right (Kade, 2026-12-02): a wood cabinet with glass doors, cups and a disc on its shelves
+  { const tw = Math.min(W * .28, 130), th = Math.min(H * .3, tw * 1.5), tx = W * .985 - tw, ty = H * .955 - th, got = typeof achvLoad === "function" ? Object.keys(achvLoad()).length : 0;
+    g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(tx + 4, ty + 6, tw, th);
+    g.fillStyle = "#6b4a2f"; g.fillRect(tx, ty, tw, th); g.strokeStyle = col.ink; g.lineWidth = 1.5; g.strokeRect(tx, ty, tw, th);
+    g.fillStyle = "#8a5a35"; g.fillRect(tx - 3, ty - 6, tw + 6, 8); g.strokeRect(tx - 3, ty - 6, tw + 6, 8);
+    const gx = tx + 5, gy = ty + 5, gw = tw - 10, gh = th - 10, rows = 3;
+    g.fillStyle = "#21363a"; g.fillRect(gx, gy, gw, gh);
+    for (let r = 0; r < rows; r++){ const sy = gy + gh * (r + 1) / rows - 2; g.fillStyle = "#a8794c"; g.fillRect(gx, sy, gw, 3);
+      for (let c = 0; c < 3; c++){ const k = r * 3 + c, x = gx + gw * (c + .5) / 3, s = Math.min(gw / 9, gh / rows * .3), lit = k < Math.max(1, Math.ceil(got / 10));
+        g.globalAlpha = lit ? 1 : .28;
+        if (k % 4 === 3){ g.fillStyle = DISCS[me.look.disc] ? DISCS[me.look.disc].c : "#ffd23f"; g.strokeStyle = col.ink; g.lineWidth = 1; g.beginPath(); g.ellipse(x, sy - s * .9, s * 1.1, s * .9, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+        else { g.fillStyle = k % 3 === 1 ? "#c0c0c0" : k % 3 === 2 ? "#b87333" : "#ffd23f"; g.strokeStyle = col.ink; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(x - s, sy - s * 2.4); g.lineTo(x + s, sy - s * 2.4); g.quadraticCurveTo(x + s, sy - s * 1.2, x, sy - s * 1.1); g.quadraticCurveTo(x - s, sy - s * 1.2, x - s, sy - s * 2.4); g.fill(); g.stroke();
+          g.fillRect(x - s * .2, sy - s * 1.1, s * .4, s * .6); g.fillRect(x - s * .6, sy - s * .5, s * 1.2, s * .5); g.strokeRect(x - s * .6, sy - s * .5, s * 1.2, s * .5); }
+        g.globalAlpha = 1; } }
+    g.fillStyle = "rgba(255,255,255,.14)"; g.beginPath(); g.moveTo(gx + gw * .15, gy); g.lineTo(gx + gw * .4, gy); g.lineTo(gx + gw * .1, gy + gh); g.lineTo(gx - gw * .15 + 1, gy + gh); g.closePath(); g.fill();
+    g.strokeStyle = col.ink; g.lineWidth = 1.2; g.strokeRect(gx, gy, gw, gh); g.beginPath(); g.moveTo(gx + gw / 2, gy); g.lineTo(gx + gw / 2, gy + gh); g.stroke();
+    g.fillStyle = "#ffd23f"; g.fillRect(gx + gw / 2 - 4, gy + gh * .5 - 4, 2.5, 8); g.fillRect(gx + gw / 2 + 1.5, gy + gh * .5 - 4, 2.5, 8); }
   // My Player, standing at ease and facing you
   shopGuy(g, W * 0.5, H * 0.94, Math.min(H * .85, W * 1.15) * 0.0058, look, col);   // tall in a tall shop (Kade: "the player is super short"), capped by the width
   // counter and register (left front)
@@ -12345,7 +12379,7 @@ function viewCollection(){
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Collection ${infoTip("Finish a round with a pro to collect them.", "How to collect")}</b>${have.size} of ${SEASONS.length}</span></div>
     ${years.map(y => { const list = SEASONS.filter(s => s.year === y).sort((a, b) => a.name.localeCompare(b.name)), got = list.filter(s => have.has(s.id)).length;
       return `<details class="coll-year"${got ? " open" : ""}><summary>${y} <small>${got} of ${list.length}</small></summary><div class="coll-grid">${list.map(s => `<span class="${have.has(s.id) ? "got" : ""}">${esc(have.has(s.id) ? s.name : "?")}</span>`).join("")}</div></details>`; }).join("")}
-    <div class="row"><button class="btn small" data-act="go" data-screen="bulletin">Back to Tournaments</button></div>
+    <div class="row"><button class="btn small" data-act="trophyCase">Back</button></div>
   </div>`;
 }
 
@@ -12541,7 +12575,7 @@ function viewAchievements(){
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Achievements</b>${got} of ${ACHIEVEMENTS.length}</span></div>
     ${ACHV_GROUPS.map(g => { const list = ACHIEVEMENTS.filter(x => x.group === g), n = list.filter(x => a[x.id]).length;
       return `<section class="achv-group"><h2>${g} <small>${n} of ${list.length}</small></h2><div class="achv-grid">${list.map(x => `<div class="achv-card${a[x.id] ? " got" : ""}"><span class="achv-star" aria-hidden="true">${a[x.id] ? "★" : "☆"}</span><b>${esc(x.name)}</b><small>${esc(x.how)}</small>${achvRewards(x.id).length ? `<em class="achv-rw">${a[x.id] ? "In the shop" : "Opens"}: ${esc(achvRewards(x.id).join(", "))}</em>` : ""}${a[x.id] ? `<em>${day(a[x.id])}</em>` : ""}</div>`).join("")}</div></section>`; }).join("")}
-    <div class="row"><button class="btn small" data-act="go" data-screen="manager">Back</button></div>
+    <div class="row"><button class="btn small" data-act="trophyCase">Back</button></div>
   </div>`;
 }
 
