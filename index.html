@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit cc78a8b -->
+<!-- 18 Down test build: branch graphics, commit 3f88bf2 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1784,6 +1784,64 @@ html, body { margin: 0; }
 .sk-msg:empty, .wh-ov.skill .wh-res:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .sk-bob, .sk-bob2, .sk-doing { animation: none; } .sk-say, .sk-pop { animation-duration: .01s; } }
 .focus-luck { position: absolute; top: 0; bottom: 0; opacity: .9; }   /* the green and its luck zone, one gradient strip (2026-12-01) */
+
+/* Pro Shop (Kade, 2026-12-02: least text, feel like a shop). The shop scene is the screen; each spot pulses until you tap
+   one, and its shelf slides up from the bottom: pictures with price tags, a Buy bar while something is tried on. */
+.shop-page { padding-bottom: 0; }
+.shop-page.open { padding-bottom: 46vh; }
+.shop-page .hot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 0 rgba(255,255,255,.6); animation: sh-pulse 1.8s ease-out infinite; pointer-events: none; }
+.shop-page.open .hot::after { display: none; }
+.shop-page .hot.on { background: rgba(255,255,255,.16); outline: 2px solid var(--chalk); outline-offset: -2px; }
+@keyframes sh-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.6); } 80%, 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
+.shop-sheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 30; width: min(100%, 1040px); max-height: 54vh; overflow-y: auto; overscroll-behavior: contain;
+  background: #6b4128; border-top: 6px solid #8a5a35; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 0 rgba(0,0,0,.25), 0 -12px 30px rgba(0,0,0,.35);
+  padding: 14px max(14px, env(safe-area-inset-left, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; color: var(--chalk); }
+.shop-sheet.rise { animation: sh-rise .28s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes sh-rise { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce){ .shop-sheet.rise { animation: none; } .shop-page .hot::after { animation: none; } }
+.sh-close { position: sticky; top: 0; justify-self: end; margin: -6px -4px -34px 0; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 6px; padding: 6px 40px 0 0; }
+.sh-grid .it-wrap { position: relative; display: grid; }
+.sh-grid .it-wrap .itip { position: absolute; top: -4px; right: -2px; }
+.sh-item { position: relative; display: grid; justify-items: center; gap: 4px; padding: 6px 2px 4px; border: 2px solid transparent; border-radius: 10px; background: rgba(0,0,0,.16); color: inherit; cursor: pointer; font: inherit; }
+.sh-item .disc-art { width: 54px; height: 54px; display: block; filter: drop-shadow(2px 3px 0 rgba(0,0,0,.3)); }
+.sh-item .cl-art { width: 60px; height: 52px; display: block; border-radius: 8px; }
+.sh-item.on { border-color: var(--band); background: rgba(0,0,0,.3); }
+.sh-item.tried { border-color: var(--chalk); border-style: dashed; background: rgba(255,255,255,.12); }
+.sh-item.locked > :first-child { opacity: .45; filter: grayscale(.6); }
+.sh-item:active { transform: scale(.95); }
+.sh-item:focus-visible { outline: 3px solid var(--band); outline-offset: 1px; }
+.sh-tag { font-family: var(--label); font-weight: 700; font-size: 13px; line-height: 1; padding: 3px 6px 3px 9px; background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 3px 6px 6px 3px; position: relative; }
+.sh-tag::before { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: var(--ink); }
+.sh-tag.no { opacity: .6; }
+.sh-on { font-weight: 800; color: var(--band); font-size: 15px; line-height: 1; }
+.sh-buy { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; margin: 0 -14px calc(-14px - env(safe-area-inset-bottom, 0px)); padding: 10px 68px calc(10px + env(safe-area-inset-bottom, 0px)) 14px; background: #4d2e1b; border-top: 2px solid rgba(0,0,0,.3); }
+.sh-buy b { flex: 1; min-width: 0; font-family: var(--label); font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-buy .btn { flex: none; min-width: 120px; }
+.sh-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--chalk); background: transparent; color: var(--chalk); font-size: 22px; cursor: pointer; }
+.sh-parts { display: flex; gap: 8px; padding-right: 40px; }
+.sh-part { flex: 1; display: grid; place-items: center; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: rgba(0,0,0,.18); cursor: pointer; }
+.sh-part .cl-art { width: 64px; height: 50px; display: block; }
+.sh-part.on { border-color: var(--chalk); background: rgba(255,255,255,.12); }
+.sh-sets { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.sh-sets .chip { flex: none; font-size: 13px; padding: 4px 10px; }
+.sh-skin { display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 40px 10px 4px; }
+.sh-coach { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-right: 40px; }
+.sh-coach button { padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(0,0,0,.18); border: 1.5px solid rgba(255,255,255,.5); border-radius: 999px; cursor: pointer; }
+.sh-coach button.on { background: var(--gold, #ffd23f); color: var(--ink); border-color: var(--ink); }
+.sh-coach button.locked { opacity: .4; cursor: default; }
+.sh-skills { display: grid; gap: 8px; }
+.sh-sk { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.sh-sk-who { display: grid; align-content: center; line-height: 1.1; }
+.sh-sk-who b { font-family: var(--label); font-size: 15px; }
+.sh-sk-who span { font-size: 13px; opacity: .85; }
+.sh-wheel { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; min-height: 52px; font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+.sh-wheel .ico { width: 18px; height: 18px; }
+.sh-wheel b { font-family: var(--label); font-size: 14px; }
+.sh-wheel.primary { background: var(--tang, #ff6b35); }
+.sh-wheel:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.sh-wheel:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none; }
+.shop-sheet .receipt { justify-self: center; width: 100%; }
 </style>
 <main id="app"></main>
 <script type="application/json" id="edits">{}</script>
@@ -6290,9 +6348,12 @@ app.addEventListener("click", ev => {
     const need = GEAR_TABS.findIndex(x => x[0] === ui.gearTab);
     if (need >= 2 && mePrestige(meLoad()) < need){ ui.notice = `${PRESTIGE_SETS[need]} opens at Prestige ${need}: win Worlds, then tap Prestige on the Career ladder${need > 1 ? " (once for each level)" : ""}.`; showToast(); }
   } else if (act === "shopTab"){
-    ui.shopTab = el.dataset.tab;
-    render();
-    if (el.classList.contains("hot")){ const p = document.querySelector(".shop-tabs"); if (p) p.scrollIntoView({block: "start", behavior: REDUCED ? "auto" : "smooth"}); }
+    // a spot in the shop: its shelf slides up; the same spot again, or the ×, puts it away (and anything being tried on)
+    const t = el.dataset.tab && el.dataset.tab !== ui.shopTab ? el.dataset.tab : null;
+    ui.shopRise = !!t && !ui.shopTab; ui.shopTab = t; ui.clothBuy = null; ui.discBuy = null;
+    render(); if (typeof fwSfx === "function") fwSfx("tab");
+  } else if (act === "gearPart"){
+    ui.gearPart = el.dataset.part; ui.clothBuy = null; render();
   } else if (act === "runner"){
     state = fresh();
     state.screen = "runner";
@@ -6315,7 +6376,7 @@ app.addEventListener("click", ev => {
     render();
     window.scrollTo(0, 0);
   } else if (act === "me"){
-    state = fresh();
+    state = fresh(); ui.shopTab = null; ui.clothBuy = null; ui.discBuy = null;
     state.screen = "me";
     render();
     window.scrollTo(0, 0);
@@ -6328,9 +6389,8 @@ app.addEventListener("click", ev => {
     const me = meLoad(), part = el.dataset.part, i = +el.dataset.i, it = CLOTHES[part] && CLOTHES[part][i];
     if (!it){ /* nothing */ }
     else if (clothOwned(me, part, i)){ me.look[part] = i; meSave(me); ui.clothBuy = null; }
-    else if (!prestigeLocked(it) && meBalance(me) >= it.p) ui.clothBuy = {part, i};
-    render();
-    { const cf = document.querySelector(".cl-confirm"); if (cf) cf.scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}); }
+    else ui.clothBuy = ui.clothBuy && ui.clothBuy.part === part && ui.clothBuy.i === i ? null : {part, i};   // try it on (again: put it back)
+    ui.discBuy = null; render();
   } else if (act === "clothCancel"){ ui.clothBuy = null; render();
   } else if (act === "clothBuy"){
     const me = meLoad(), b = ui.clothBuy, it = b && CLOTHES[b.part] && CLOTHES[b.part][b.i];
@@ -6344,9 +6404,8 @@ app.addEventListener("click", ev => {
   } else if (act === "disc"){
     const me = meLoad(), i = +el.dataset.i;
     if (discOwned(me, i)){ me.look.disc = i; meSave(me); ui.discBuy = null; }
-    else if (!prestigeLocked(DISCS[i]) && meBalance(me) >= DISCS[i].price) ui.discBuy = i;
-    render();
-    { const cf = document.querySelector(".dw-confirm"); if (cf) cf.scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}); }
+    else ui.discBuy = ui.discBuy === i ? null : i;   // in his hand to try (again: put it back)
+    ui.clothBuy = null; render();
   } else if (act === "discCancel"){ ui.discBuy = null; render();
   } else if (act === "discBuy"){
     const me = meLoad(), i = ui.discBuy, d = DISCS[i];
@@ -11646,75 +11705,73 @@ function viewBulletin(){
   </div>`;
 }
 
-/* ---------- Pro shop (My Player) ---------- */
-const SHOP_TABS = [["skills", "Lessons"], ["gear", "Gear"], ["discs", "Discs"], ["receipt", "Receipt"]];
+/* ---------- Pro shop (My Player) ----------
+   Kade, 2026-12-02: "completely rework the pro shop. I want the least amount of text and I want it to feel like a shop
+   experience." The shop is the screen: tap the disc wall, the clothes rack, the mirror, the counter (lessons) or the register
+   and that spot's shelf slides up from the bottom. Items are pictures with a price tag; tapping one puts it on My Player in
+   the shop (tried on, not bought), and the shelf's Buy button buys it. Lessons are icons with prices; the i says how they work. */
+const SHOP_SPOTS = ["discs", "gear", "mirror", "skills", "receipt"];
 const SHOP_POSE = {a: 270, ha: 270, hip: [0, 50, 0], spine: [0, 27, 0], FR: [-6, 0, 0], FL: [6, 0, 0],
   R: {h: [-17, 48, -6], bend: [-1, -.3, 0]}, L: {h: [15, 47, -4], bend: [1, -.3, 0]}, face: [0, 0, -1], pivot: 0, pivotR: 0, disc: true};
+/* What My Player has on in the shop: his own look, plus whatever he's trying on. */
+function shopLook(me){
+  const L = Object.assign({}, me.look);
+  if (ui.clothBuy && CLOTHES[ui.clothBuy.part] && CLOTHES[ui.clothBuy.part][ui.clothBuy.i]) L[ui.clothBuy.part] = ui.clothBuy.i;
+  if (ui.discBuy != null && DISCS[ui.discBuy]) L.disc = ui.discBuy;
+  return L;
+}
 function viewMe(){
-  const me = meLoad(), bal = meBalance(me), car = career(), tab = ui.shopTab || "skills";
+  const me = meLoad(), bal = meBalance(me), car = career(), spot = SHOP_SPOTS.includes(ui.shopTab) ? ui.shopTab : null;
   const day = dailyKey(new Date()), paidToday = me.bonus.day === day && typeof me.bonus.paid === "number" ? me.bonus.paid : 0;
-  const hot = (cls, t, label) => `<button class="hot ${cls}" data-act="shopTab" data-tab="${t}" aria-label="${label}"></button>`;
-  const swatches = parts => parts.map(part => `<div class="look-row"><span>${part === "pants" ? "Shorts" : LOOK_NAME[part]}</span><div class="swatches">${LOOKS[part].map((c, i) => `<button class="swatch ${me.look[part] === i ? "on" : ""}" style="background:${c}" data-act="look" data-part="${part}" data-i="${i}" aria-label="${part === "pants" ? "Shorts" : LOOK_NAME[part]} color ${i + 1}" aria-pressed="${me.look[part] === i}"></button>`).join("")}</div></div>`).join("");
-  const clothBtn = (part, i) => { const it = CLOTHES[part][i], own = clothOwned(me, part, i), on = me.look[part] === i, can = bal >= it.p && !prestigeLocked(it), pk = ui.clothBuy && ui.clothBuy.part === part && ui.clothBuy.i === i;
-    return `<button class="dw-disc cl-item ${on ? "on" : ""} ${own ? "own" : can ? "" : "locked"} ${pk ? "picked" : ""}" id="cl-${part}-${i}" data-act="cloth" data-part="${part}" data-i="${i}" aria-pressed="${on}" ${own || can ? "" : `aria-disabled="true"`} aria-label="${esc(it.n)}, ${own ? (on ? "wearing" : "owned") : fmtMoney(it.p) + (can ? "" : ", not enough money yet")}">${clThumb(me, part, i)}<b>${esc(it.n)}</b><small>${on ? "Wearing" : own ? "Wear" : can ? "Buy" : lockWhy(it)}</small></button>`; };
-  let panel = "";
-  const discBtn = i => { const d = DISCS[i], own = discOwned(me, i), on = me.look.disc === i, can = bal >= d.price && !prestigeLocked(d);
-    return `<button class="dw-disc ${on ? "on" : ""} ${own ? "own" : can ? "" : "locked"} ${ui.discBuy === i ? "picked" : ""}" id="disc-${i}" data-act="disc" data-i="${i}" aria-pressed="${on}" ${own || can ? "" : `aria-disabled="true"`} aria-label="${esc(d.name)} disc, ${own ? (on ? "in use" : "owned") : fmtMoney(d.price) + (can ? "" : ", not enough money yet")}">${discSVG(i)}<b>${esc(d.name)}</b><small>${on ? "Using" : own ? "Use" : can ? "Buy" : lockWhy(d)}</small></button>`; };
-  const discIdx = DISCS.map((d, i) => i), owned = discIdx.filter(i => discOwned(me, i));
-  // what is still for sale: bought discs come off the shelf
-  const shelf = seasonal => { const left = discIdx.filter(i => !discOwned(me, i) && !DISCS[i].gone && !!DISCS[i].seasonal === seasonal);
-    return [...new Set(left.map(i => DISCS[i].price))].sort((a, b) => a - b).map(price => `<div class="dw-row"><span class="dw-tag">${fmtMoney(price)}</span><div class="dw-discs">${left.filter(i => DISCS[i].price === price).map(discBtn).join("")}</div></div>`).join(""); };
-  if (tab === "skills"){
-    // Condensed (Kade, 2026-11-28): one header line, one legend line, a compact coach row, one row per skill.
-    const co = coachNow(), yt = wheelLeft(me, "yt");
-    const btn = (kind, k, label) => { const c = kind === "lesson" ? co : null, open = wheelOpen(me, kind, k), left = wheelLeft(me, kind), price = wheelCost(me, kind, c), can = open && left && bal >= price;
-      const tag = !open ? "Max" : !left ? "Tmrw" : price ? fmtMoney(price) : "Free";
-      const rng = (c || SKILL_WHEELS[kind]).short;
-      return `<button class="sk-b${kind === "lesson" && can ? " primary" : ""}" id="${kind}-${k}" data-act="skillWheel" data-kind="${kind}" data-slot="${k}"${c ? ` data-coach="${c.id}"` : ""} ${can ? "" : "disabled"} aria-label="${esc((c ? c.name + " lesson" : SKILL_WHEELS[kind].name) + ", " + SLOT_NAME[k] + ", " + (c || SKILL_WHEELS[kind]).range + ", " + tag)}">${label}<span class="sk-rng">${rng}</span><b>${tag}</b></button>`; };
-    panel = `
-      <div class="sk-head"><span>Rating <b class="tnum" id="me-rating">${meRating(me)}</b></span></div>
-      <div class="sk-coach" role="group" aria-label="Lesson coach">${COACHES.map(c => { const open = coachOpen(c), on = co.id === c.id;
-        return `<button class="${on ? "on" : ""}${open ? "" : " locked"}" data-act="coach" data-id="${c.id}" ${open ? "" : `aria-disabled="true"`} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}${open ? "" : `<small>${LADDER[c.level].name}</small>`}</button>`; }).join("")}</div>
-      <div class="sk-list">${SLOTS.map(k => { const lv = me.levels[k], f = meForm(me, k);
-        return `<div class="sk-row"><div class="sk-who"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></div>${btn("yt", k, "YouTube")}${btn("clinic", k, "Clinic")}${btn("lesson", k, "Lesson")}</div>`; }).join("")}</div>
-      <details class="rules"><summary>How it works</summary><ul><li>Tier 0: BH 50, FH 50, Scramble 50, Putting 50% (C2 10%). Tier 50: 100, 100, 100, 100% (C2 40%).</li><li>Scramble plays your second shots on par 4s and 5s and saves par from the rough.</li><li>YouTube wheel: free, once a day. −1 to +1 form, leaning a little toward better.</li><li>Lessons: pick a coach. Local pro $100 (+1 to +2 tiers), Regional pro $300 (+1 to +3, opens at A-Tier), Touring pro $800 (+2 to +4, DGPT), Major champion $2,000 (+3 to +5, Major), World champion $5,000 (+4 to +6, Worlds). Tiers are yours for good. Each coach's price doubles with each lesson from him today.</li><li>Clinic wheel: 0 to +2 form, about +1 on average. $40 for your first today, then $80, $160 and so on.</li><li>Prices reset every day.</li><li>Form can slip after bad events; tiers can't.</li><li>Career: each tier needs a My Player rating to enter (DGPT 1010, Worlds 1030), and My Player plays every event. A career win adds 3 rating and a podium 1, up to 15.</li><li>Forehand steers Disc Runner.</li><li>Fieldwork (the field and the putting green): timing games earn skill points with no daily limit; the first 30 each day per skill count double. A full bar is +1 tier (70 points at tier 0, 24 more each tier).</li><li>Form: Disc Runner adds up to +1 a day (FH and Scramble). Career finishes add or take it away: a win +2, top 15% +0.5, bottom 40% −0.6, times 0.5 at a Mini up to 3 at Worlds. −10 to +15.</li></ul></details>`;
-  }
-  else if (tab === "gear"){
-    // Gear tabs (Kade, 2026-12-01): the shop, then Gold (every solid color: the achievement gear and Prestige 1), then one tab
-    // per prestige set, wilder the higher it goes. Each special item has an i that says what opens it.
+  const hot = (cls, t, label) => `<button class="hot ${cls}${spot === t ? " on" : ""}" data-act="shopTab" data-tab="${t}" aria-label="${label}"></button>`;
+  const tag = (price, can) => `<span class="sh-tag${can ? "" : " no"}">${fmtMoney(price)}</span>`;
+  // one shelf item: its picture, then a check if it's on, nothing if owned, else its price tag
+  const item = (act, data, art, own, on, price, can, tried, locked, label) => `<button class="sh-item${on ? " on" : ""}${tried ? " tried" : ""}${locked ? " locked" : ""}" data-act="${act}" ${data} aria-pressed="${on || tried}" aria-label="${esc(label)}">${art}${on ? `<span class="sh-on">✓</span>` : own ? "" : tag(price, can)}</button>`;
+  const discItem = i => { const d = DISCS[i], own = discOwned(me, i), lk = prestigeLocked(d);
+    return item("disc", `data-i="${i}"`, discSVG(i), own, me.look.disc === i, d.price, !lk && bal >= d.price, ui.discBuy === i, lk, `${d.name} disc, ${own ? "owned" : fmtMoney(d.price)}`); };
+  const clothItem = (part, i) => { const it = CLOTHES[part][i], own = clothOwned(me, part, i), lk = prestigeLocked(it);
+    return item("cloth", `data-part="${part}" data-i="${i}"`, clThumb(me, part, i), own, me.look[part] === i, it.p, !lk && bal >= it.p, !!(ui.clothBuy && ui.clothBuy.part === part && ui.clothBuy.i === i), lk, `${it.n}, ${own ? "owned" : fmtMoney(it.p)}`); };
+  // the Buy bar, while something is being tried on
+  const tryBar = () => {
+    const c = ui.clothBuy && CLOTHES[ui.clothBuy.part] && CLOTHES[ui.clothBuy.part][ui.clothBuy.i], d = ui.discBuy != null ? DISCS[ui.discBuy] : null, it = c || d; if (!it) return "";
+    const price = c ? c.p : d.price, lk = prestigeLocked(it), can = !lk && bal >= price;
+    return `<div class="sh-buy"><b>${esc(c ? c.n : d.name)}</b>
+      <button class="btn primary" data-act="${c ? "clothBuy" : "discBuy"}" ${can ? "" : "disabled"}>${lk ? esc(lockWhy(it)) : can ? "Buy " + fmtMoney(price) : fmtMoney(price)}</button>
+      <button class="sh-x" data-act="${c ? "clothCancel" : "discCancel"}" aria-label="Put it back">×</button></div>`;
+  };
+  let shelf = "";
+  if (spot === "discs"){
+    const all = DISCS.map((d, i) => i).filter(i => discOwned(me, i) || !DISCS[i].gone);
+    const own = all.filter(i => discOwned(me, i)), sale = all.filter(i => !discOwned(me, i)).sort((a, b) => DISCS[a].price - DISCS[b].price);
+    shelf = `<div class="sh-grid">${own.concat(sale).map(discItem).join("")}</div>`;
+  } else if (spot === "gear"){
+    const part = ["cap", "shirt", "pants"].includes(ui.gearPart) ? ui.gearPart : "cap";
     const gt = GEAR_TABS.some(x => x[0] === ui.gearTab) ? ui.gearTab : "shop", P = mePrestige(me), got = typeof achvLoad === "function" ? achvLoad() : {};
     const inTab = it => gt === "shop" ? !it.pr && !it.ach : gt === "gold" ? it.pr === 1 || (!!it.ach && !it.pr) : it.pr === GEAR_TABS.findIndex(x => x[0] === gt);
     const tip = it => { const a = it.ach && ACHV_BY_ID.get(it.ach);
-      return infoTip(infoList([it.pr ? `Reach Prestige ${it.pr}${P >= it.pr ? " ✓" : ""}` : "", a ? `${esc(a.name)}: ${esc(a.how)}${got[it.ach] ? " ✓" : ""}` : "", `Then buy it: ${fmtMoney(it.p != null ? it.p : it.price)}`]), "How to unlock"); };
-    const wrap = (html, it) => gt === "shop" ? html : `<span class="it-wrap">${html}${tip(it)}</span>`;
-    const ds = gt === "shop" ? [] : DISCS.map((d, i) => i).filter(i => inTab(DISCS[i]) && !DISCS[i].gone), dPrices = [...new Set(ds.map(i => DISCS[i].price))].sort((a, b) => a - b);
-    panel = `
-      <label class="me-name"><span>Name</span><input id="me-name" maxlength="20" autocomplete="off" placeholder="My Player" value="${esc(me.name || "")}" data-act-input="me-name"></label>
-      <div class="looks">${swatches(["skin"])}</div>
-      <div class="gear-tabs" role="tablist" aria-label="Gear">${GEAR_TABS.map(([v, l]) => `<button role="tab" class="chip gt-${v}" aria-selected="${v === gt}" aria-pressed="${v === gt}" data-act="gearTab" data-tab="${v}">${l}</button>`).join("")}</div>
-      ${[["cap", "Hats"], ["shirt", "Shirts"], ["pants", "Bottoms"]].map(([part, label]) => {
-        const idx = CLOTHES[part].map((x, i) => i), own = gt === "shop" ? idx.filter(i => clothOwned(me, part, i)) : [];
-        const left = idx.filter(i => inTab(CLOTHES[part][i]) && (gt !== "shop" || !clothOwned(me, part, i)));
-        if (!own.length && !left.length) return "";
-        const prices = [...new Set(left.map(i => CLOTHES[part][i].p))].sort((x, y) => x - y);
-        return `<h3 class="dw-h">${label}</h3><div class="disc-wall cl-wall" id="cl-${part}">
-          ${own.length ? `<div class="dw-row cl-own"><span class="dw-tag">Yours</span><div class="dw-discs">${own.map(i => clothBtn(part, i)).join("")}</div></div>` : ""}
-          ${prices.map(pr => `<div class="dw-row"><span class="dw-tag">${fmtMoney(pr)}</span><div class="dw-discs">${left.filter(i => CLOTHES[part][i].p === pr).map(i => wrap(clothBtn(part, i), CLOTHES[part][i])).join("")}</div></div>`).join("")}
-        </div>${ui.clothBuy && ui.clothBuy.part === part && CLOTHES[part][ui.clothBuy.i] ? `<div class="dw-confirm cl-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(CLOTHES[part][ui.clothBuy.i].n)}</b> for <b>${fmtMoney(CLOTHES[part][ui.clothBuy.i].p)}</b>? You’ll have ${fmtMoney(bal - CLOTHES[part][ui.clothBuy.i].p)} left.</p><div class="actions"><button class="btn primary" id="cloth-buy" data-act="clothBuy">Buy it</button><button class="btn" id="cloth-cancel" data-act="clothCancel">Cancel</button></div></div>` : ""}`;
-      }).join("")}
-      ${ds.length ? `<h3 class="dw-h">Discs</h3><div class="disc-wall" id="gt-discs">${dPrices.map(pr => `<div class="dw-row"><span class="dw-tag">${fmtMoney(pr)}</span><div class="dw-discs">${ds.filter(i => DISCS[i].price === pr).map(i => wrap(discBtn(i), DISCS[i])).join("")}</div></div>`).join("")}</div>
-        ${ui.discBuy != null && ds.includes(ui.discBuy) ? `<div class="dw-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(DISCS[ui.discBuy].name)}</b> disc for <b>${fmtMoney(DISCS[ui.discBuy].price)}</b>? You’ll have ${fmtMoney(bal - DISCS[ui.discBuy].price)} left.</p><div class="actions"><button class="btn primary" id="disc-buy" data-act="discBuy">Buy it</button><button class="btn" data-act="discCancel">Cancel</button></div></div>` : ""}` : ""}
-`;
-  }
-  else if (tab === "discs") panel = `
-      <h3 class="dw-h">Discs owned</h3>
-      <div class="disc-wall dw-owned" id="discs-owned"><div class="dw-row"><div class="dw-discs">${owned.map(discBtn).join("")}</div></div></div>
-      ${shelf(false) ? `<h3 class="dw-h">On the shelf</h3><div class="disc-wall" id="discs-shelf">${shelf(false)}</div>` : `<p class="fine">You own every disc on the shelf.</p>`}
-      ${shelf(true) ? `<h3 class="dw-h">Seasonal</h3><div class="disc-wall dw-season" id="discs-season">${shelf(true)}</div>` : ""}
-      ${ui.discBuy != null && DISCS[ui.discBuy] ? `<div class="dw-confirm" role="group" aria-label="Confirm purchase"><p>Buy the <b>${esc(DISCS[ui.discBuy].name)}</b> disc for <b>${fmtMoney(DISCS[ui.discBuy].price)}</b>? You’ll have ${fmtMoney(bal - DISCS[ui.discBuy].price)} left.</p><div class="actions"><button class="btn primary" id="disc-buy" data-act="discBuy">Buy it</button><button class="btn" id="disc-cancel" data-act="discCancel">Cancel</button></div></div>` : ""}
-`;
-  else panel = `
-      <div class="receipt">
+      return infoTip(infoList([it.pr ? `Reach Prestige ${it.pr}${P >= it.pr ? " ✓" : ""}` : "", a ? `${esc(a.name)}: ${esc(a.how)}${got[it.ach] ? " ✓" : ""}` : ""]), "How to unlock"); };
+    const idx = CLOTHES[part].map((x, i) => i).filter(i => inTab(CLOTHES[part][i]));
+    const list = idx.filter(i => clothOwned(me, part, i)).concat(idx.filter(i => !clothOwned(me, part, i)).sort((a, b) => CLOTHES[part][a].p - CLOTHES[part][b].p));
+    const ds = gt === "shop" ? [] : DISCS.map((d, i) => i).filter(i => inTab(DISCS[i]) && !DISCS[i].gone);
+    shelf = `<div class="sh-parts" role="tablist" aria-label="Clothes">${[["cap", "Hats"], ["shirt", "Shirts"], ["pants", "Bottoms"]].map(([p, l]) => `<button role="tab" class="sh-part${p === part ? " on" : ""}" data-act="gearPart" data-part="${p}" aria-selected="${p === part}" aria-label="${l}">${clThumb(me, p, me.look[p])}</button>`).join("")}</div>
+      <div class="sh-sets" role="tablist" aria-label="Sets">${GEAR_TABS.map(([v, l]) => `<button role="tab" class="chip gt-${v}" aria-selected="${v === gt}" aria-pressed="${v === gt}" data-act="gearTab" data-tab="${v}">${l}</button>`).join("")}</div>
+      <div class="sh-grid">${list.map(i => gt === "shop" ? clothItem(part, i) : `<span class="it-wrap">${clothItem(part, i)}${tip(CLOTHES[part][i])}</span>`).join("")}${ds.map(i => `<span class="it-wrap">${discItem(i)}${tip(DISCS[i])}</span>`).join("")}</div>`;
+  } else if (spot === "mirror"){
+    shelf = `<div class="sh-skin">${LOOKS.skin.map((c, i) => `<button class="swatch ${me.look.skin === i ? "on" : ""}" style="background:${c}" data-act="look" data-part="skin" data-i="${i}" aria-label="Skin ${i + 1}" aria-pressed="${me.look.skin === i}"></button>`).join("")}</div>`;
+  } else if (spot === "skills"){
+    const co = coachNow();
+    const btn = (kind, k, icon) => { const c = kind === "lesson" ? co : null, open = wheelOpen(me, kind, k), left = wheelLeft(me, kind), price = wheelCost(me, kind, c), can = open && left && bal >= price;
+      const t = !open ? "Max" : !left ? "Tmrw" : price ? fmtMoney(price) : "Free";
+      return `<button class="sh-wheel${kind === "lesson" && can ? " primary" : ""}" id="${kind}-${k}" data-act="skillWheel" data-kind="${kind}" data-slot="${k}"${c ? ` data-coach="${c.id}"` : ""} ${can ? "" : "disabled"} aria-label="${esc((c ? c.name + " lesson" : SKILL_WHEELS[kind].name) + ", " + SLOT_NAME[k] + ", " + (c || SKILL_WHEELS[kind]).range + ", " + t)}">${icon}<b>${t}</b></button>`; };
+    const how = infoTip(infoList([`${ico("play")} YouTube: free once a day, −1 to +1 form`, `${ico("same")} Clinic: 0 to +2 form, $40, doubling each time today`,
+      `${ico("trophy")} Lesson: tiers for good from the coach you pick (Local $100 +1–2, Regional $300 +1–3, Touring $800 +2–4, Major champion $2,000 +3–5, World champion $5,000 +4–6); a coach's price doubles with each lesson today`,
+      "Prices reset every day. Form can slip after bad events; tiers can't.", "Fieldwork and the Putting Green earn tiers for free.",
+      `<button class="linkish" data-act="ratings">Ratings, scoring, and sources</button>`]), "How lessons work");
+    shelf = `<div class="sh-coach" role="group" aria-label="Coach">${COACHES.map(c => { const open = coachOpen(c), on = co.id === c.id;
+        return `<button class="${on ? "on" : ""}${open ? "" : " locked"}" data-act="coach" data-id="${c.id}" ${open ? "" : `aria-disabled="true"`} aria-pressed="${on}" title="${esc(c.name + ": " + c.range + (open ? "" : ", opens at " + LADDER[c.level].name))}">${c.name.split(" ")[0]}</button>`; }).join("")}${how}</div>
+      <div class="sh-skills">${SLOTS.map(k => `<div class="sh-sk"><span class="sh-sk-who s-${k}"><b>${SLOT_LABEL[k]}</b><span class="tnum">${meFmt(k, meStat(me, k))}</span></span>${btn("yt", k, ico("play", "YouTube"))}${btn("clinic", k, ico("same", "Clinic"))}${btn("lesson", k, ico("trophy", "Lesson"))}</div>`).join("")}</div>`;
+  } else if (spot === "receipt"){
+    shelf = `<div class="receipt">
         <p class="rc-head">18 DOWN PRO SHOP<br><small>${esc(meName(me))} · ${esc(fmtDate(day))}</small></p>
         ${[["Tournaments", car.total], ["Mini", me.miniTotal || 0], ["Classic", me.classicTotal || 0], ["Putting green", me.bonusTotal || 0], ["Distance Comp", me.compTotal || 0], ["Disc Runner coins", me.runnerTotal || 0], ["Friend contests", me.contestNet || 0], ["Teaching", me.teachTotal || 0], ["Skills and re-spins", -((me.spent || 0) - (me.discSpent || 0) - (me.clothSpent || 0))], ["Discs", -(me.discSpent || 0)], ["Clothes", -(me.clothSpent || 0)]]
           .map(([l, v]) => `<div class="rc-line"><span>${l}</span><i></i><b class="tnum">${v < 0 ? "−" + fmtMoney(-v) : fmtMoney(Math.abs(v))}</b></div>`).join("")}
@@ -11722,20 +11779,24 @@ function viewMe(){
         <p class="rc-foot">Putting today ${fmtMoney(paidToday)}. Thanks for shopping local.</p>
       </div>
       ${historyHTML()}`;
-  return `<div class="wrap wide">
+  }
+  const rise = ui.shopRise; ui.shopRise = false;
+  return `<div class="wrap wide shop-page${spot ? " open" : ""}">
     <div class="bar"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Pro Shop</b>${esc(meName(me))}</span></div>
-    <section class="shop-stage" id="me-fig" style="${lookStyle(me)}">
+    <section class="shop-stage" id="me-fig" style="${lookStyle({look: shopLook(me)})}">
       <canvas id="shop-canvas" aria-label="${esc(meName(me))} standing in the pro shop"></canvas>
-      ${hot("h-discs", "discs", "Disc wall: pick a disc color")}
-      ${hot("h-rating", "skills", "Framed rating: skills")}
-      ${hot("h-rack", "gear", "Clothing rack: change gear")}
-      ${hot("h-mirror", "gear", "Mirror: change gear")}
-      ${hot("h-counter", "skills", "Counter: buy skills")}
+      ${hot("h-discs", "discs", "Disc wall")}
+      ${hot("h-rating", "skills", "Lessons")}
+      ${hot("h-rack", "gear", "Clothes rack")}
+      ${hot("h-mirror", "mirror", "Mirror")}
+      ${hot("h-counter", "skills", "Lessons at the counter")}
       ${hot("h-register", "receipt", "Register: receipt and history")}
     </section>
-    <div class="tabs shop-tabs" role="tablist">${SHOP_TABS.map(([t, l]) => `<button class="chip" data-act="shopTab" data-tab="${t}" role="tab" aria-selected="${tab === t}" aria-pressed="${tab === t}">${l}</button>`).join("")}</div>
-    <section class="shop-panel">${panel}</section>
-    <div class="row"><button class="btn small" data-act="newRun">Back to the park</button><button class="linkish" data-act="ratings">Ratings, scoring, and sources</button></div>
+    ${spot ? `<section class="shop-sheet${rise ? " rise" : ""} sh-${spot}" role="dialog" aria-label="${{discs: "Disc wall", gear: "Clothes rack", mirror: "Mirror", skills: "Lessons", receipt: "Register"}[spot]}">
+      <button class="sh-close" data-act="shopTab" data-tab="" aria-label="Close">×</button>
+      ${shelf}
+      ${tryBar()}
+    </section>` : ""}
   </div>`;
 }
 
@@ -11830,12 +11891,14 @@ function shopGuy(g, cx, fy, k, L, col){
 }
 function drawShop(){
   const cv = document.getElementById("shop-canvas"); if (!cv) return;
-  const W = cv.parentElement.clientWidth, H = Math.round(Math.min(380, Math.max(250, W * 0.68)));
+  // the shop fills the screen; with a shelf up it shrinks so My Player stays in sight above the shelf
+  const W = cv.parentElement.clientWidth, vh = window.innerHeight || 800, open = !!document.querySelector(".shop-sheet");
+  const H = Math.round(open ? Math.max(220, Math.min(W * .9, vh * .4)) : Math.max(280, Math.min(W * 1.9, vh - 110)));
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const me = meLoad(), col = {}; for (const k of ["chalk", "ink", "band", "tang", "shade", "mute", "ob"]) col[k] = cssVar("--" + k);
-  const look = lookFull(me.look);
+  const look = lookFull(shopLook(me));   // with whatever he's trying on
   const floorY = H * 0.66;
   // wall: warm wood planks
   g.fillStyle = "#c89d6a"; g.fillRect(0, 0, W, floorY);
@@ -11849,14 +11912,14 @@ function drawShop(){
   // sign
   const sw = Math.min(200, W * 0.42);
   g.fillStyle = col.ink; roundRect(g, W / 2 - sw / 2, H * 0.03, sw, H * 0.1, 4); g.fill();
-  g.fillStyle = col.band; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `400 ${Math.round(H * 0.065)}px Shrikhand, "Cooper Black", Georgia, serif`;
+  g.fillStyle = col.band; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `400 ${Math.round(Math.min(H * 0.065, W * 0.07))}px Shrikhand, "Cooper Black", Georgia, serif`;
   g.fillText("PRO SHOP", W / 2, H * 0.08);
   // disc wall (left)
   const dw = {x: W * 0.03, y: H * 0.16, w: W * 0.3, h: H * 0.44};
   g.fillStyle = "#e3cfa2"; roundRect(g, dw.x, dw.y, dw.w, dw.h, 3); g.fill(); g.strokeStyle = "#8a5a35"; g.lineWidth = 3; g.stroke();
   g.fillStyle = "rgba(90,61,43,.3)";
   for (let y = dw.y + 6; y < dw.y + dw.h; y += 8) for (let x = dw.x + 6; x < dw.x + dw.w; x += 8){ g.beginPath(); g.arc(x, y, 0.9, 0, Math.PI * 2); g.fill(); }
-  const SHOP_DISCS = DISCS.map((d, i) => i).filter(i => !DISCS[i].gone), rows = 3, cols = 6, dr = Math.min(dw.w / cols, dw.h / rows) * 0.36;
+  const SHOP_DISCS = DISCS.map((d, i) => i).filter(i => !DISCS[i].gone), cols = 6, rows = Math.max(3, Math.min(8, Math.round(dw.h / (dw.w / cols) * .6))), dr = Math.min(dw.w / cols, dw.h / rows) * 0.36;   // a tall shop gets more rows
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++){
     const x = dw.x + dw.w * (c + 0.5) / cols, y = dw.y + dw.h * (r + 0.5) / rows, ci = SHOP_DISCS[(r * cols + c) % SHOP_DISCS.length];
     g.fillStyle = DISCS[ci].c; g.strokeStyle = col.ink; g.lineWidth = 1.5;
@@ -11869,8 +11932,8 @@ function drawShop(){
   const fr = {x: W * 0.37, y: H * 0.17, w: W * 0.2, h: H * 0.2};
   g.fillStyle = "#5a3d2b"; g.fillRect(fr.x, fr.y, fr.w, fr.h);
   g.fillStyle = "#f4ecd6"; g.fillRect(fr.x + 5, fr.y + 5, fr.w - 10, fr.h - 10);
-  g.fillStyle = col.ink; g.font = `700 ${Math.round(fr.h * 0.16)}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.fillText("RATED", fr.x + fr.w / 2, fr.y + fr.h * 0.3);
-  g.font = `400 ${Math.round(fr.h * 0.36)}px Shrikhand, Georgia, serif`; g.fillText(String(meRating(me)), fr.x + fr.w / 2, fr.y + fr.h * 0.64);
+  g.fillStyle = col.ink; g.font = `700 ${Math.round(Math.min(fr.h * 0.16, fr.w * 0.14))}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.fillText("RATED", fr.x + fr.w / 2, fr.y + fr.h * 0.3);
+  g.font = `400 ${Math.round(Math.min(fr.h * 0.36, fr.w * 0.3))}px Shrikhand, Georgia, serif`; g.fillText(String(meRating(me)), fr.x + fr.w / 2, fr.y + fr.h * 0.64);
   // clothing rack (right): caps on a shelf, shirts on hangers
   const rk = {x: W * 0.66, y: H * 0.17, w: W * 0.31, h: H * 0.46};
   g.fillStyle = "#8a5a35"; g.fillRect(rk.x, rk.y, rk.w, 5);
@@ -11893,7 +11956,7 @@ function drawShop(){
   g.fillStyle = mg; g.beginPath(); g.ellipse(mx, my, mw, mh, 0, 0, Math.PI * 2); g.fill();
   g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2; g.beginPath(); g.moveTo(mx - mw * .4, my - mh * .5); g.lineTo(mx + mw * .1, my - mh * .75); g.stroke();
   // My Player, standing at ease and facing you
-  shopGuy(g, W * 0.5, H * 0.94, H * 0.0058, look, col);
+  shopGuy(g, W * 0.5, H * 0.94, Math.min(H, W * .78) * 0.0058, look, col);   // sized by the width too, so a tall shop doesn't make him a giant
   // counter and register (left front)
   const ct = {x: -4, y: H * 0.74, w: W * 0.34, h: H * 0.3};
   g.fillStyle = "#6b4a2f"; g.fillRect(ct.x, ct.y, ct.w, ct.h); g.fillStyle = "#8a5a35"; g.fillRect(ct.x, ct.y, ct.w + 6, 7);
