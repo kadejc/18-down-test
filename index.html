@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 7943aa2 -->
+<!-- 18 Down test build: branch graphics, commit c148970 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -8435,7 +8435,7 @@ function viewField(){
       ${fw2dBoxHTML()}
       ${opts}
       ${S.bars.map(b => fieldBar(b[0], b[1], b[2], b[3], b[4])).join("")}
-      <p class="fw-out" id="fw-out" role="status" aria-live="polite">${fieldSling() ? "Pull back and let go" : "Tap anywhere"}</p>
+      <p class="fw-out" id="fw-out" role="status" aria-live="polite">${fieldSling() ? "Pull back to aim" : "Tap anywhere"}</p>
       ${fieldEasierHTML()}
       <button class="btn primary fw-go" id="fw-go"${fieldSling() ? " hidden" : ""}>${S.btn[0]}</button>
     </section>
@@ -8506,11 +8506,11 @@ function fieldResult(S){
   const g = fieldG(), k = S.k, me = meLoad(), r = FS.res, last = r[r.length - 1] || {q: 0, early: false};
   const R = {g, k, text: "", pts: 0, good: false, q: last.q, word: fieldWord(last.q, last.early)};
   if (g === "drive"){
-    // New BH / New FH: the pull gives the power and aim, with a little scatter that steadies with skill
-    const SL = fieldSling() && FS.shot, wob = SL ? 1 - .7 * fieldSf(k) : 0, a = r[0] || {x: .5, q: 0}, p = r[1] || {x: 0, q: 0}, h = fieldHole();
-    const power = SL ? Math.max(.05, Math.min(1, SL.power * (1 + (Math.random() - .5) * .12 * wob))) : p.x, ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * power)));
-    const la = SL ? Math.max(-.6, Math.min(.6, SL.a + (Math.random() - .5) * 2 * (3 * Math.PI / 180) * wob)) : 0;
-    const path = SL ? fieldSlingPath(la, ft, power, k, false, fieldSlingShape()) : fieldDrivePath(h, (a.x - S.bars[0][3]) * 2 * DRIVE_SPREAD, ft, power, k);
+    // New BH / New FH: the pull's aim and the power line's power, exactly (a lucky yellow bends it into the circle)
+    const SL = fieldSling() && FS.shot, a = r[0] || {x: .5, q: 0}, p = r[1] || {x: 0, q: 0}, h = fieldHole();
+    const power = SL ? SL.power : p.x, ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * power)));
+    let path = SL ? fieldSlingPath(SL.a, ft, power, k, false, fieldSlingShape()) : fieldDrivePath(h, (a.x - S.bars[0][3]) * 2 * DRIVE_SPREAD, ft, power, k);
+    if (SL && SL.luck && SL.luck.won) path = fieldSlingLucky(path, path(1), holeCx(h, h.len), h.len, fieldSlingZone(k).g);
     // the first tree the disc's line runs into (the disc flies under the canopy, so every trunk counts)
     let uEnd = 1, hit = null; const Wd = FW2.world;
     if (Wd && Wd.g === "drive") for (let u = .03; u <= 1 && !hit; u += .008){ const q = path(u); for (const t of Wd.trees) if (Math.abs(t.z - q.z) < 4 && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 1.2){ hit = t; uEnd = u; break; } }
@@ -8518,7 +8518,7 @@ function fieldResult(S){
     Object.assign(R, {path, uEnd, hit, power, land: end, ft: Math.round(ft * uEnd), aimQ: a.q});
     R.pts = Math.round((a.q + p.q) / 2);
     // how far is left to the basket (Kade, 2026-11-28: "show the distance to the basket not how far you threw it")
-    R.toB = Math.round(Math.hypot(end.x - holeCx(h, h.len), end.z - h.len));
+    R.toB = (SL ? Math.ceil : Math.round)(Math.hypot(end.x - holeCx(h, h.len), end.z - h.len));   // rounded up on the power line, so a yellow that misses is never called inside circle 1
     const off = Math.abs(end.x - holeCx(h, end.z));
     R.good = !hit && off <= h.half;
     // where it ended up (Kade, 2026-11-28): Tree only when it hit one, Rough when it landed in the rough, Fairway on the fairway
@@ -8531,16 +8531,16 @@ function fieldResult(S){
     R.text = R.kind === "in" ? "Ace! · In the basket" : `${R.where} · ${R.toB} ft to the basket`;
     R.sfx = hit ? "tree" : R.kind === "in" ? "chains" : "land";
   } else if (g === "scr" && fieldSling()){
-    const SL = FS.shot || {a: 0, power: .5}, gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie(), Wd = FW2.world, wob = 1 - .7 * fieldSf(k);
-    const G = Wd && Wd.gap ? Wd.gap : {z: Math.max(16, Math.round(L.dist * .27)), x: L.x, half: {wide: 14, mid: 8, tight: 4.5}[ui.scrGap || "mid"]};
-    const a = SL.a + (Math.random() - .5) * 2 * (3 * Math.PI / 180) * wob, carry = SL.power * fieldSlingScrMax(k) * (1 + (Math.random() - .5) * .12 * wob), X = fieldSlingScr(a, carry, G, L.dist, L.pos === "Left" ? "fh" : "bh");
-    Object.assign(R, {power: SL.power, via: {x: X.cross, z: G.z}, dist: L.dist, gap: ui.scrGap || "mid", ang: 0, path: X.through ? X.path : null});
+    const SL = FS.shot || {a: 0, power: .5}, gap = FIELD_GAPS[ui.scrGap || "mid"], L = fieldScrLie();
+    const X = fieldSlingScr(SL.a, SL.power * fieldSlingScrMax(k), fieldSlingGap(), L.dist, L.pos === "Left" ? "fh" : "bh");
+    if (X.through && SL.luck && SL.luck.won){ X.path = fieldSlingLucky(X.path, X.land, 0, L.dist, 0); X.land = {x: 0, z: L.dist}; X.toB = 0; }   // a lucky yellow drops in
+    Object.assign(R, {power: SL.power, via: {x: X.cross, z: fieldSlingGap().z}, dist: L.dist, gap: ui.scrGap || "mid", ang: 0, path: X.through ? X.path : null});
     let q;
     if (!X.through){ R.kind = "tree"; R.ft = 0; q = 0; R.text = "Tree · still in the rough"; }
     else {
       R.land = X.land; R.ft = X.toB; R.long = X.land.z > L.dist;
       q = X.toB <= 11 ? 3 : X.toB <= 20 ? 2 : 1;
-      R.kind = X.toB <= 2 ? "in" : X.toB <= 20 ? "near" : "off";   // in the chains only from 2 ft: a clean pull is easier than two Perfects
+      R.kind = X.toB === 0 || Math.hypot(X.land.x, X.land.z - L.dist) <= fieldSlingZone(k).g ? "in" : X.toB <= 20 ? "near" : "off";   // in: the power line's green (or a lucky yellow, toB 0)
       R.text = R.kind === "in" ? "In the basket!" : R.kind === "near" ? `${fieldNear(R.ft) || "Close"} · ${R.ft} ft from the basket` : `Through the gap · ${R.long ? "long" : "short"} · ${R.ft} ft from the basket`;
     }
     R.q = q; R.pts = q === 0 ? 0 : gap.pts[3 - q];
@@ -8900,10 +8900,9 @@ function fw2dGolfer(now){
 /* ---------- The pull-back games: New BH, New FH, New SCR ----------
    Kade, 2026-12-01: a Fieldwork mechanic that pulls back like a slingshot ("don't actually show a slingshot"), built under
    "new bh, new fh, new scr". Same holes, lies, scenes and flights as the bar games; instead of two timing bars you drag back
-   anywhere on the field and let go. How far you pull is the power, pulling left aims right. A dotted line shows the start of
-   the flight and fades the longer you hold (full for half a second, gone by two and a half). The skill being trained sets
-   how much of the flight the dots show (a quarter at tier 0, four fifths at tier 50) and how steady the release is; on drives
-   it also sets how far you can throw (fieldMaxFt), on Scramble how much carry you have (85% of the bar's reach up to all of it). */
+   anywhere on the field and let go. Pulling left aims right; the power comes from the power line (see fieldSlingSweep).
+   On drives the skill sets how far you can throw (fieldMaxFt), on Scramble how much carry you have (85% of the bar's reach
+   up to all of it). */
 const SLING_GAMES = {sbh: "bh", sfh: "fh", sscr: "scr"};
 function fieldSling(){ return !FW2.ext && SLING_GAMES[ui.fieldGame] ? ui.fieldGame : null; }
 /* A pull-back throw leaves on the line you pulled (a, radians, + right) and then flies: a backhand turns right early and
@@ -8933,7 +8932,7 @@ function fieldSlingScrMax(k){ return SCR_MAX * (.85 + .15 * fieldSf(k)); }
 /* The pull: {power 0-1, a radians, + to the right}; null for a pull too short to throw. */
 function fieldSlingAim(D){
   const dx = D.x - D.x0, dy = D.y - D.y0; if (dy < 10) return null;
-  return {power: Math.min(1, Math.hypot(dx, dy) / (D.h * .55)), a: Math.max(-.6, Math.min(.6, Math.atan2(-dx, dy)))};
+  return {power: Math.min(1, Math.hypot(dx, dy) / (D.h * .55)), a: Math.round(Math.max(-.6, Math.min(.6, Math.atan2(-dx, dy))) / .004) * .004};   // in steps of a quarter degree, so the power line is worked out only when the aim really moves
 }
 /* Where a Scramble pull goes: along its flight, whether it clears the gap where it crosses the tree line, and where it lands. */
 function fieldSlingScr(a, carry, G, dist, hand){
@@ -8942,42 +8941,112 @@ function fieldSlingScr(a, carry, G, dist, hand){
   const cross = sx + P(ug).x, e = P(1), land = {x: sx + e.x, z: 1 + e.z};
   return {path: P, cross, through: Math.abs(cross - G.x) <= G.half - 1, land, toB: Math.round(Math.hypot(land.x, land.z - dist))};
 }
+/* The power line (Kade, 2026-12-01: "once pulled back, the flight line appears. Put the power gradient on there with green
+   being in the circle, yellow having a chance of being in the circle and red being too long and short. When you release
+   that's your power level. The color changes to white with the duration of hold from farther away to closer"). The pull
+   only aims now. Once it's far enough back, the line appears along the flight for that aim, from full power at the far end
+   to the weakest throw by your feet, colored by where each lands: green inside circle 1 on drives (in the basket on
+   Scramble), yellow a chance (90% next to the green down to 10% at its outer edge), red too long or short or into the trees
+   on Scramble. A marker runs once from the far end to the near end; let go and its spot is your power. Hold past the end and
+   it throws the weakest. The colors turn white from the far end in, full for half a second and gone by two and a half.
+   Skill widens the yellow and slows the marker; on drives it still sets how far you can throw. No scatter: the line is the
+   throw, and a throw into a tree shows red. */
+const SLING_FADE = {hold: 500, gone: 2500};
+function fieldSlingSweep(k){ return (1400 + 800 * fieldSf(k)) * (REDUCED ? 1.4 : 1); }
+function fieldSlingZone(k){ const sf = fieldSf(k); return fieldG() === "drive" ? {g: 33, y: 33 + 15 + 35 * sf} : {g: 2 + 2 * sf, y: 2 + 2 * sf + 8 + 12 * sf}; }
+function fieldSlingGap(){
+  const L = fieldScrLie(), Wd = FW2.world;
+  return Wd && Wd.gap ? Wd.gap : {z: Math.max(16, Math.round(L.dist * .27)), x: L.x, half: {wide: 14, mid: 8, tight: 4.5}[ui.scrGap || "mid"]};
+}
+/* Whether a drive's flight runs into a tree (fieldResult's own test, on a coarser step): the trees bucketed by 4 ft of z,
+   once per field, so the power line can test 45 flights a frame. */
+function fieldSlingTree(path){
+  const Wd = FW2.world; if (!Wd || Wd.g !== "drive" || !Wd.trees) return false;
+  if (!Wd.tb){ Wd.tb = {}; for (const t of Wd.trees){ const b = Math.floor(t.z / 4); (Wd.tb[b] = Wd.tb[b] || []).push(t); } }
+  for (let u = .03; u <= 1; u += .012){ const q = path(u), b = Math.floor(q.z / 4);
+    for (let j = b - 1; j <= b + 1; j++) for (const t of Wd.tb[j] || []) if (Math.abs(t.z - q.z) < 4 && Math.hypot(t.x - q.x, t.z - q.z) < t.r + 1.2) return true; }
+  return false;
+}
+/* Where a throw at aim a and power p (0-1) lands: {toB, land, path, ft, X}. toB is Infinity into the trees. */
+function fieldSlingLand(a, p, k){
+  if (fieldG() === "drive"){
+    const h = fieldHole(), ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * p))), path = fieldSlingPath(a, ft, p, k, false, fieldSlingShape()), e = path(1);
+    return {ft, path, land: e, toB: fieldSlingTree(path) ? Infinity : Math.hypot(e.x - holeCx(h, h.len), e.z - h.len), bx: holeCx(h, h.len), bz: h.len};
+  }
+  const L = fieldScrLie(), X = fieldSlingScr(a, p * fieldSlingScrMax(k), fieldSlingGap(), L.dist, L.pos === "Left" ? "fh" : "bh");
+  return {X, path: X.path, land: X.land, toB: X.through ? Math.hypot(X.land.x, X.land.z - L.dist) : Infinity, bx: 0, bz: L.dist};
+}
+/* green, yellow (with its odds) or red for a landing toB feet from the basket */
+function fieldSlingZoneOf(toB, Z){
+  if (toB <= Z.g) return {z: "g"};
+  if (toB <= Z.y) return {z: "y", p: Math.round(90 - 80 * (toB - Z.g) / (Z.y - Z.g))};
+  return {z: "r"};
+}
+/* The marker's power now, or null before the pull is far enough back: 1 at the start, 0 at the end of its run. */
+function fieldSlingPow(D){ return D && D.tA ? Math.max(0, 1 - (performance.now() - D.tA) / fieldSlingSweep(fieldSkill())) : null; }
 function fieldSlingBind(){
   const cv = document.getElementById("fw-canvas"); if (!cv) return; cv.style.touchAction = "none";
   const pt = e => { const b = cv.getBoundingClientRect(); return {x: e.clientX - b.left, y: e.clientY - b.top, h: b.height}; };
+  const arm = D => { if (D.tA || !fieldSlingAim(D)) return; D.tA = performance.now(); const out = document.getElementById("fw-out"); if (out) out.textContent = "Let go in the green"; fieldSlingTick(); };
   cv.onpointerdown = e => { if (FS.busy || (FW2.st && FW2.st.phase !== "ready")) return; const p = pt(e); FS.drag = {x0: p.x, y0: p.y, x: p.x, y: p.y, h: p.h, t0: performance.now()}; try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
-  cv.onpointermove = e => { if (!FS.drag) return; const p = pt(e); FS.drag.x = p.x; FS.drag.y = p.y; const out = document.getElementById("fw-out"); if (out) out.textContent = fieldSlingAim(FS.drag) ? "Let go to throw" : "Pull back"; };
+  cv.onpointermove = e => { if (!FS.drag) return; const p = pt(e); FS.drag.x = p.x; FS.drag.y = p.y; arm(FS.drag); };
   cv.onpointerup = () => fieldSlingRelease();
   cv.onpointercancel = () => { FS.drag = null; };
 }
+/* Throws the weakest when the marker reaches the end (the field loop draws it). */
+function fieldSlingTick(){
+  const D = FS.drag; if (!D || !D.tA || FS.busy || state.screen !== "field") return;
+  if (fieldSlingPow(D) <= 0) return fieldSlingRelease();
+  requestAnimationFrame(fieldSlingTick);
+}
 function fieldSlingRelease(){
   const D = FS.drag; FS.drag = null; if (!D || FS.busy) return;
-  const A = fieldSlingAim(D); if (!A){ const out = document.getElementById("fw-out"); if (out) out.textContent = "Pull back and let go"; return; }
-  FS.shot = A; FS.busy = true;
+  const A = fieldSlingAim(D), p = fieldSlingPow(D);
+  if (!A || p == null){ const out = document.getElementById("fw-out"); if (out) out.textContent = "Pull back"; return; }
+  const k = fieldSkill(), Z = fieldSlingZoneOf(fieldSlingLand(A.a, p, k).toB, fieldSlingZone(k));
+  const luck = Z.z === "y" ? {p: Z.p, won: Math.random() * 100 < Z.p} : null;
+  FS.shot = {a: A.a, power: p, luck}; FS.busy = true;
+  fwSfx(Z.z === "g" ? "stop3" : Z.z === "y" ? (luck.won ? "stop2" : "stop1") : "stop0");
   const S = FS.S, R = fieldResult(S), game = ui.fieldGame, next = () => { if (state.screen === "field" && ui.fieldGame === game){ FS.putt = 0; FS.lie = null; FS.hole = null; render(); fwSfx("next"); } };
-  const out = document.getElementById("fw-out"); if (out){ out.textContent = "Let it fly…"; out.className = "fw-out"; }
+  const out = document.getElementById("fw-out"); if (out){ out.textContent = luck ? fieldLuckWord(luck) : "Let it fly…"; out.className = "fw-out"; }
   fw2dPlay(R).then(shown => { if (fieldG() !== R.g || state.screen !== "field") return; fieldShow(R, !shown); setTimeout(next, shown ? 900 : 1300); });
 }
-/* While you pull: only the dotted start of the flight, fading the longer you hold. */
-const SLING_FADE = {hold: 500, gone: 2500};
+/* A lucky yellow lands in the circle (in the basket on Scramble): the flight bends there, more toward the end. */
+function fieldSlingLucky(path, land, bx, bz, g){
+  const dx = land.x - bx, dz = land.z - bz, d = Math.hypot(dx, dz) || 1, want = g === 0 ? 0 : g * (.35 + .5 * Math.random());
+  const tx = bx + dx / d * want - land.x, tz = bz + dz / d * want - land.z;
+  return u => { const q = path(u), w = u * u; return Object.assign({}, q, {x: q.x + tx * w, z: q.z + tz * w}); };
+}
+/* While you pull: the power line and its marker, drawn as the full-power flight out of your hand. Seen from behind, most
+   of a long flight squeezes into a few pixels at the horizon, so the power runs evenly along the line as drawn on screen:
+   the weakest throw at your hand, full power at the far end, each stretch colored by where a throw at that power lands. */
 function fwSlingDraw(S, Wd){
   const D = FS.drag; if (!D || S.phase !== "ready") return;
-  const A = fieldSlingAim(D); if (!A) return;
-  const fade = Math.max(0, Math.min(1, 1 - (performance.now() - (D.t0 || 0) - SLING_FADE.hold) / (SLING_FADE.gone - SLING_FADE.hold))); if (fade <= 0) return;
-  const g = S.ctx, k = fieldSkill(), f = .25 + .55 * fieldSf(k), sx = (S.gx || -1.5) + .3, n = Math.max(3, Math.round(24 * f));
-  let at;
-  if (Wd.g === "drive"){
-    const ft = Math.max(40, Math.round(fieldMaxFt(k) * (.25 + .75 * A.power))), P = fieldSlingPath(A.a, ft, A.power, k, false, fieldSlingShape()), peak = 3 + 8 * A.power;
-    at = u => { const p = P(u); return fw2dP(sx + p.x, 3 - 2.7 * u + peak * Math.sin(Math.PI * u), 1 + p.z); };
-  } else {
-    const P = fieldSlingPath(A.a, A.power * fieldSlingScrMax(k), .5, fieldScrLie().pos === "Left" ? "fh" : "bh", true);
-    at = u => { const p = P(u); return fw2dP(sx + p.x, 3 - 2.7 * u + 4 * Math.sin(Math.PI * u), 1 + p.z); };
+  const A = fieldSlingAim(D), pw = fieldSlingPow(D); if (!A || pw == null) return;
+  const g = S.ctx, k = fieldSkill(), Z = fieldSlingZone(k), sx = (S.gx || -1.5) + .3, n = 44, dr = Wd.g === "drive";
+  const t = performance.now() - D.tA, front = 1 - Math.max(0, t - SLING_FADE.hold) / (SLING_FADE.gone - SLING_FADE.hold);   // powers above front are white
+  const col = z => z.z === "g" ? "#2fbf6a" : z.z === "y" ? `rgb(255,${Math.round(150 + 60 * z.p / 90)},63)` : "#e0483a";
+  const key = A.a.toFixed(3) + "|" + k + "|" + (dr ? fieldHole().len : fieldScrLie().dist);
+  if (!FS.line || FS.line.key !== key || FS.line.wd !== Wd){
+    const L = []; for (let i = 0; i <= n; i++){ const p = i / n; L.push({p, z: fieldSlingZoneOf(fieldSlingLand(A.a, p, k).toB, Z)}); }
+    const P = dr ? fieldSlingPath(A.a, fieldMaxFt(k), 1, k, false, fieldSlingShape()) : fieldSlingPath(A.a, fieldSlingScrMax(k), .5, fieldScrLie().pos === "Left" ? "fh" : "bh", true);
+    FS.line = {key, wd: Wd, L, P};
   }
-  g.save(); g.fillStyle = "#ffffff"; g.strokeStyle = "rgba(16,39,42,.55)"; g.lineWidth = 1;
-  for (let i = 1; i <= n; i++){
-    const q = at(f * i / n); if (!q) continue;
-    g.globalAlpha = (1 - .55 * i / n) * fade; g.beginPath(); g.arc(q.x, q.y, Math.max(1.8, Math.min(5, q.s * .4)), 0, Math.PI * 2); g.fill(); g.stroke();
+  // the flight on screen, and its length so far at each sample
+  const P = FS.line.P, peak = dr ? 11 : 4, sc = [];
+  for (let i = 0; i <= 80; i++){ const u = i / 80, p = P(u), q = fw2dP(sx + p.x, 3 - 2.7 * u + peak * Math.sin(Math.PI * u), 1 + p.z); if (!q) continue; q.len = sc.length ? sc[sc.length - 1].len + Math.hypot(q.x - sc[sc.length - 1].x, q.y - sc[sc.length - 1].y) : 0; sc.push(q); }
+  if (sc.length < 2) return;
+  const tot = sc[sc.length - 1].len;
+  const at = p => { const want = p * tot; let j = 1; while (j < sc.length - 1 && sc[j].len < want) j++; const a = sc[j - 1], b = sc[j], f2 = b.len > a.len ? (want - a.len) / (b.len - a.len) : 0; return {x: a.x + (b.x - a.x) * f2, y: a.y + (b.y - a.y) * f2, s: a.s + (b.s - a.s) * f2}; };
+  const wd = p => Math.max(4, Math.min(11, 11 - 7 * p));   // thick at your hand, thinner toward the far end
+  g.save(); g.lineCap = "round";
+  for (const pass of [0, 1]) for (let i = 0; i < n; i++){
+    const L0 = FS.line.L[i], L1 = FS.line.L[i + 1], a = at(L0.p), b = at(L1.p), w = wd((L0.p + L1.p) / 2);
+    g.lineWidth = pass ? w : w + 3; g.strokeStyle = pass ? ((L0.p + L1.p) / 2 > front ? "#ffffff" : col(L0.z)) : "rgba(16,39,42,.55)";
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   }
+  const m = at(pw);
+  if (m){ const r = wd(pw) * .9 + 3; g.fillStyle = "#ffffff"; g.strokeStyle = "#10272a"; g.lineWidth = 2.5; g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
   g.restore();
 }
 
