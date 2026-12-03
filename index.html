@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit bb5b4da -->
+<!-- 18 Down test build: branch graphics, commit ac1649f -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1714,9 +1714,9 @@ return`<div class="teach-row"><span><b>${title}</b><small>${kind === "clinic" ? 
       <button class="btn small${left > 0 ? " primary" : ""}" id="teach-${kind}" data-act="teach" data-kind="${kind}" ${left > 0 ? "" : "disabled"}>${left > 0 ? `+${fmtMoney(o.pay)}` : "Tomorrow"}</button></div>`;};
 return`<div class="spons teach"><div class="spons-head"><b>Teach</b><small class="tnum">${fans.toLocaleString("en-US")} fans</small></div>${row("lesson", "Give a lesson")}${row("clinic", "Run a clinic")}</div>`;
 }
-function venueHTML(t){
-const bal=meBalance(meLoad());
-return`<div class="venues">${venueOptions(t.id).map(c => { const k = tripCost(t, c.id), can = bal >= k.total, ev = nextEvent(t, c.id);
+function venueHTML(t,onlyAfford){
+const bal=meBalance(meLoad()),all=venueOptions(t.id),fits=all.filter(c=>bal>=tripCost(t,c.id).total);
+return`<div class="venues">${(onlyAfford && fits.length ? fits : all).map(c => { const k = tripCost(t, c.id), can = bal >= k.total, ev = nextEvent(t, c.id);
     return `<button class="venue" data-act="careerVenue" data-id="${t.id}" data-venue="${esc(c.id)}" ${can ? "" : "disabled"}>
       <span><b>${esc(c.name)}</b><small>${esc(c.place)}${k.miles && !OVERSEAS.has(k.to) ? ` · ${k.miles.toLocaleString("en-US")} mi` : ""}</small><small class="venue-pay">1st ${fmtMoney(ev.first)} · ${ev.field + 1} players</small></span>
       <span class="venue-cost"><b class="tnum">${fmtMoney(k.total)}</b><small>${costSplit(fmtMoney(k.entry), fmtMoney(k.travel), k.covered ? fmtMoney(k.covered) : "")}</small>${can ? "" : `<small>can't afford</small>`}</span></button>`; }).join("")}</div>`;
@@ -1746,10 +1746,11 @@ function viewManager(){return viewLadder();}
 function viewLadder(){
 const L=ladderLoad(),me=meLoad(),cur=L.current&&ladderTierOf(L.current),lvl=LADDER[L.level];
 const titles=Object.values(L.wins||{}).reduce((a,b)=>a+b,0),P=mePrestige(me);
-const can=cur||[...LADDER].slice(0,lvl.level+1).reverse().find(t=>!careerShort(t))||LADDER[0];
+const bal=meBalance(me),afford=t=>careerStakes(t).cost<=bal;
+const can=cur||[...LADDER].slice(0,lvl.level+1).reverse().find(t=>!careerShort(t)&&afford(t))||LADDER[0];
 const cost=t=>t.home?tripCost(t,me.home||"").total:0;
 const playBtn=cur?`<button class="btn primary full" data-act="careerEvent" data-id="${cur.id}">Resume</button>`
-:can.home?`<button class="btn primary full" data-act="careerEvent" data-id="${can.id}">Play${cost(can) ? " · " + fmtMoney(cost(can)) : ""}</button>`:venueHTML(can);
+:can.home?`<button class="btn primary full" data-act="careerEvent" data-id="${can.id}">Play${cost(can) ? " · " + fmtMoney(cost(can)) : ""}</button>`:venueHTML(can,true);
 return`<div class="wrap career-dash">
     <div class="bar has-home"><span class="mark-wrap"><span class="mark">18 Down</span>${moneyChip()}</span><span class="where"><b>Career</b></span></div>
     <div class="cl-head"><div><small>Level${P ? ` · ★${P}` : ""}</small><b>${esc(lvl.name)}</b></div><div><small>Rating</small><b class="tnum">${meRating(me)}</b></div><div><small>Wins</small><b class="tnum">${titles}</b></div><div><small>Fans</small><b class="tnum">${(L.fans || 0).toLocaleString("en-US")}</b></div></div>
