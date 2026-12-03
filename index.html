@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 4a2c0d9 -->
+<!-- 18 Down test build: branch graphics, commit b9cb1e8 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5356,7 +5356,7 @@ const mx=m=>m===.5?"½":m===.75?"¾":String(m);
 const dist=seg("fieldDist","dist",FIELD_DIST[g].map(d=>[d.id,`${d.name} <small>×${mx(d.m)}</small>`]),fieldDist().id);
 const opts=g==="scr"?seg("fieldGap","gap",Object.entries(FIELD_GAPS).map(([v,x])=>[v,`${x.name} <small>up to ${x.pts[0]}</small>`]),ui.scrGap||"mid")+dist:g==="putt"?"":dist;
 const L=FIELD_DIST[g],di=L.findIndex(d=>d.id===fieldDist().id),cur=L[di];
-const arrows=g!=="putt"?"":`<div class="putt-dist"><button type="button" data-act="puttStep" data-d="1" aria-label="Step back" ${di >= L.length - 1 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><span class="pd-now"><b class="tnum">${cur.name.replace(" ft", "")}</b><small>ft · ×${mx(cur.m)}</small></span><button type="button" data-act="puttStep" data-d="-1" aria-label="Step in" ${di <= 0 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
+const arrows=g!=="putt"?"":`<div class="putt-dist"><button type="button" data-act="puttStep" data-d="-1" aria-label="Step in" ${di <= 0 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><span class="pd-now"><b class="tnum">${cur.name.replace(" ft", "")}</b><small>ft · ×${mx(cur.m)}</small></span><button type="button" data-act="puttStep" data-d="1" aria-label="Step back" ${di >= L.length - 1 ? "disabled" : ""}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
 ui.puttSlide=ui.puttSlideNext||0;ui.puttSlideNext=0;
 setTimeout(fieldStart,0);
 return`<div class="wrap fw-page${g === "putt" ? " no-tabs" : ""}" id="fw-page">
