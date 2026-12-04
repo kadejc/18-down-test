@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 4fd5619 -->
+<!-- 18 Down test build: branch graphics, commit 6509e49 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1805,18 +1805,25 @@ return`<svg class="ico ico-${name}" viewBox="0 0 24 24" fill="none" stroke="curr
 }
 function infoTip(html,label){return`<span class="itip"><button type="button" class="itip-b" aria-label="${label || "More info"}" aria-expanded="false">i</button><span class="itip-pop" role="note" hidden>${html}</span></span>`;}
 function infoList(items){return items.filter(Boolean).map(x=>`<span class="itip-li">${x}</span>`).join("");}
+const itipOut=new MutationObserver(()=>itipStray());
+function itipStray(){
+document.querySelectorAll("body > .itip-pop").forEach(p=>{if(!p._owner||!p._owner.isConnected||!p._owner.classList.contains("on")){p.hidden=true;p.remove();}});
+if(!document.querySelector("body > .itip-pop"))itipOut.disconnect();
+}
 function itipSet(w,on){
 w.classList.toggle("on",on);
-const b=w.querySelector(".itip-b"),p=w.querySelector(".itip-pop");
+const b=w.querySelector(".itip-b"),p=w._pop||w.querySelector(".itip-pop");if(!b||!p)return;
+w._pop=p;p._owner=w;
 b.setAttribute("aria-expanded",String(on));p.hidden=!on;
-if(!on)return;
+if(!on){if(p.parentNode!==w)w.appendChild(p);itipStray();return;}
+if(p.parentNode!==document.body){document.body.appendChild(p);itipOut.observe(document.body,{childList:true,subtree:true});}
 const s=b.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;
 p.style.left="0px";p.style.top="0px";const w2=p.offsetWidth,h=p.offsetHeight;
 p.style.left=Math.max(8,Math.min(vw-w2-8,s.left+s.width / 2-w2 / 2))+"px";
 p.style.top=(s.bottom+6+h>vh-8&&s.top-6-h>8?s.top-6-h:s.bottom+6)+"px";
 }
 document.addEventListener("click",e=>{
-const w=e.target.closest?e.target.closest(".itip"):null;
+const pop=e.target.closest?e.target.closest(".itip-pop"):null,w=(pop&&pop._owner)||(e.target.closest?e.target.closest(".itip"):null);
 document.querySelectorAll(".itip.on").forEach(o=>{if(o!==w)itipSet(o,false);});
 if(w&&e.target.closest(".itip-b")){e.preventDefault();e.stopPropagation();itipSet(w,!w.classList.contains("on"));}
 },true);
@@ -2792,7 +2799,7 @@ function puttMeterTapAnywhere(box,strike){
 puttMeterStrike=strike;
 if(document.body.dataset.puttTap)return;document.body.dataset.puttTap="1";
 document.addEventListener("pointerdown",e=>{if(e.button>0||!puttMeterStrike)return;const t=e.target;
-if(t.closest(".bar, .cl-pick, a, summary, input, select, .info-tip, [data-act=infoTip]")||(t.closest("button")&&!t.closest(".fw-stage")))return;
+if(t.closest(".bar, .cl-pick, a, summary, input, select, .itip, .itip-pop")||(t.closest("button")&&!t.closest(".fw-stage")))return;
 if(!puttMeterStrike())return;e.preventDefault();});
 }
 let clutchM=null;
@@ -9021,6 +9028,7 @@ return`<div class="wrap">
   </div>`;
 }
 (function(){try{
+if(location.hostname!=="kadejc.github.io")return;
 const q=location.search,say=t=>setTimeout(()=>{ui.notice=t;showToast();},900);
 if(/[?&]maxskill\b/.test(q)){const me=meLoad();if(!me.levelsKept)me.levelsKept=Object.assign({},me.levels);for(const k of SLOTS)me.levels[k]=ME_TIERS;meSave(me);say("Test mode: every skill at tier 50");}
 else if(/[?&]restoreskill\b/.test(q)){const me=meLoad();if(me.levelsKept){me.levels=me.levelsKept;delete me.levelsKept;meSave(me);say("Your own skill tiers are back");}}
