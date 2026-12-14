@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 327f88a -->
+<!-- 18 Down test build: branch graphics, commit daf79d7 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1500,10 +1500,10 @@ if(!t||t.level>L.level)return false;
 let key=L.current&&ladderTierOf(L.current)===t?L.current:null;
 if(!key){
 if(careerShort(t))return false;
-if(t.rate){const R=ladderLoad();R.rated=Object.assign({},R.rated,{[t.id]:true});ladderSave(R);}
 if(!t.home&&!venue)return false;
 const v=t.home?(meLoad().home||""):venue,cost=tripCost(t,v);
 if(meBalance(meLoad())<cost.total)return false;
+if(t.rate)L.rated=Object.assign({},L.rated,{[t.id]:true});
 L.played=(L.played||0)+1;key=ladderKey(L.played,id,v);L.current=key;
 if(id==="mini"){if(L.minis==null)L.minis=L.level>0||Object.keys(L.best||{}).length?EASY_COUNT:0;L.minis++;if(L.minis<=EASY_COUNT)L.easy=Object.assign({},L.easy,{[key]:L.minis});}L.paidIn={key,total:cost.total};ladderSave(L);
 careerMoney(-cost.total);
@@ -1530,6 +1530,7 @@ if(L.sponsor.left<=0){habitNews&&habitNews(`${L.sponsor.name} deal done: new off
 }
 const sold=sellMerch(L,t.home||homeVenue(keyVenue(key)));
 ladderSave(L);
+if(typeof storePrune==="function")storePrune();
 if(spons+sold.cash)careerMoney(spons+sold.cash);
 return{up:L.level>was?LADDER[L.level]:null,tier:t,fans,spons,sold:sold.n,merch:sold.cash};
 }
