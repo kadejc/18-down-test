@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit a3e19a5 -->
+<!-- 18 Down test build: branch season, commit 51068b2 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5311,7 +5311,9 @@ const SOCK="#17191c",SHOE="#8a8d8f";
 function compThrower(now,st,Pover){
 const c=FIGV||comp,g=c.ctx,Lk=c.look,k=c.fk,P=Pover||compPose(now),B=skeleton(P);
 g.save();g.lineCap="round";g.lineJoin="round";
-{const s=fp([P.hip[0],2,P.hip[2]]);g.fillStyle=c.col.shade;g.beginPath();g.ellipse(s.x,s.y,26*k,9*k,0,0,Math.PI*2);g.fill();}
+const INKP=typeof INK!=="undefined"&&INK.on,ilw=1.3+.35*k,ink=c.col.ink;
+const at=(A,B2,t)=>({x:A.x+(B2.x-A.x)*t,y:A.y+(B2.y-A.y)*t}),W=(p,w)=>({x:p.x,y:p.y,w});
+{const s=fp([P.hip[0],2,P.hip[2]]);g.fillStyle=c.col.shade;g.beginPath();g.ellipse(s.x,s.y,26*k,9*k,0,0,Math.PI*2);g.fill();if(INKP)inkDots(g,.5,1,3);}
 let rh=fp(P.R.h);
 if(P.disc&&Pover&&c.discHand!==undefined)c.discHand=rh;
 c.handNow=rh;
@@ -5322,6 +5324,13 @@ const shirtFill=Lk.shirtS&&Lk.shirtS!=="bare"?(clPattern(g,clShirtImg(Lk),k*.3)|
 const leg=(hip,foot,pivot)=>parts.push({z:(hip[2]+foot[2]) / 2,draw:()=>{
 const H=fp(hip),F=fp(foot),fwd=Math.max(0,Math.min(1,(foot[2]-hip[2]+6) / 12)),K=ikJoint(H,F,26*k,{x:-1,y:.3-.5*fwd});
 const sh={x:H.x+(K.x-H.x)*.8,y:H.y+(K.y-H.y)*.8},so={x:K.x+(F.x-K.x)*.72,y:K.y+(F.y-K.y)*.72};
+if(INKP){
+inkCel(g,inkLimbPath(g,[W(K,4.1*k),W(at(K,F,.3),4.5*k),W(at(K,F,.86),2.7*k)]),Lk.skin,8.5*k,ink,ilw);
+inkCel(g,inkLimbPath(g,[W(so,3*k),W(F,2.8*k)]),SOCK,6*k,ink,ilw);
+if(clFull(Lk.pantsS))inkCel(g,inkLimbPath(g,[W(sh,5.4*k),W(K,4.8*k),W(at(K,F,.82),3.8*k)]),pantsFill,10*k,ink,ilw);
+const tw=(Lk.pantsS==="speedo"?4.6:Lk.pantsS==="kilt"?7:6)*k;
+inkCel(g,inkLimbPath(g,[W(H,tw),W(sh,tw*.84)]),thighFill,tw*2,ink,ilw);
+}else{
 g.strokeStyle=c.col.ink;g.lineWidth=7.5*k+3;
 g.beginPath();g.moveTo(sh.x,sh.y);g.lineTo(K.x,K.y);g.lineTo(F.x,F.y);g.stroke();
 g.strokeStyle=Lk.skin;g.lineWidth=7.5*k;
@@ -5333,6 +5342,7 @@ g.strokeStyle=c.col.ink;g.lineWidth=9.5*k+3;g.beginPath();g.moveTo(sh.x,sh.y);g.
 g.strokeStyle=pantsFill;g.lineWidth=9.5*k;g.beginPath();g.moveTo(sh.x,sh.y);g.lineTo(K.x,K.y);g.lineTo(an.x,an.y);g.stroke();
 }
 g.strokeStyle=thighFill;g.lineWidth=(Lk.pantsS==="speedo"?8:Lk.pantsS==="kilt"?13:11)*k;g.beginPath();g.moveTo(H.x,H.y);g.lineTo(sh.x,sh.y);g.stroke();
+}
 const ang=Math.atan2(cs.y,cs.x)*(1-pivot)+(-Math.PI / 2.4)*pivot*Math.sign(cs.x||1);
 g.save();g.translate(F.x,F.y+1.5*k);g.rotate(ang);
 g.fillStyle=SHOE;g.strokeStyle=c.col.ink;g.lineWidth=1.2;
@@ -5345,7 +5355,7 @@ leg(B.HL,P.FL,P.pivot);
 parts.push({z:P.hip[2]-1,draw:()=>{
 const pts=[B.HR,B.HL].flatMap(h=>[V.add(h,V.mul(B.c,6)),V.add(h,V.mul(B.c,-6)),V.add(V.add(h,[0,-9,0]),V.mul(B.c,6)),V.add(V.add(h,[0,-9,0]),V.mul(B.c,-6))]).map(fp);
 const hull=convexHull(pts);g.beginPath();hull.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();
-g.fillStyle=pantsFill;g.strokeStyle=c.col.ink;g.lineWidth=2.2;g.fill();clShadeHull(g,hull);g.stroke();
+if(INKP)inkCel(g,inkPolyPath(g,hull),pantsFill,20*k,ink,ilw);else{g.fillStyle=pantsFill;g.strokeStyle=c.col.ink;g.lineWidth=2.2;g.fill();clShadeHull(g,hull);g.stroke();}
 }});
 if(Lk.shirtS==="hero"){
 const back=V.mul(B.c,-5),q=[V.add(B.SR,back),V.add(B.SL,back),V.add(V.add(B.SL,[0,-6,0]),V.mul(B.c,-9)),V.add(V.add(B.HL,[0,-14,0]),V.mul(B.c,-19)),V.add(V.add(B.HR,[0,-14,0]),V.mul(B.c,-19)),V.add(V.add(B.SR,[0,-6,0]),V.mul(B.c,-9))];
@@ -5358,7 +5368,12 @@ parts.push({z:P.hip[2]-2,draw:()=>{
 const box=(A,w,d)=>[V.add(A,V.mul(B.c,d)),V.add(A,V.mul(B.c,-d))];
 const pts=[...box(B.SR,0,7),...box(B.SL,0,7),...box(V.add(B.HR,[0,3,0]),0,6),...box(V.add(B.HL,[0,3,0]),0,6)].map(fp);
 const hull=convexHull(pts);g.beginPath();hull.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();
-g.fillStyle=shirtFill;g.strokeStyle=c.col.ink;g.lineWidth=2.6;g.fill();clShadeHull(g,hull);g.stroke();
+if(INKP){
+const sR=fp(B.SR),sL=fp(B.SL),hR=fp(V.add(B.HR,[0,3,0])),hL=fp(V.add(B.HL,[0,3,0])),top=at(sR,sL,.5),bot=at(hR,hL,.5);
+const ws=Math.max(Math.hypot(sR.x-sL.x,sR.y-sL.y) / 2,6.5*k)+1.5*k,wh=Math.max(Math.hypot(hR.x-hL.x,hR.y-hL.y) / 2,5.5*k)+1*k;
+const tp=inkLimbPath(g,[W(at(top,bot,.08),ws*.92),W(at(top,bot,.3),ws),W(at(top,bot,.78),wh*.95),W(bot,wh)]);
+inkCel(g,tp,shirtFill,ws*2,ink,ilw);tp();
+}else{g.fillStyle=shirtFill;g.strokeStyle=c.col.ink;g.lineWidth=2.6;g.fill();clShadeHull(g,hull);g.stroke();}
 const cx=B.c[0]+B.c[2]*.3,cz=B.c[2];
 g.save();g.clip();
 if(Lk.shirtS==="bare"){
@@ -5385,6 +5400,12 @@ g.restore();
 }});
 const arm=(sh,h,bend,z)=>parts.push({z,draw:()=>{
 const S=fp(sh),E=ikJoint(S,h,23*k,scrDir(bend));
+if(INKP){
+inkCel(g,inkLimbPath(g,[W(S,4*k),W(at(S,E,.5),3.9*k),W(E,3.3*k),W(at(E,h,.45),3.2*k),W(h,2.4*k)]),Lk.skin,7*k,ink,ilw);
+inkCel(g,inkLimbPath(g,[W(S,5.2*k),W(at(S,E,.45),4.6*k)]),Lk.shirtS==="bare"?Lk.skin:shirtFill,10*k,ink,ilw);
+inkCel(g,()=>{g.beginPath();g.arc(h.x,h.y,3.6*k,0,Math.PI*2);},Lk.skin,7*k,ink,ilw);
+return;
+}
 g.strokeStyle=c.col.ink;g.lineWidth=6*k+3;
 g.beginPath();g.moveTo(S.x+(E.x-S.x)*.3,S.y+(E.y-S.y)*.3);g.lineTo(E.x,E.y);g.lineTo(h.x,h.y);g.stroke();
 g.strokeStyle=Lk.skin;g.lineWidth=6*k;
@@ -5401,10 +5422,21 @@ const bx=br.x-hc.x;
 const brim=()=>{g.fillStyle=Lk.cap;g.strokeStyle=c.col.ink;g.lineWidth=1.2;g.beginPath();g.ellipse(hc.x+bx*.75,hc.y-3*k,Math.abs(bx)*.5+4*k,2.4*k,0,0,Math.PI*2);g.fill();g.stroke();};
 const hat=Lk.capS?clHatImg(Lk):null;
 if(f[2]>0.2&&!hat)brim();
+if(INKP){
+const nk=fp(V.add(B.SM,V.mul(B.up,4)));
+inkCel(g,inkLimbPath(g,[W(nk,4*k),W(at(nk,hc,.8),3.6*k)]),Lk.skin,8*k,ink,ilw);
+const ear=hc.x+(f[0]>=0?-1:1)*8.6*k;
+if(Math.abs(f[2])<.9)inkCel(g,()=>{g.beginPath();g.ellipse(ear,hc.y+1*k,2*k,3*k,0,0,Math.PI*2);},Lk.skin,4*k,ink,ilw);
+inkCel(g,()=>{g.beginPath();g.ellipse(hc.x,hc.y,8.6*k,9.4*k,0,0,Math.PI*2);},Lk.skin,18*k,ink,ilw);
+if(f[2]>0.2){g.save();g.beginPath();g.ellipse(hc.x,hc.y,8.6*k,9.4*k,0,0,Math.PI*2);g.clip();g.fillStyle="#2b1d14";g.beginPath();g.ellipse(hc.x,hc.y-2*k,9.6*k,6.2*k,0,0,Math.PI*2);g.fill();g.strokeStyle="rgba(255,230,200,.25)";g.lineWidth=Math.max(.8,.5*k);for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(hc.x+i*2.6*k,hc.y-6*k);g.quadraticCurveTo(hc.x+i*3*k+1.2*k,hc.y,hc.x+i*2.8*k,hc.y+3.6*k);g.stroke();}inkDots(g,.35,.8,2.6,"#000");g.restore();}
+}
+else{
 g.fillStyle=Lk.skin;g.beginPath();g.arc(hc.x,hc.y,9*k,0,Math.PI*2);g.fill();
 g.save();g.beginPath();g.arc(hc.x,hc.y,9*k,0,Math.PI*2);g.clip();g.fillStyle="rgba(16,39,42,.14)";g.beginPath();g.arc(hc.x+7*k,hc.y,7*k,0,Math.PI*2);g.fill();g.restore();
 g.strokeStyle=c.col.ink;g.lineWidth=2;g.beginPath();g.arc(hc.x,hc.y,9*k,0,Math.PI*2);g.stroke();
+}
 if(hat)clDrawHat(g,hat,hc.x,hc.y,9*k);
+else if(INKP)inkCel(g,()=>{g.beginPath();g.arc(hc.x,hc.y-2*k,9.8*k,Math.PI,0);g.closePath();},Lk.cap,18*k,ink,ilw);
 else{g.fillStyle=Lk.cap;g.strokeStyle=c.col.ink;g.lineWidth=1.2;
 g.beginPath();g.arc(hc.x,hc.y-2*k,9.6*k,Math.PI,0);g.closePath();g.fill();g.stroke();}
 if(f[2]<-0.4){
@@ -6429,13 +6461,14 @@ S.ctx.drawImage(c,0,0,S.W,S.H);
 }
 function inkLines(S,now){
 const g=S.ctx,F=S.fly;
+if(fieldG()==="putt")return;
 if(S.phase==="fly"&&F&&F.t0&&typeof fw2dP==="function"){
 const H=S.inkHist||(S.inkHist=[]);H.push({t:now,x:S.d.x,y:S.d.y,z:S.d.z});while(H.length>2&&now-H[1].t>90)H.shift();
 const p=fw2dP(S.d.x,S.d.y,S.d.z),old=H[0],prev=old?fw2dP(old.x,old.y,old.z):null;
 if(p){
 const dx=prev?p.x-prev.x:0,dy=prev?p.y-prev.y:0,L=Math.hypot(dx,dy);
 if(L>.6){
-const ux=dx / L,uy=dy / L,n=Math.max(6,p.s*1.2),len=Math.min(70,10+L*9);
+const ux=dx / L,uy=dy / L,n=Math.max(6,p.s*1.2),len=Math.min(40,8+L*4);
 g.save();g.strokeStyle="rgba(16,39,42,.7)";g.lineCap="round";
 for(const[o,w,k]of[[-.55,2,.8],[0,2.6,1],[.55,2,.7]]){g.lineWidth=w;g.beginPath();g.moveTo(p.x-ux*n*.9-uy*o*n,p.y-uy*n*.9+ux*o*n);g.lineTo(p.x-ux*(n+len*k)-uy*o*n,p.y-uy*(n+len*k)+ux*o*n);g.stroke();}
 g.restore();
@@ -6462,6 +6495,31 @@ inkLines(S,now);
 inkGrade(S);
 inkPaper(S);
 }
+const INK_LIGHT={x:.86,y:-.5};
+function inkLimbPath(g,pts){
+return()=>{
+g.beginPath();
+for(const p of pts){g.moveTo(p.x+p.w,p.y);g.arc(p.x,p.y,p.w,0,Math.PI*2);}
+for(let i=1;i<pts.length;i++){
+const a=pts[i-1],b=pts[i],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy / L,ny=dx / L;
+let q=[{x:a.x+nx*a.w,y:a.y+ny*a.w},{x:b.x+nx*b.w,y:b.y+ny*b.w},{x:b.x-nx*b.w,y:b.y-ny*b.w},{x:a.x-nx*a.w,y:a.y-ny*a.w}];
+let area=0;for(let j=0;j<4;j++){const u=q[j],v=q[(j+1)%4];area+=u.x*v.y-v.x*u.y;}
+if(area<0)q=q.reverse();
+g.moveTo(q[0].x,q[0].y);for(let j=1;j<4;j++)g.lineTo(q[j].x,q[j].y);g.closePath();
+}
+};
+}
+function inkCel(g,path,fill,size,ink,lw){
+const s1=size*.42,r=Math.max(.9,size*.15),L=INK_LIGHT;
+g.save();
+path();g.lineJoin="round";g.lineWidth=lw*2;g.strokeStyle=ink;g.stroke();
+path();g.clip();
+g.fillStyle=fill;g.fill();g.fillStyle="rgba(8,18,30,.36)";g.fill();inkDots(g,.55,.85,3);
+g.save();g.translate(L.x*s1,L.y*s1);path();g.fillStyle=fill;g.fill();g.fillStyle="rgba(255,238,205,.6)";g.fill();g.restore();
+g.save();g.translate(-L.x*r,-L.y*r);path();g.clip();g.translate(L.x*(s1+r),L.y*(s1+r));path();g.fillStyle=fill;g.fill();g.restore();
+g.restore();
+}
+function inkPolyPath(g,pts){return()=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();};}
 const RUN_TUNNEL=870;
 const RUN_SLAB=18;
 const RUN_VIEW=560;
