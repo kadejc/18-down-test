@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 53a8b61 -->
+<!-- 18 Down test build: branch season, commit fab6f4f -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1390,7 +1390,8 @@ const ranked=[...latest.values()].sort((a,b)=>(b.pdga||0)-(a.pdga||0)||a.name.lo
 const lo=Math.min(t.depth[0],Math.max(0,ranked.length-t.field)),hi=Math.min(t.depth[1],ranked.length);
 const pool=ranked.slice(lo,hi);
 const extra=lo>0?shuffled(ranked.slice(0,lo),mulberry32(hashStr("stars|"+key))).slice(0,3):[];
-const picked=shuffled(pool,mulberry32(hashStr("field|"+key))).slice(0,t.field-extra.length).concat(extra);
+const order=t.core?pool.map(s=>({s,k:.8*mulberry32(hashStr("core|"+t.core+"|"+s.name))()+.2*mulberry32(hashStr("field|"+key+"|"+s.name))()})).sort((a,b)=>a.k-b.k).map(x=>x.s):shuffled(pool,mulberry32(hashStr("field|"+key)));
+const picked=order.filter(s=>!extra.includes(s)).slice(0,t.field-extra.length).concat(extra);
 return picked.map(s=>({name:s.name,season:s,build:{bh:s,fh:s,ap:s,c1:s}}));
 }
 function tourneySeed(key,r,who){return hashStr("tround|"+key+"|"+r+"|"+who);}
@@ -1521,7 +1522,7 @@ return`<span class="itip"><button type="button" class="itip-b sched-b" aria-labe
 function seasonSimWeek(L){
 const s=weekStops(null,L.week||0).filter(x=>x.course&&TIER_PTS[x.tier]&&LADDER_BY_ID[x.tier].level<=L.level).sort((a,b)=>LADDER_BY_ID[b.tier].level-LADDER_BY_ID[a.tier].level)[0];
 if(!s)return null;
-const t=LADDER_BY_ID[s.tier],key=ladderKey("s"+(L.season||1)+"w"+(L.week||0),s.tier,s.course)+":"+s.id;
+const t=LADDER_BY_ID[s.tier],key=ladderKey("s"+(L.season||1)+"w"+(L.week||0),s.tier,s.course)+":"+s.id+":s"+(L.season||1);
 const ctx=tourneyCtx(key),tt=careerTier(t,key),st=L.sstand=L.sstand||{};
 for(const r of standings(ctx.rows,null,ctx.t.rounds))st[r.name]=(st[r.name]||0)+eventPts(t,r.place,tt.field+1);
 return s;
@@ -1625,7 +1626,8 @@ out.push({name,season:s,build:{bh:s,fh:s,ap:s,c1:s}});
 return out;
 }
 function ladderField(t,key){
-if(t.depth)return tourneyField(SEASONS,key,t);
+const sTag=String(key).split(":")[5];
+if(t.depth)return tourneyField(SEASONS,key,sTag?Object.assign({},t,{core:sTag+"|"+t.id}):t);
 if(t.pros){
 const nPro=Math.round(t.field*t.proShare);
 return tourneyField(SEASONS,key,{field:nPro,depth:t.pros}).concat(localField(t,key,t.field-nPro));
@@ -1651,7 +1653,7 @@ if(meBalance(meLoad())<cost.total)return false;
 if(t.rate)L.rated=Object.assign({},L.rated,{[t.id]:true});
 const stop=tourTier(t)?playableStops(id).find(s=>s.course===v):null;
 if(tourTier(t)&&!stop)return false;
-L.played=(L.played||0)+1;key=ladderKey(L.played,id,v)+(stop?":"+stop.id:"");L.current=key;
+L.played=(L.played||0)+1;key=ladderKey(L.played,id,v)+(stop?":"+stop.id+":s"+(L.season||1):"");L.current=key;
 if(id==="mini"){if(L.minis==null)L.minis=L.level>0||Object.keys(L.best||{}).length?EASY_COUNT:0;L.minis++;if(L.minis<=EASY_COUNT)L.easy=Object.assign({},L.easy,{[key]:L.minis});}L.paidIn={key,total:cost.total};ladderSave(L);
 careerMoney(-cost.total);
 }
@@ -5638,7 +5640,7 @@ FS.busy=true;
 const btn=document.getElementById("fw-go");if(btn)btn.disabled=true;
 const R=fieldResult(S),next=()=>{if(state.screen==="field"){if(fieldG()==="putt"||fieldG()==="scr"||fieldG()==="drive"){FS.putt=0;FS.lie=null;FS.hole=null;render();fwSfx("next");}else fieldStart();}};
 const out=document.getElementById("fw-out");if(out){out.textContent=T.luck?fieldLuckWord(T.luck):R.word;out.className="fw-out";}
-const quick=R.g==="putt"&&!FW2.ext;
+const quick=!FW2.ext;
 fw2dPlay(R).then(shown=>{if(fieldG()!==R.g||state.screen!=="field")return;fieldShow(R,!shown);let gone=false;const go=()=>{if(gone)return;gone=true;FS.skip=null;next();};if(quick)FS.skip=go;setTimeout(go,quick?300:shown?900:1300);});
 }
 function fieldResult(S){
@@ -5894,7 +5896,7 @@ path=u=>{const q=R.path(u*R.uEnd),w=u*u;return Object.assign({},q,{x:q.x+dx*w,z:
 to={x:Wd.bx,y:4.2,z:Wd.basket};
 }
 const speed=70+90*R.power;
-peak=3+8*R.power*Math.min(1,R.uEnd*1.4);ms=Math.max(500,R.ft / speed*1000*1.35);
+peak=3+8*R.power*Math.min(1,R.uEnd*1.4);ms=Math.min(2400,Math.max(500,R.ft / speed*1000*1.1));
 }else if(R.g==="scr"){
 const G=Wd.gap;
 if(R.kind==="tree"){const gt=Wd.trees.filter(t=>t.gapTree).sort(R.via?(p,q)=>Math.abs(p.x-R.via.x)-Math.abs(q.x-R.via.x):()=>Math.random()-.5)[0];hit=gt;to=gt?{x:gt.x-Math.sign(gt.x-G.x)*gt.r,y:6,z:gt.z-1}:{x:G.x,y:0,z:G.z};}
@@ -5905,7 +5907,7 @@ else to={x:Math.cos(R.ang)*R.ft,y:.3,z:Wd.basket+Math.sin(R.ang)*R.ft};
 if(R.land&&R.kind!=="tree")to=R.kind==="in"?{x:Wd.bx,y:4.2,z:Wd.basket}:{x:R.land.x,y:.3,z:R.land.z};
 if(R.path&&R.kind!=="tree"){const end=R.path(1),dx=to.x-(-1.2+end.x),dz=to.z-(1+end.z);path=u=>{const q=R.path(u),w=u*u;return{x:q.x+dx*w,z:q.z+dz*w,bank:q.bank};};}
 const sp=45+75*(R.power!=null?R.power:FS.res[1]?FS.res[1].x:.5);
-peak=R.kind==="tree"?2:4;ms=R.kind==="tree"?700:Math.max(700,Math.hypot(to.x,to.z) / sp*1000*1.35);fade=0;
+peak=R.kind==="tree"?2:4;ms=R.kind==="tree"?560:Math.min(2400,Math.max(560,Math.hypot(to.x,to.z) / sp*1000*1.1));
 if(R.kind==="in")ms*=1.45;
 }else{
 const B=Wd.basket,side=(Math.random()-.5)*3.4;
@@ -5926,7 +5928,7 @@ else{fwSfx("grass");setTimeout(()=>fwSfx("skip"),160);S.puff={x:to.x,y:0,z:to.z,
 else if(R.kind==="in"){const now=performance.now();sfx("chains");setTimeout(()=>fwSfx("rattle"),220);fieldAceMoment(g);S.shakeT=now;S.post={a:{x:S.d.x,y:S.d.y,z:S.d.z},b:{x:Wd.bx,y:3.05,z:Wd.basket},t0:now,ms:220,fall:true};}
 else{fwSfx("grass");S.puff={x:to.x,y:0,z:to.z,t:performance.now()};}
 fw2dStamp(R.kind==="in"?(g==="drive"?"ACE!":"IN THE CHAINS!"):g==="putt"?(R.good?(R.q===3?"PERFECT!":"CHAINS!"):"MISS"):hit?"TREE":g==="scr"&&R.kind==="branch"?R.ft+" FT OUT":g==="scr"&&R.kind==="off"?R.ft+(R.long?" FT LONG":" FT SHORT"):g==="drive"?(R.where==="Parked"?"PARKED!":R.where.toUpperCase()):(fieldNear(R.ft)==="Parked"?"PARKED!":fieldNear(R.ft)||R.ft+" FT").toUpperCase(),R.good?"good":"bad");
-setTimeout(()=>res(true),g==="putt"&&!FW2.ext?320:650);
+setTimeout(()=>res(true),!FW2.ext?320:650);
 }};
 });
 }
@@ -6104,7 +6106,7 @@ FS.shot={a:A.a,power:p,luck};FS.busy=true;
 fwSfx(Z.z==="g"?"stop3":Z.z==="y"?(luck.won?"stop2":"stop1"):"stop0");
 const S=FS.S,R=fieldResult(S),game=ui.fieldGame,next=()=>{if(state.screen==="field"&&ui.fieldGame===game){FS.putt=0;FS.lie=null;FS.hole=null;render();fwSfx("next");}};
 const out=document.getElementById("fw-out");if(out){out.textContent=luck?fieldLuckWord(luck):"Let it fly…";out.className="fw-out";}
-fw2dPlay(R).then(shown=>{if(fieldG()!==R.g||state.screen!=="field")return;fieldShow(R,!shown);setTimeout(next,shown?900:1300);});
+fw2dPlay(R).then(shown=>{if(fieldG()!==R.g||state.screen!=="field")return;fieldShow(R,!shown);let gone=false;const go=()=>{if(gone)return;gone=true;FS.skip=null;next();};FS.skip=go;setTimeout(go,350);});
 }
 function fieldSlingLucky(path,land,bx,bz,g){
 const rl=Math.hypot(land.x,land.z)||1,want=Math.max(1,Math.hypot(bx,bz)+(Math.random()-.5)*g),sc=want / rl;
