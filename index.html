@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 302d757 -->
+<!-- 18 Down test build: branch season, commit 156b7a7 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6834,7 +6834,7 @@ if(PED.open)return;PED.open=true;
 const el=document.createElement("div");el.id="pose-ed";el.className="pose-ed";
 el.innerHTML=`<div class="pe-top"><b>Poses</b><span class="pe-moves"></span><button class="pe-x" aria-label="Close">✕</button></div>
     <canvas class="pe-cv"></canvas>
-    <div class="pe-row"><button class="pe-play">Play</button><button class="pe-prev" aria-label="Previous key">◀</button><button class="pe-next" aria-label="Next key">▶</button><span class="pe-time"></span><button class="pe-depth">Side view</button></div>
+    <div class="pe-row"><button class="pe-play">Play</button><button class="pe-prev" aria-label="Previous key">◀</button><button class="pe-next" aria-label="Next key">▶</button><span class="pe-time"></span><button class="pe-deep">Depth</button><button class="pe-depth">Side view</button></div>
     <div class="pe-tl"><input class="pe-scrub" type="range" min="0" max="1000" value="0"><div class="pe-ticks"></div></div>
     <div class="pe-sliders"></div>
     <div class="pe-row pe-wrap"><button class="pe-del">Delete key</button><button class="pe-copy">Copy</button><button class="pe-reset">Reset motion</button><button class="pe-resetall">Reset all</button></div>
@@ -6844,6 +6844,7 @@ const q=s=>el.querySelector(s);
 q(".pe-x").onclick=poseEditClose;
 q(".pe-play").onclick=()=>{PED.play=!PED.play;PED.t0=performance.now()-(PED.t||0);if(!PED.play)pedSelectAt(Math.round(PED.t));pedUi();};
 q(".pe-depth").onclick=()=>{PED.depth=!PED.depth;pedUi();};
+q(".pe-deep").onclick=()=>{PED.deep=!PED.deep;pedUi();};
 q(".pe-prev").onclick=()=>{const K=pedTL().keys;PED.play=false;const i=K.map(k=>k.t).filter(t=>t<PED.t-1).length-1;if(i>=0){PED.sel=i;PED.t=K[i].t;}pedUi();};
 q(".pe-next").onclick=()=>{const K=pedTL().keys;PED.play=false;const i=K.findIndex(k=>k.t>PED.t+1);if(i>=0){PED.sel=i;PED.t=K[i].t;}pedUi();};
 q(".pe-scrub").oninput=e=>{PED.play=false;pedSelectAt(Math.round(pedEnd()*e.target.value / 1000));pedUi(true);};
@@ -6866,7 +6867,7 @@ const T=pedTL(),k=pedKey(),end=pedEnd(),K=T.keys;
 el.querySelector(".pe-moves").innerHTML=Object.entries(TL_MOTIONS).map(([id,x])=>`<button data-m="${id}" class="${id === PED.m ? "on" : ""}">${x.label}${TL_STORE[id] ? " •" : ""}</button>`).join("");
 el.querySelectorAll(".pe-moves button").forEach(b=>b.onclick=()=>{PED.m=b.dataset.m;PED.play=false;pedSelectAt(0);pedUi();});
 el.querySelector(".pe-play").textContent=PED.play?"Stop":"Play";el.querySelector(".pe-play").classList.toggle("on",PED.play);
-el.querySelector(".pe-depth").classList.toggle("on",PED.depth);
+el.querySelector(".pe-depth").classList.toggle("on",PED.depth);el.querySelector(".pe-deep").classList.toggle("on",!!PED.deep);
 if(!fromScrub)el.querySelector(".pe-scrub").value=Math.round(PED.t / end*1000);
 el.querySelector(".pe-ticks").innerHTML=K.map((x,i)=>`<button class="pe-tick${i === PED.sel ? " on" : ""}${x.t < T.release ? "" : " out"}" data-i="${i}" style="left:${x.t / end * 100}%" title="${x.name}"></button>`).join("")
 +`<span class="pe-rel" style="left:${T.release / end * 100}%" title="Release"></span>`+(T.stop!=null?`<span class="pe-stop" style="left:${T.stop / end * 100}%" title="Stop"></span>`:"");
@@ -6895,7 +6896,7 @@ poseEditsSave();
 inpChange(el);
 const kn=k?k.name+" · "+k.t+" ms":Math.round(PED.t)+" ms (no key: drag to make one)";
 el.querySelector(".pe-time").textContent=PED.play?"":kn;
-poseEditNote(PED.depth?"Side view: the target is to the right. Every joint drags here too.":"Scrub anywhere and drag a joint. Shoulders and hips turn him, the head his face, elbows and knees their bend, yellow dots the feet.");
+poseEditNote(PED.deep?"Depth: drag a hand, foot, hip or neck up to push it into the screen, down to bring it toward you. The dotted line shows where it sits over the ground.":PED.depth?"Side view: the target is to the right. Every joint drags here too.":"Scrub anywhere and drag a joint. Shoulders and hips turn him, the head his face, elbows and knees their bend, yellow dots the feet.");
 }
 function pedEditKeyless(){if(!TL_STORE[PED.m]){TL_STORE[PED.m]=pedTL();delete PED.tmp[PED.m];}}
 function inpChange(el){el.querySelectorAll(".pe-sliders input").forEach(inp=>inp.onchange=()=>pedUi());}
@@ -6948,6 +6949,13 @@ FIGV={ctx:g,fx:V0.fx,fy:V0.fy,fk:V0.fk,look:lookFull(meLoad().look),col,name:meN
 try{
 compThrower(now,null,P);
 if(P.disc&&FIGV.discHand){const h=FIGV.discHand,rx=9*V0.fk*1.2;g.save();g.translate(h.x+rx*.4,h.y);spinDisc(g,FIGV.look.discI,FIGV.look.disc,rx,rx*.3,0,col.ink,1.5);g.restore();}
+if(PED.deep&&!PED.play){
+const B=skeleton(P);g.save();g.setLineDash([3,4]);g.lineWidth=1.5;
+for(const[q,c]of[[P.R.h,"#ff006e"],[P.L.h,"#3a86ff"],[P.FR,"#ff006e"],[P.FL,"#3a86ff"],[P.hip,"#8338ec"],[B.SM,"#8338ec"]]){
+const s=fp(q),f=fp([q[0],0,q[2]]);g.strokeStyle=c;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(f.x,f.y);g.stroke();
+g.fillStyle=c;g.globalAlpha=.55;g.beginPath();g.ellipse(f.x,f.y,6,2.5,0,0,Math.PI*2);g.fill();g.globalAlpha=1;}
+g.restore();
+}
 for(const h of poseEditHandles(P)){
 g.fillStyle=h.c;g.lineWidth=2;g.beginPath();g.arc(h.s.x,h.s.y,PED.drag&&PED.drag.id===h.id?9:6,0,Math.PI*2);g.fill();g.strokeStyle="#10272a";g.stroke();
 }
@@ -6967,7 +6975,7 @@ function poseEditMove(e){
 if(!PED.drag)return;const k=pedKey();if(!k)return;
 const cv=e.currentTarget,r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,D=PED.drag;
 const dx=(x-D.x) / D.k,dy=-(y-D.y) / D.k;D.x=x;D.y=y;
-const d=PED.depth?[0,dy,dx]:[dx,dy,0],o=k.p,
+const d=PED.deep?(PED.depth?[-dy / .42,0,dx]:[dx,0,dy / .42]):PED.depth?[0,dy,dx]:[dx,dy,0],o=k.p,
 r1=v=>Math.round(v*10) / 10,r2=v=>Math.round(v*100) / 100;
 const move=f=>{o[f]=o[f].map((v,i)=>r1(v+d[i]));};
 const P=pedShown(poseEditPose(PED.t||0));FIGV=poseEditView(cv,P);let J;try{J=poseEditJoints(P);}finally{FIGV=null;}
