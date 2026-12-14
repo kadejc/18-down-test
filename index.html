@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit bf87cdd -->
+<!-- 18 Down test build: branch season, commit bac6cc9 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3026,7 +3026,8 @@ const h=state.round.holes[m.i];clutchForce(h,made);clutchRerun(state.round);
 const bar=document.getElementById("cl-bar");if(bar){bar.classList.remove("live");bar.classList.add(q>=2?"hit":"miss");}
 const msg=document.getElementById("cl-msg");if(msg)msg.innerHTML=`<b class="cl-out ${made ? "in" : "out"}">${made ? "Drained it!" : q === 1 ? "Lipped out" : "Missed"}</b> · ${word}`;
 const fin=()=>{fwPuttStageClose();const box=document.getElementById("clutch");if(box){box.hidden=true;box.innerHTML="";}clutchM=null;m.res(m.token===playToken);};
-fwPuttStagePlay(made,q).then(shown=>{if(!shown&&typeof sfx==="function")sfx(made?"chains":"clank");setTimeout(fin,shown?500:1300);});
+let gone=false;const go=()=>{if(gone)return;gone=true;puttMeterStrike=null;fin();};
+fwPuttStagePlay(made,q).then(shown=>{if(!shown&&typeof sfx==="function")sfx(made?"chains":"clank");puttMeterTapAnywhere(null,()=>(go(),true));setTimeout(go,shown?350:1000);});
 }
 function nextEventBtn(){
 const lt=ladderTierOf(state.dateKey);
@@ -3487,7 +3488,8 @@ const bar=document.getElementById("po-bar");if(bar){bar.classList.remove("live")
 const msg=document.getElementById("po-msg");if(msg)msg.innerHTML=`<b class="cl-out ${made ? "in" : "out"}">${made ? "Drained it!" : q === 1 ? "Lipped out" : "Missed"}</b> · ${word}`;
 const slot=po.pend.slot;poM=null;
 const fin=()=>{fwPuttStageClose();if(state.screen==="playoff"&&state.tour&&state.tour.playoff===po)playoffResolve(slot,made);};
-fwPuttStagePlay(made,q).then(shown=>{if(!shown&&typeof sfx==="function")sfx(made?"chains":"clank");setTimeout(fin,shown?500:1300);});
+let gone=false;const go=()=>{if(gone)return;gone=true;puttMeterStrike=null;fin();};
+fwPuttStagePlay(made,q).then(shown=>{if(!shown&&typeof sfx==="function")sfx(made?"chains":"clank");puttMeterTapAnywhere(null,()=>(go(),true));setTimeout(go,shown?350:1000);});
 }
 function playoffResolve(slot,made){
 const ctx=tourneyCtx(state.dateKey);
@@ -5915,7 +5917,7 @@ to=R.good?{x:0,y:4.2,z:B}:R.q===1?{x:(Math.random()<.5?-1:1)*.7,y:3.1,z:B-.4}:{x
 peak=Math.min(3.7,B*.11);ms=Math.max(450,Math.min(900,B*30));fade=0;
 }
 return new Promise(res=>{
-S.phase="throw";S.t0=performance.now()-(R.g==="putt"&&!FW2.ext?FW_PUTT_MS.set+FW_PUTT_MS.drop*.5:0);
+S.phase="throw";S.t0=performance.now()-(R.g==="putt"?(FW2.ext?FW_PUTT_MS.set*.5:FW_PUTT_MS.set+FW_PUTT_MS.drop*.5):0);
 S.fly={to,peak,ms,fade,path,putt:R.g==="putt",via:R.g==="scr"&&R.kind!=="tree"?(R.via||{x:Wd.gap.x,z:Wd.gap.z}):null,done:()=>{
 const g=R.g;
 if(hit){sfx("tree");setTimeout(()=>fwSfx("skip"),300);S.puff={x:to.x,y:to.y,z:to.z,t:performance.now(),leaf:true};S.d.y=.3;hit.hitT=performance.now();}
@@ -5928,7 +5930,7 @@ else{fwSfx("grass");setTimeout(()=>fwSfx("skip"),160);S.puff={x:to.x,y:0,z:to.z,
 else if(R.kind==="in"){const now=performance.now();sfx("chains");setTimeout(()=>fwSfx("rattle"),220);fieldAceMoment(g);S.shakeT=now;S.post={a:{x:S.d.x,y:S.d.y,z:S.d.z},b:{x:Wd.bx,y:3.05,z:Wd.basket},t0:now,ms:220,fall:true};}
 else{fwSfx("grass");S.puff={x:to.x,y:0,z:to.z,t:performance.now()};}
 fw2dStamp(R.kind==="in"?(g==="drive"?"ACE!":"IN THE CHAINS!"):g==="putt"?(R.good?(R.q===3?"PERFECT!":"CHAINS!"):"MISS"):hit?"TREE":g==="scr"&&R.kind==="branch"?R.ft+" FT OUT":g==="scr"&&R.kind==="off"?R.ft+(R.long?" FT LONG":" FT SHORT"):g==="drive"?(R.where==="Parked"?"PARKED!":R.where.toUpperCase()):(fieldNear(R.ft)==="Parked"?"PARKED!":fieldNear(R.ft)||R.ft+" FT").toUpperCase(),R.good?"good":"bad");
-setTimeout(()=>res(true),!FW2.ext?320:650);
+setTimeout(()=>res(true),!FW2.ext?320:420);
 }};
 });
 }
