@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit 3769fad -->
+<!-- 18 Down test build: branch graphics, commit e9afdbf -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1725,15 +1725,18 @@ function canPrestige(){const L=ladderLoad();return((L.wins||{}).worlds||0)>0&&me
 function doPrestige(){
 if(!canPrestige())return;
 const me=meLoad(),L=ladderLoad();
-me.prestige=mePrestige(me)+1;meSave(me);
-const past=(L.past||[]).concat({prestige:me.prestige-1,best:L.best,wins:L.wins,played:L.played});
-ladderSave({level:0,played:0,best:{},wins:{},current:null,past,fans:L.fans||0,sponsor:L.sponsor||null,merch:L.merch||null});
-habitNews&&habitNews(`Prestige ${me.prestige}: +${PRESTIGE_TIERS} tiers, +${PRESTIGE_RATING} rating, ${PRESTIGE_SETS[me.prestige]} set open`);
+me.prestigeCut=(me.prestigeCut||0)+meBalance(me);
+me.prestige=mePrestige(me)+1;
+me.levels={bh:0,fh:0,ap:0,c1:0};me.sp={};me.form={};me.train=null;me.rep=0;
+meSave(me);
+const past=(L.past||[]).concat({prestige:me.prestige-1,best:L.best,wins:L.wins,played:L.played,fans:L.fans||0});
+ladderSave({level:0,played:0,best:{},wins:{},current:null,past,fans:0,sponsor:null,merch:null});
+habitNews&&habitNews(`Prestige ${me.prestige}: skills start at ${50 + meFloor(me)}, practice ×${mePracticeX(me)}, ${PRESTIGE_SETS[me.prestige]} set open`);
 }
 function prestigeCard(){
 const me=meLoad(),P=mePrestige(me),next=P+1,unlocks=[].concat(...Object.values(CLOTHES)).concat(DISCS).filter(it=>it.pr===next).length;
 return`<div class="prestige-card"><b>${ico("trophy")} World champion</b>
-    <p>Restart at Mini: +${PRESTIGE_TIERS} tiers, +${PRESTIGE_RATING} rating, the ${PRESTIGE_SETS[next]} set (${unlocks} items). Keep your money, gear and achievements. ${infoTip(`Prestige ${next} of ${PRESTIGE_MAX}. Your ★ shows next to your name for friends.`, "Prestige")}</p>
+    <p>Restart at Mini. Keep gear and achievements. ${infoTip(infoList([`Money, skills, rating, fans and sponsor reset`, `Skills start at ${50 + PRESTIGE_TIERS * next}`, `Fieldwork and Putting Green points ×${1 + PRESTIGE_PRACTICE * next}`, `The ${PRESTIGE_SETS[next]} set opens (${unlocks} items)`, `Prestige ${next} of ${PRESTIGE_MAX}. Your ★ shows next to your name for friends`]), "Prestige")}</p>
     <button class="btn ${ui.prestigeSure ? "primary" : ""} full" data-act="prestige">${ui.prestigeSure ? "Tap again to prestige" : `Prestige ${next}`}</button></div>`;
 }
 function homeAreaHTML(){
@@ -3697,7 +3700,7 @@ if(v&&v.levels)return Object.assign(meDefault(),v,{look:Object.assign(meDefault(
 return meDefault();
 }
 function meSave(me){storeSet("18down.me",JSON.stringify(me));if(typeof achvScan==="function")achvScan(me);}
-function meBalance(me){return(me.careerNet||0)+career().total+(me.challengeTotal||0)+(me.miniTotal||0)+(me.classicTotal||0)+(me.bonusTotal||0)+(me.compTotal||0)+(me.runnerTotal||0)+(me.contestNet||0)+(me.teachTotal||0)+(me.streakTotal||0)+(me.giftTotal||0)+(me.fullTotal||0)+(me.seasonTotal||0)-(me.spent||0);}
+function meBalance(me){return-(me.prestigeCut||0)+(me.careerNet||0)+career().total+(me.challengeTotal||0)+(me.miniTotal||0)+(me.classicTotal||0)+(me.bonusTotal||0)+(me.compTotal||0)+(me.runnerTotal||0)+(me.contestNet||0)+(me.teachTotal||0)+(me.streakTotal||0)+(me.giftTotal||0)+(me.fullTotal||0)+(me.seasonTotal||0)-(me.spent||0);}
 const CH18_LIFT=-17.5;
 const CLASSIC_PRIZE=1000000,CLASSIC_BACK_DAYS=["2026-11-13","2026-11-14"];
 const CLASSIC_LADDER={18:350,17:175,16:85,15:50,14:35,13:25,12:20,11:15,10:10};
@@ -3746,16 +3749,20 @@ if(kind==="lesson"){const c=coach||coachNow();return Math.round(c.base*Math.pow(
 return Math.round(SKILL_WHEELS[kind].base*Math.pow(WHEEL_GROWTH,shopDay(me)[kind]||0));
 }
 function wheelLeft(me,kind){return kind!=="yt"||!shopDay(me).yt;}
-function wheelOpen(me,kind,k){return kind==="lesson"?me.levels[k]<ME_TIERS:kind==="clinic"?meForm(me,k)<FORM_MAX:true;}
+function wheelOpen(me,kind,k){return kind==="lesson"?me.levels[k]<meTierCap(me):kind==="clinic"?meForm(me,k)<FORM_MAX:true;}
 function meCost(tier){return Math.max(5,Math.round(175*Math.pow(1.0675,tier-1) / 5)*5);}
-const PRESTIGE_TIERS=5,PRESTIGE_RATING=10;
+const PRESTIGE_TIERS=5,PRESTIGE_PRACTICE=.5;
 const PRESTIGE_MAX=5,PRESTIGE_SETS=["","Gold","Platinum","Diamond","Hall of Fame","Legend"];
 const GEAR_TABS=[["shop","Shop"],["gold","Gold"],["plat","Platinum"],["dia","Diamond"],["hof","Hall of Fame"],["legend","Legend"]];
 function mePrestige(me){return(me&&me.prestige)||0;}
+function meFloor(me){return Math.min(ME_TIERS,PRESTIGE_TIERS*mePrestige(me));}
+function meTierCap(me){return ME_TIERS-meFloor(me);}
+function meTier(me,k){return Math.min(ME_TIERS,((me.levels&&me.levels[k])||0)+meFloor(me));}
+function mePracticeX(me){return 1+PRESTIGE_PRACTICE*mePrestige(me);}
 const FORM_MIN=-10,FORM_MAX=15,TRAIN_DAY=1;
 const FORM_SHORT={bh:"BH",fh:"FH",ap:"SCR",c1:"PUTT",c2:"SCR"};
 function meForm(me,k){return(me&&me.form&&me.form[k])||0;}
-function meLv(me,k){return Math.max(0,Math.min(ME_TIERS,(me.levels[k]||0)+PRESTIGE_TIERS*mePrestige(me)+meForm(me,k)));}
+function meLv(me,k){return Math.max(0,Math.min(ME_TIERS,(me.levels[k]||0)+meFloor(me)+meForm(me,k)));}
 function formAdd(me,k,d){
 const was=meForm(me,k),now=Math.round(Math.max(FORM_MIN,Math.min(FORM_MAX,was+d))*10) / 10;
 me.form=Object.assign({},me.form,{[k]:now});
@@ -3792,7 +3799,7 @@ function meStat(me,k){const[lo,hi]=ME_SCALE[k];const set=gearSet(me),b=set&&set.
 function meFmt(k,v){const r=Math.round(v*10) / 10;return k==="bh"||k==="fh"||k==="ap"?Math.round(v)+"/100":(Number.isInteger(r)?r:r.toFixed(1))+"%";}
 const WIN_RATING=3,PODIUM_RATING=1,REP_MAX=15;
 function meRep(me){return Math.min(REP_MAX,(me&&me.rep)||0);}
-function meRating(me){return Math.round(900+SLOTS.reduce((a,k)=>a+meLv(me,k),0)+PRESTIGE_RATING*mePrestige(me)+meRep(me));}
+function meRating(me){return Math.round(900+SLOTS.reduce((a,k)=>a+meLv(me,k),0)+meRep(me));}
 function meName(me){return(me.name||"").trim()||"My Player";}
 function meSeason(me){
 const name=meName(me);
@@ -4067,7 +4074,7 @@ meSave(me0);render();
 skillScene(kind,{wheel:coach?coach.wheel:kind,coachId:coach&&coach.id,skill:SLOT_NAME[k],title:`${coach ? coach.name : W.name}: ${SLOT_NAME[k]}`,describe:s=>{
 const me=meLoad(),v=WHEEL_VAL[s];
 if(kind==="lesson"){
-const was=me.levels[k];me.levels[k]=Math.min(ME_TIERS,was+v);meSave(me);
+const was=me.levels[k];me.levels[k]=Math.max(was,Math.min(meTierCap(me),was+v));meSave(me);
 const g=me.levels[k]-was;
 return{text:`+${g} tier${g === 1 ? "" : "s"}`,line:`${SLOT_NAME[k]} ${meFmt(k, meStat(me, k))} · Rating ${meRating(me)}`,cls:"pos"};
 }
@@ -5324,22 +5331,22 @@ const w=early?"early":"late";
 return q===1?"A little "+w:"Way "+w;
 }
 function fieldAward(k,pts){
-const me=meLoad(),d=fieldDay(me),bonus=Math.min(Math.max(0,FIELD_BONUS-(d[k]||0)),pts),got=pts+bonus;
+const me=meLoad(),d=fieldDay(me),bonus=Math.min(Math.max(0,FIELD_BONUS-(d[k]||0)),pts),got=Math.round((pts+bonus)*mePracticeX(me));
 let up=0;
 if(got>0){
 const was=d[k]||0;
 d[k]=(d[k]||0)+pts;d.e=Object.assign({},d.e,{[k]:((d.e&&d.e[k])||0)+got});me.spDay=d;
 if(was<FIELD_BONUS&&d[k]>=FIELD_BONUS){me.fullTotal=(me.fullTotal||0)+50;setTimeout(()=>{if(typeof achvCelebrate==="function")achvCelebrate({kick:"2× used up",name:`${SLOT_NAME[k]} · +$50`,icon:"✓"});},900);}
 me.sp=Object.assign({},me.sp);me.sp[k]=(me.sp[k]||0)+got;
-while(me.levels[k]<ME_TIERS&&me.sp[k]>=fieldNeed(me.levels[k])){me.sp[k]-=fieldNeed(me.levels[k]);me.levels[k]++;up++;}
-if(me.levels[k]>=ME_TIERS)me.sp[k]=0;
+while(me.levels[k]<meTierCap(me)&&me.sp[k]>=fieldNeed(meTier(me,k))){me.sp[k]-=fieldNeed(meTier(me,k));me.levels[k]++;up++;}
+if(me.levels[k]>=meTierCap(me))me.sp[k]=0;
 meSave(me);
 }
 return{got,up,bonus};
 }
 function fieldCardHTML(k){
-const me=meLoad(),lv=me.levels[k],need=fieldNeed(lv),have=(me.sp&&me.sp[k])||0,today=fieldDay(me)[k]||0,max=lv>=ME_TIERS;
-return`<div class="fw-card" id="fw-card"><span class="fw-sk"><b>${SLOT_NAME[k]}</b><small>Tier ${lv}</small></span>
+const me=meLoad(),lv=meTier(me,k),need=fieldNeed(lv),have=(me.sp&&me.sp[k])||0,today=fieldDay(me)[k]||0,max=lv>=ME_TIERS,px=mePracticeX(me);
+return`<div class="fw-card" id="fw-card"><span class="fw-sk"><b>${SLOT_NAME[k]}</b><small>Tier ${lv}${px > 1 ? ` · <b class="x-up">×${px}</b>` : ""}</small></span>
     <span class="fw-pts"><i class="fw-fill" style="width:${max ? 100 : Math.round(100 * have / need)}%"></i><em class="tnum">${max ? "Max tier" : `${have} / ${need} pts`}</em></span>
     ${today < FIELD_BONUS ? `<span class="fw-today"><b class="tnum">2×</b><small>${FIELD_BONUS - today} left</small></span>` : `<span class="fw-today done"><b class="tnum">${today}</b><small>today</small></span>`}</div>`;
 }
@@ -5542,7 +5549,7 @@ if(R.good)buzz(R.kind==="in"?[30,40,60]:15);
 {const n=R.g==="putt"?FS.run:(FS.hot||0);if(R.good&&n>=2)streakPop(n,streakRecord(fieldMissKey(),n));}
 const card=document.getElementById("fw-card");if(card)card.outerHTML=fieldCardHTML(R.k);
 const run=document.getElementById("fw-run");if(run)run.textContent=FS.run;
-if(R.A.up){const lv=meLoad().levels[R.k];if(typeof achvCelebrate==="function")achvCelebrate({kick:"Tier up",name:`${SLOT_NAME[R.k]} ${meFmt(R.k, meStat(meLoad(), R.k))} · tier ${lv}`,icon:"▲"});}
+if(R.A.up){const lv=meTier(meLoad(),R.k);if(typeof achvCelebrate==="function")achvCelebrate({kick:"Tier up",name:`${SLOT_NAME[R.k]} ${meFmt(R.k, meStat(meLoad(), R.k))} · tier ${lv}`,icon:"▲"});}
 if(typeof refreshMoney==="function")refreshMoney();
 }
 const FW2={st:null,raf:0};
@@ -8228,7 +8235,7 @@ const L=typeof ladderLoad==="function"?ladderLoad():null,P=typeof mePrestige==="
 const lvl=L?LADDER[L.level]:null,cur=L&&L.current&&ladderTierOf(L.current);
 const can=lvl?(cur||[...LADDER].slice(0,lvl.level+1).reverse().find(t=>!careerShort(t))||LADDER[0]):null;
 const need=!lvl?"":careerUpText(lvl);
-const nextBuy=SLOTS.map(k=>me.levels[k]<ME_TIERS?meCost(me.levels[k]+1):Infinity).reduce((a,b)=>Math.min(a,b),Infinity);
+const nextBuy=SLOTS.map(k=>me.levels[k]<meTierCap(me)?meCost(meTier(me,k)+1):Infinity).reduce((a,b)=>Math.min(a,b),Infinity);
 return`<div class="wrap park-wrap hub">
     <header class="park-head">${moneyChip()}<h1>18 Down</h1>${me.giftDay !== todayKey() ? `<button class="gift-btn" data-act="dailyGift" aria-label="Daily gift">${ico("gift")}</button>` : ""}<button class="gear-btn" id="settings" data-act="go" data-screen="settings" aria-label="Settings">${ico("gear")}</button></header>
     ${!me.skinSet && L && !L.played && !cur ? `<section class="hub-skin" aria-label="Your player">${clFigure(lookFull(me.look), "20 0 80 200", "hub-skin-me")}<div class="hub-skin-sw">${skinSwatches(me)}</div><button class="btn primary" data-act="skinDone">Done</button></section>` : ""}
@@ -8969,7 +8976,7 @@ if(ACHV_SCAN)return;ACHV_SCAN=true;
 try{
 me=me||meLoad();
 const r=meRating(me);for(const n of[950,1000,1025,1050,1100])if(r>=n)achieve("r"+n);
-const lv=SLOTS.map(k=>(me.levels&&me.levels[k])||0),top=Math.max(0,...lv);for(const n of[10,25,50])if(top>=n)achieve("tier"+n);
+const lv=SLOTS.map(k=>meTier(me,k)),top=Math.max(0,...lv);for(const n of[10,25,50])if(top>=n)achieve("tier"+n);
 if(Math.min(...lv)>=ME_TIERS)achieve("alltier50");
 for(let n=1;n<=mePrestige(me);n++)achieve("pr"+n);
 const ev=career().events.map(e=>({e,t:ladderTierOf(e.key)})).filter(x=>x.t),won=ev.filter(x=>x.e.place===1);
@@ -9002,8 +9009,8 @@ function achvProgress(x,ctx){
 const{st,me,ev,won}=ctx,n=+((x.id.match(/\d+$/)||[])[0]||0);
 if(x.stat)return[st[x.stat]||0,x.n];
 if(/^r\d+$/.test(x.id))return[meRating(me),n];
-if(/^tier\d+$/.test(x.id))return[Math.max(0,...SLOTS.map(k=>me.levels[k]||0)),n];
-if(x.id==="alltier50")return[Math.min(...SLOTS.map(k=>me.levels[k]||0)),ME_TIERS];
+if(/^tier\d+$/.test(x.id))return[Math.max(0,...SLOTS.map(k=>meTier(me,k))),n];
+if(x.id==="alltier50")return[Math.min(...SLOTS.map(k=>meTier(me,k))),ME_TIERS];
 if(/^pr\d$/.test(x.id))return[mePrestige(me),n];
 if(x.id==="wins25")return[won.length,25];
 if(x.id==="podium50")return[ev.filter(y=>y.e.place<=3).length,50];
