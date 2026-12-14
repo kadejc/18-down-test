@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 6cd0a6a -->
+<!-- 18 Down test build: branch season, commit 06cb1f7 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5220,18 +5220,36 @@ return L(A,B);
 }
 const XSTEP_PLANT=0.86,XSTEP_ELBOW=0.93,HURRY_MS=170,FOLLOW_MS=380;
 const XSTEP=[
-{f:0,r:0,off:-58,FR:[-2,0,-49],FL:[2,0,-67]},
-{f:.14,r:0,off:-53,FR:[-2,4,-40],FL:[2,0,-67]},
-{f:.28,r:.05,off:-46,FR:[-3,0,-30],FL:[2,0,-67]},
-{f:.42,r:.2,off:-36,FR:[-3,0,-30],FL:[5,4,-44]},
-{f:.56,r:.4,off:-26,FR:[-3,0,-30],FL:[6,0,-22]},
-{f:.71,r:.75,off:-12,FR:[-3,5,-4],FL:[5,0,-22]},
+{f:0,r:0,off:-58,FR:[-2,0,-49],FL:[2,0,-67],a:163,ha:189},
+{f:.14,r:0,off:-53,FR:[-2,4,-40],FL:[2,0,-67],a:166.3,ha:196.7},
+{f:.28,r:.05,off:-46,FR:[-3,0,-30],FL:[2,0,-67],a:169.7,ha:204.3},
+{f:.42,r:.2,off:-36,FR:[-3,0,-30],FL:[5,4,-44],a:173,ha:212},
+{f:.56,r:.4,off:-26,FR:[-3,0,-30],FL:[6,0,-22],a:215.5,ha:213.9},
+{f:.71,r:1,off:-12,FR:[-3,5,-4],FL:[5,0,-22],a:261,ha:216},
 {f:XSTEP_PLANT,r:1,off:0,FR:[-3,0,22],FL:[4,0,-22]},
 ];
+Object.assign(POSE.reach,{a:261,ha:216,hip:[1,45,-2],spine:[-7.96,26.11,-4.24],FR:[-3,0,20],FL:[4,0,-22],R:{h:[-31.63,48.49,-22.22],bend:[-0.87,0.3,0.48]},L:{h:[8,72,-28.66],bend:[0,-1,0]},face:[-0.13,-0.3,-0.96],pivot:0});
+Object.assign(POSE.elbow,{a:165,ha:187,hip:[-1,50.27,6],spine:[-3.29,25.25,4.66],FR:[-3,0,24],FL:[3.5,6,-21],R:{h:[-15.85,70.73,20.66],bend:[0.73,0.2,0.91]},L:{h:[-22.11,57.27,3.28],bend:[0,-1,0]},face:[0.71,0,0.68],pivot:0.2});
+Object.assign(POSE.hit,{a:137,ha:160,hip:[-1,50.84,10],spine:[-3.1,23.55,9.48],FR:[-3,0,24],FL:[3.2,6,-22.5],R:{h:[-21,66.84,32],bend:[-0.4,-1,0]},L:{h:[-15.7,49.48,18],bend:[0,-1,0]},face:[-0.3,0,1],pivot:0.5});
+Object.assign(POSE.follow,{a:50,ha:89,hip:[-1,49.6,12],spine:[3.52,24.92,8.69],FR:[-3,0,24],FL:[2.3,6,-19.3],R:{h:[-1.35,58.15,41.43],bend:[-0.64,0,-0.77]},L:{h:[-12.59,53.06,33.37],bend:[0,-1,0]},face:[0.36,0,0.93],pivot:0.7});
+POSE.plant={a:221,ha:209,hip:[1,45,-2],spine:[-8.5,26.24,1.46],FR:[-3,0,22],FL:[4,0,-22],R:{h:[-25.36,56,5.3],bend:[-0.36,0.3,0.93]},L:{h:[-6.85,72,-26.16],bend:[0,-1,0]},face:[-0.71,-0.3,-0.65],pivot:0};
+function turnUpper(P,a,ha){
+const da=P.a-a;
+if(da){
+const r=da*Math.PI / 180,cs=Math.cos(r),sn=Math.sin(r),R=v=>[v[0]*cs+v[2]*sn,v[1],-v[0]*sn+v[2]*cs];
+const SM=V.add(P.hip,P.spine),rel=h=>{const q=R([h[0]-SM[0],0,h[2]-SM[2]]);return[SM[0]+q[0],h[1],SM[2]+q[2]];};
+const sp=R(P.spine);P.spine=[sp[0],P.spine[1],sp[2]];
+P.R={h:rel(P.R.h),bend:R(P.R.bend)};P.L={h:rel(P.L.h),bend:R(P.L.bend)};P.face=R(P.face);P.a=a;
+}
+if(ha!=null)P.ha=ha;
+return P;
+}
 const LEFT_ARM_LOCK=0.28;
 function xstepKey(K){
+if(K.f===XSTEP_PLANT&&POSE.plant){const P=JSON.parse(JSON.stringify(POSE.plant));P.FR=K.FR.slice();P.FL=K.FL.slice();P.pivot=0;return P;}
 const P=lerpPose(POSE.address,POSE.reach,K.r);
 P.L=lerpPose(POSE.address,POSE.reach,Math.min(K.r,LEFT_ARM_LOCK)).L;
+if(K.a!=null)turnUpper(P,K.a,K.ha);
 P.FR=K.FR.slice();P.FL=K.FL.slice();P.pivot=0;
 for(const q of[P.hip,P.R.h,P.L.h])q[2]+=K.off;
 return P;
