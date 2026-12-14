@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch graphics, commit d31b1c3 -->
+<!-- 18 Down test build: branch graphics, commit 327f88a -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -1891,8 +1891,25 @@ function course(){return COURSES.find(c=>c.id===state.courseId)||localCourses().
 function buildObj(){const b={};for(const k of SLOTS)if(state.picks[k])b[k]=getSeason(state.picks[k]);return b;}
 function usedNames(){return Object.values(state.picks).filter(id=>id!=="me").map(id=>getSeason(id).name);}
 const MEM_STORE=new Map();
-function storeGet(k){try{const v=localStorage.getItem(k);if(v!==null)return v;}catch(e){}return MEM_STORE.has(k)?MEM_STORE.get(k):null;}
-let storeSet=function(k,v){MEM_STORE.set(k,v);try{localStorage.setItem(k,v);}catch(e){}};
+function storeGet(k){if(MEM_STORE.has(k))return MEM_STORE.get(k);try{return localStorage.getItem(k);}catch(e){return null;}}
+let storeSet=function(k,v){MEM_STORE.set(k,v);try{localStorage.setItem(k,v);}catch(e){if(storePrune())try{localStorage.setItem(k,v);}catch(e2){}}};
+function storePrune(){
+let n=0;
+try{
+let cur=null;try{cur=(JSON.parse(localStorage.getItem("18down.ladder")||"null")||{}).current||null;}catch(e){}
+const today=typeof dailyKey==="function"?dailyKey(new Date()):"",career=[],other=[];
+for(let i=0;i<localStorage.length;i++){
+const k=localStorage.key(i)||"",m= /^18down\.(?:t|fx)\.(.+)$/.exec(k);if(!m)continue;
+const key=m[1];if(key===cur||key===today)continue;
+const c= /^c:(\d+)/.exec(key);if(c)career.push([+c[1],k]);else other.push(k);
+}
+career.sort((a,b)=>b[0]-a[0]);
+const drop=other.concat(career.slice(5).map(x=>x[1]));
+drop.forEach(k=>{localStorage.removeItem(k);MEM_STORE.delete(k);n++;});
+}catch(e){}
+return n>0;
+}
+function storeUsed(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||"";n+=k.length+(localStorage.getItem(k)||"").length;}}catch(e){}return n;}
 function refreshMoney(){const t=fmtMoney(meBalance(meLoad()));document.querySelectorAll(".money, .money-plain").forEach(el=>{el.textContent=t;});}
 function fmtFt(n){return n.toLocaleString("en-US")+" ft";}
 function fmtDate(key){if(typeof key==="string"&&key.startsWith("c:"))return"Career";return new Date(key+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});}
@@ -9035,6 +9052,6 @@ return`<div class="wrap">
   </div>`;
 }
 (function(){try{const me=meLoad();if(me.levelsKept){me.levels=me.levelsKept;delete me.levelsKept;meSave(me);}}catch(e){}})();
-function careerHeal(){try{const L=ladderLoad(),k=L.current,s=k&&tSaved(k);if(s&&s.done&&s.place>0)ladderResult(k,s.place);}catch(e){}}
+function careerHeal(){try{if(storeUsed()>3.5e6)storePrune();const L=ladderLoad(),k=L.current,s=k&&tSaved(k);if(s&&s.done&&s.place>0)ladderResult(k,s.place);}catch(e){}}
 careerHeal();
 </script>
