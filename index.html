@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit d9233af -->
+<!-- 18 Down test build: branch season, commit 2ab08d7 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6713,6 +6713,7 @@ function inkHatchPattern(g){
 let c=INK.cache.get("hatch");if(!c){c=document.createElement("canvas");c.width=c.height=6;const h=c.getContext("2d");h.strokeStyle="rgba(11,26,28,1)";h.lineWidth=.8;h.beginPath();h.moveTo(-1,7);h.lineTo(7,-1);h.moveTo(-1,1);h.lineTo(1,-1);h.moveTo(5,7);h.lineTo(7,5);h.stroke();INK.cache.set("hatch",c);}
 return g.createPattern(c,"repeat");
 }
+let INK_FLAT=false;
 function inkCel(g,path,fill,size,ink,lw,light,soft){
 const L=light||INK_LIGHT,s1=Math.min(size*.42,4+size*.2)*(soft?.5:1),r=Math.min(2.6,Math.max(.9,size*.12)),BIG=1e4;
 const paint=()=>{if(typeof fill==="function")fill();else{g.fillStyle=fill;g.fillRect(-BIG,-BIG,2*BIG,2*BIG);}};
@@ -6720,6 +6721,7 @@ const clipAt=(dx,dy)=>{g.translate(dx,dy);path();g.translate(-dx,-dy);g.clip();}
 g.save();
 path();g.lineJoin="round";g.lineWidth=lw*2;g.strokeStyle=ink;g.stroke();
 path();g.clip();
+if(INK_FLAT){if(typeof fill==="function")fill();else{g.fillStyle=fill;g.fillRect(-BIG,-BIG,2*BIG,2*BIG);}g.restore();return;}
 const shade=()=>{paint();g.fillStyle=soft?"rgba(60,20,10,.13)":"rgba(8,18,30,.3)";g.fillRect(-BIG,-BIG,2*BIG,2*BIG);g.globalAlpha=soft?.16:.5;g.fillStyle=inkDotPattern(g,.85,3,"#0b1a1c");g.fillRect(-BIG,-BIG,2*BIG,2*BIG);g.globalAlpha=1;};
 shade();
 if(size>30&&!soft){
@@ -6768,6 +6770,9 @@ return y;
 }
 const SHOP_XS=.72;
 function shopGuyInk(g,cx,fy,k,L,col){
+INK_FLAT=true;try{return shopGuyInkDraw(g,cx,fy,k,L,col);}finally{INK_FLAT=false;}
+}
+function shopGuyInkDraw(g,cx,fy,k,L,col){
 let XS=SHOP_XS;const X=x=>cx+x*k*XS,Y=y=>fy+shopY(y)*k,LT={x:-.86,y:-.5},ink=col.ink;
 const lw=Math.min(2.4,Math.max(1.3,.9*k));
 const P=(x,y,w,o)=>({x:X(x),y:Y(y),w:w*k*XS,o:(o||0)*k}),Q=(x,y)=>({x:X(x),y:Y(y)});
@@ -6799,12 +6804,13 @@ g.save();g.translate(X(-60*0.68),Y(-56)-116*0.61*sy*k);g.scale(0.68*k*XS,0.61*sy
 const sp=new Path2D(clShortsShape(L.pantsS)),im=clShortsImg(L);
 g.fillStyle=L.pants;g.fill(sp);
 g.save();g.clip(sp);if(im)g.drawImage(im,30,110,60,clFull(L.pantsS)?76:50);
+if(!INK_FLAT){
 for(const[a,b,d]of[[30,61,0],[59,90,.1]]){const gr=g.createLinearGradient(a,0,b,0);
 gr.addColorStop(0,"rgba(255,255,255,.14)");gr.addColorStop(.3,"rgba(255,255,255,0)");gr.addColorStop(.72,"rgba(8,18,30,"+(.1+d)+")");gr.addColorStop(1,"rgba(8,18,30,"+(.32+d)+")");
 g.fillStyle=gr;g.fillRect(a,100,b-a,90);}
 {const cr=g.createRadialGradient(60,138,0,60,138,15);cr.addColorStop(0,"rgba(8,18,30,.34)");cr.addColorStop(1,"rgba(8,18,30,0)");g.fillStyle=cr;g.fillRect(40,118,40,40);}
 {const wb=g.createLinearGradient(0,110,0,122);wb.addColorStop(0,"rgba(8,18,30,.3)");wb.addColorStop(1,"rgba(8,18,30,0)");g.fillStyle=wb;g.fillRect(20,108,80,14);}
-g.globalAlpha=.4;g.beginPath();g.rect(76,100,20,90);g.fillStyle=inkDotPattern(g,.85,3,"#0b1a1c");g.fill();g.globalAlpha=1;
+g.globalAlpha=.4;g.beginPath();g.rect(76,100,20,90);g.fillStyle=inkDotPattern(g,.85,3,"#0b1a1c");g.fill();g.globalAlpha=1;}
 if(["armor","robot","chrome","disco","holo"].includes(L.pantsS)){const sh=g.createLinearGradient(30,110,90,150);for(const[t,a]of[[0,0],[.3,0],[.38,.4],[.44,.1],[.52,.3],[.58,0],[1,0]])sh.addColorStop(t,"rgba(255,255,255,"+a+")");g.fillStyle=sh;g.fillRect(20,100,80,90);}
 g.restore();
 g.strokeStyle=ink;g.lineWidth=lw*1.6 / (0.64*sy*k);g.stroke(sp);g.restore();
@@ -6816,7 +6822,7 @@ for(const s of[-1,1]){line([[s*1.4,-46],[s*4,-42.5],[s*5.2,-38.5]],.4,.45);line(
 {const dx=X(-18.5)-4.5*k,dy=Y(-41.5),r=6.8*k;
 g.fillStyle=L.disc;g.strokeStyle=ink;g.lineWidth=lw;g.beginPath();g.arc(dx,dy,r,0,Math.PI*2);g.fill();
 if(DISCS[L.discI]&&DISCS[L.discI].pat){g.save();g.translate(dx,dy);discArt(g,L.discI,r);g.restore();}
-g.save();g.beginPath();g.arc(dx,dy,r,0,Math.PI*2);g.clip();g.fillStyle="rgba(8,18,30,.22)";g.beginPath();g.arc(dx+r*.5,dy+r*.3,r,0,Math.PI*2);g.fill();g.restore();
+g.save();g.beginPath();g.arc(dx,dy,r,0,Math.PI*2);g.clip();g.fillStyle=INK_FLAT?"rgba(0,0,0,0)":"rgba(8,18,30,.22)";g.beginPath();g.arc(dx+r*.5,dy+r*.3,r,0,Math.PI*2);g.fill();g.restore();
 g.strokeStyle="rgba(16,39,42,.35)";g.lineWidth=.5*k;g.beginPath();g.arc(dx,dy,r*.78,0,Math.PI*2);g.stroke();
 g.strokeStyle="rgba(255,255,255,.6)";g.lineWidth=.6*k;g.beginPath();g.arc(dx,dy,r*.9,Math.PI*1.05,Math.PI*1.45);g.stroke();
 g.strokeStyle=ink;g.lineWidth=lw;g.beginPath();g.arc(dx,dy,r,0,Math.PI*2);g.stroke();}
@@ -6833,7 +6839,7 @@ cel(inkFlesh(g,[P(0,-82,8.4),P(0,-86.6,5.8),P(0,-90,4.9),P(0,-94.5,4.6)]),L.skin
 g.save();inkFlesh(g,[P(0,-82,8.4),P(0,-86.6,5.8),P(0,-90,4.9),P(0,-94.5,4.6)])();g.clip();g.fillStyle="rgba(60,20,10,.17)";g.beginPath();g.ellipse(X(0),Y(-92.8),5*k,1.9*k,0,0,Math.PI*2);g.fill();g.restore();
 for(const s of[-1,1])line([[s*2.6,-92],[s*1.7,-89],[s*.7,-86.8]],.3,.3);
 const bare=L.shirtS==="bare",sim=clShirtImg(L);
-const round=(xa,xb,y0,y1,dark)=>{const gr=g.createLinearGradient(X(xa),0,X(xb),0);
+const round=(xa,xb,y0,y1,dark)=>{if(INK_FLAT)return;const gr=g.createLinearGradient(X(xa),0,X(xb),0);
 gr.addColorStop(0,"rgba(255,255,255,.16)");gr.addColorStop(.3,"rgba(255,255,255,0)");gr.addColorStop(.7,"rgba(8,18,30,"+(.1+dark)+")");gr.addColorStop(1,"rgba(8,18,30,"+(.3+dark)+")");
 g.fillStyle=gr;g.fillRect(X(Math.min(xa,xb))-2,Y(y0),Math.abs(X(xb)-X(xa))+4,Y(y1)-Y(y0));};
 const sheen=(x0,y0,x1,y1)=>{const gr=g.createLinearGradient(X(x0),Y(y0),X(x1),Y(y1));
@@ -6841,7 +6847,7 @@ for(const[t,a]of[[0,0],[.34,0],[.42,.38],[.47,.1],[.55,.3],[.6,0],[1,0]])gr.addC
 g.fillStyle=gr;g.fillRect(-1e4,-1e4,2e4,2e4);};
 const metalTop=["armor","robot","chainmail","space"].includes(L.shirtS);
 const cloth=(xa,xb,dark)=>()=>{g.fillStyle=L.shirt;g.fillRect(-1e4,-1e4,2e4,2e4);if(sim)g.drawImage(sim,X(-48),Y(-86.5),96*k*XS,45.6*k);
-round(xa,xb,-95,-45,dark);g.fillStyle="rgba(8,18,30,.12)";g.fillRect(X(-30),Y(-58),60*k*XS,Y(-49)-Y(-58));
+round(xa,xb,-95,-45,dark);if(!INK_FLAT){g.fillStyle="rgba(8,18,30,.12)";g.fillRect(X(-30),Y(-58),60*k*XS,Y(-49)-Y(-58));}
 if(metalTop)sheen(-16,-88,16,-52);};
 const tee=[[-5.4,-86.6],[-10,-85.6],[-14,-84],[-15.8,-81.6],[-15.6,-76],[-14.6,-72],[-13.8,-64],[-12.6,-56],[-13.2,-51.8],[-7,-51],[0,-50.8],[7,-51],[13.2,-51.8],[12.6,-56],[13.8,-64],[14.6,-72],[15.6,-76],[15.8,-81.6],[14,-84],[10,-85.6],[5.4,-86.6],[3,-84.4],[0,-83.9],[-3,-84.4]];
 const chest=[[-5.4,-86.6],[-9.6,-85.6],[-13.2,-84],[-14.8,-81],[-14.8,-76],[-14.8,-70],[-12.8,-62],[-12.2,-55],[12.2,-55],[12.8,-62],[14.8,-70],[14.8,-76],[14.8,-81],[13.2,-84],[9.6,-85.6],[5.4,-86.6],[0,-85.6]];
