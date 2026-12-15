@@ -52,6 +52,16 @@
       if (typeof render === "function") render();
     } catch (e) {}
   });
+  // 5. Every item (Kade, 2026-12-14: "Make sure I have all the items in the shop"): each time the test site opens, My Player
+  //    owns every hat, shirt, bottom and disc in the game, including ones added later. Nothing is put on him.
+  window.addEventListener("load", function(){
+    try {
+      if (typeof meLoad !== "function" || typeof CLOTHES === "undefined" || typeof DISCS === "undefined") return;
+      var me = meLoad(), all = function(n){ var a = []; for (var i = 0; i < n; i++) a.push(i); return a; };
+      me.clothes = {cap: all(CLOTHES.cap.length), shirt: all(CLOTHES.shirt.length), pants: all(CLOTHES.pants.length)}; me.discs = all(DISCS.length); meSave(me);
+      if (typeof render === "function") render();
+    } catch (e) {}
+  });
 })();
 </script>
 <title>18 Down</title>
