@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 06cb1f7 -->
+<!-- 18 Down test build: branch season, commit b2cf55b -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5423,7 +5423,13 @@ g.strokeStyle=c.col.ink;g.lineWidth=1.4;g.beginPath();g.arc(n.x,n.y,3*k,Math.PI*
 g.restore();
 }});
 const arm=(sh,h,bend,z)=>parts.push({z,draw:()=>{
-const S=fp(sh),E=ikJoint(S,h,ARM_SEG*k,scrDir(bend));
+let S=fp(sh);
+if(z>P.hip[2]-2){
+const sR=fp(B.SR),sL=fp(B.SL),top=at(sR,sL,.5),ws=Math.max(Math.hypot(sR.x-sL.x,sR.y-sL.y) / 2,6.5*k)+1.5*k;
+const room=Math.max(0,ws*.92-5*k),dx=S.x-top.x,dy=S.y-top.y,d=Math.hypot(dx,dy);
+if(d>room)S={x:top.x+dx / d*room,y:top.y+dy / d*room};
+}
+const E=ikJoint(S,h,ARM_SEG*k,scrDir(bend));
 if(INKP){
 const md=at(S,h,.5),ex=E.x-md.x,ey=E.y-md.y,ux=E.x-S.x,uy=E.y-S.y,ul=Math.hypot(ux,uy)||1,bo=-Math.sign((-uy / ul)*ex+(ux / ul)*ey)*.6*k;
 inkCel(g,inkFlesh(g,[Wo(S,3.7*k),Wo(at(S,E,.45),3.5*k,bo),Wo(E,2.6*k),Wo(at(E,h,.28),3*k,-bo*.6),Wo(at(E,h,.9),2*k)]),Lk.skin,7*k,ink,ilw);
