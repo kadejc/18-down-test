@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit f112486 -->
+<!-- 18 Down test build: branch season, commit 051b395 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5877,7 +5877,7 @@ const S=fw2dState();if(!S)return;
 fw2dWorld();
 const putt=fieldG()==="putt",gx=putt?2.8:-1.5;
 S.zoom=putt?1+Math.max(0,(FS.putt||20)-10) / 30:1;S.f=S.f0*S.zoom;
-Object.assign(S,{phase:"ready",t0:0,gx,d:{x:gx+.3,y:3,z:1,bank:0},cam:fw2dHome(),hz:S.H*.36,pose:null,stamp:null,puff:null,fly:null,hit:null,post:null,shakeT:0});
+Object.assign(S,{phase:"ready",t0:0,handScr:null,gx,d:{x:gx+.3,y:3,z:1,bank:0},cam:fw2dHome(),hz:S.H*.36,pose:null,stamp:null,puff:null,fly:null,hit:null,post:null,shakeT:0});
 const cap=document.getElementById("fw-cap"),g=fieldG();
 if(cap)cap.textContent=g==="drive"?`${fieldHole().len} ft${fieldHole().water ? " · water" : fieldHole().ob ? " · OB " + (fieldHole().ob < 0 ? "←" : "→") : ""}${fieldHole().wind ? ` · ${fieldHole().wind.mph} mph ${fieldHole().wind.dir > 0 ? "→" : "←"}` : ""}`:g==="scr"?`${fieldScrLie().pos} gap · ${fieldScrLie().dist} ft`:(FS.putt||20)+" ft putt"+(FS.run?` · ${FS.run} in a row`:"");
 const st=document.getElementById("fw-stamp");if(st)st.className="fw-stamp";
@@ -5941,14 +5941,14 @@ function fw2dFH(){const g=fieldG();return g==="drive"?fieldHandK()==="fh":g==="s
 function fw2dStep(now){
 const S=FW2.st,F=S.fly;if(!S)return;
 if(F&&S.phase==="throw"&&!F.wound){F.wound=true;fwSfx("wind");}
-if(F&&S.phase==="throw"&&now-S.t0>=fw2dRelease()){S.phase="fly";F.t0=now;F.from={x:S.d.x,y:S.d.y,z:S.d.z};fwSfx("release");if(fieldG()!=="putt")sfx("throw");fwSfx("flight",F.ms / 1000);}
+if(F&&S.phase==="throw"&&now-S.t0>=fw2dRelease()){S.phase="fly";F.t0=now;F.from0={x:S.d.x,y:S.d.y,z:S.d.z};F.from=fw2dHandWorld(S)||F.from0;fwSfx("release");if(fieldG()!=="putt")sfx("throw");fwSfx("flight",F.ms / 1000);}
 if(F&&S.phase==="fly"){
 const k=Math.min(1,(now-F.t0) / F.ms),e=F.putt?(k<.5?2*k*k:1-Math.pow(-2*k+2,2) / 2):1-Math.pow(1-k,1.6),s=Math.sin(Math.PI*e),A=F.from,B=F.to;
 const L=Math.hypot(B.x-A.x,B.z-A.z)||1,nx=(B.z-A.z) / L;
 S.d.x=A.x+(B.x-A.x)*e+F.fade*L*.06*s*(1-e)-F.fade*L*.03*e*e*nx;
 if(F.via){const eg=(F.via.z-A.z) / ((B.z-A.z)||1);if(eg>.02&&eg<.98)S.d.x+=(F.via.x-(A.x+(B.x-A.x)*eg))*s / Math.sin(Math.PI*eg);}
 S.d.z=A.z+(B.z-A.z)*e;S.d.y=A.y+(B.y-A.y)*e+F.peak*s;S.d.bank=F.fade*14*(1-2*e);
-if(F.path){const q=F.path(e);S.d.x=A.x+q.x;S.d.z=A.z+q.z;S.d.bank=q.bank;}
+if(F.path){const q=F.path(e),A0=F.from0||A,w=Math.max(0,1-e / .35)**2;S.d.x=A0.x+q.x+(A.x-A0.x)*w;S.d.z=A0.z+q.z+(A.z-A0.z)*w;S.d.bank=q.bank;}
 if(k>=1){S.phase="landed";S.d.bank=0;F.done();}
 }
 if(S.post){const P=S.post,u=Math.min(1,(now-P.t0) / P.ms),e=P.fall?u*u:u;S.d.x=P.a.x+(P.b.x-P.a.x)*u;S.d.z=P.a.z+(P.b.z-P.a.z)*u;S.d.y=P.a.y+(P.b.y-P.a.y)*e+(P.hop||0)*Math.sin(Math.PI*u);if(u>=1)S.post=null;}
@@ -6025,6 +6025,11 @@ const S=FW2.st;if(S){S.look=FW2.ext.look;S.name=FW2.ext.name;}
 function fwPuttStagePlay(made,q){return FW2.ext&&FW2.st&&document.getElementById("fw-canvas")?fw2dPlay({g:"putt",good:made,q}):Promise.resolve(false);}
 function fwPuttStageClose(){if(!FW2.ext)return;FS.putt=FW2.ext.prev;FS.run=FW2.ext.run;FW2.ext=null;FW2.world=null;FW2.seed=0;cancelAnimationFrame(FW2.raf);}
 function fw2dStamp(text,cls){const el=document.getElementById("fw-stamp");if(!el)return;el.textContent=text;el.className="fw-stamp "+cls;void el.offsetWidth;el.classList.add("on");}
+function fw2dHandWorld(S){
+const h=S.handScr;if(!h)return null;
+const z=0,s=S.f / (z-S.cam.z);if(!(s>0))return null;
+return{x:S.cam.x+(h.x-S.W / 2) / s,y:Math.max(.3,RUN_CAM.up-(h.y-S.hz) / s),z};
+}
 function fw2dP(x,y,z){const S=FW2.st,dz=z-S.cam.z;if(dz<.8)return null;const s=S.f / dz;return{x:S.W / 2+(x-S.cam.x)*s,y:S.hz+(RUN_CAM.up-y)*s,s,dz};}
 function fwHazards(S,h,now){
 const g=S.ctx;
@@ -6089,6 +6094,7 @@ const t0=S.phase==="ready"?0:now-S.t0,t=INK.on?Math.floor(t0 / INK.twos)*INK.two
 FIGV={ctx:S.ctx,fx:base.x,fy:base.y,fk:base.s*.062,look:S.look,col:S.col,name:S.name,phase:"runner",discHand:null};
 try{
 compThrower(now,null,P);
+S.handScr=P.disc&&FIGV.discHand?{x:FIGV.discHand.x+9*FIGV.fk*.9*.4,y:FIGV.discHand.y}:S.handScr;
 if(P.disc&&FIGV.discHand){const h=FIGV.discHand,g=S.ctx,rx=9*FIGV.fk*.9;S.look=FW2.ext?FW2.ext.look:lookFull(meLoad().look);g.save();g.translate(h.x+rx*.4,h.y);if(fieldSling()&&S.phase==="ready")g.rotate(fieldSlingShape()*.45);
 spinDisc(g,S.look.discI,S.look.disc,rx,rx*.3,0,S.col.ink,1.5);g.restore();}
 }finally{FIGV=null;}
@@ -6602,8 +6608,14 @@ g.beginPath();g.moveTo(pts[0].x,pts[0].y);
 if(pts.length===3)g.quadraticCurveTo(pts[1].x,pts[1].y,pts[2].x,pts[2].y);else pts.slice(1).forEach(p=>g.lineTo(p.x,p.y));
 g.stroke();g.restore();
 }
+const SHOP_Y=[[0,0],[-29.4,-29.4],[-45.5,-51],[-86.6,-88.5],[-92.3,-94]];
+function shopY(y){
+const T=SHOP_Y;if(y<=T[T.length-1][0])return y+T[T.length-1][1]-T[T.length-1][0];
+for(let i=1;i<T.length;i++)if(y>=T[i][0]){const[a,A]=T[i-1],[b,B2]=T[i];return A+(y-a)*(B2-A) / (b-a);}
+return y;
+}
 function shopGuyInk(g,cx,fy,k,L,col){
-const X=x=>cx+x*k,Y=y=>fy+y*k,LT={x:-.86,y:-.5},ink=col.ink;
+const X=x=>cx+x*k,Y=y=>fy+shopY(y)*k,LT={x:-.86,y:-.5},ink=col.ink;
 const lw=Math.min(2.4,Math.max(1.3,.9*k));
 const P=(x,y,w,o)=>({x:X(x),y:Y(y),w:w*k,o:(o||0)*k}),Q=(x,y)=>({x:X(x),y:Y(y)});
 const cel=(path,fill,size,soft)=>inkCel(g,path,fill,size*k,ink,lw,LT,soft);
@@ -6629,12 +6641,13 @@ g.fillStyle="#ece7dc";g.strokeStyle=ink;g.lineWidth=lw*.8;roundRect(g,X(fx-6.3),
 for(const y of[-5,-4,-3])line([[fx-1.5,y],[fx+1.5,y+.15]],.35,.7);
 }
 if(L.pantsS){
-g.save();g.translate(X(-60*0.74),Y(-56-116*0.61));g.scale(0.74*k,0.61*k);
+const sy=(shopY(-34.8)-shopY(-56)) / 21.2;
+g.save();g.translate(X(-60*0.74),Y(-56)-116*0.61*sy*k);g.scale(0.74*k,0.61*sy*k);
 const sp=new Path2D(clShortsShape(L.pantsS)),im=clShortsImg(L);
 g.fillStyle=L.pants;g.fill(sp);
 g.save();g.clip(sp);if(im)g.drawImage(im,30,110,60,clFull(L.pantsS)?76:50);
 g.fillStyle="rgba(8,18,30,.3)";g.fillRect(64,100,40,90);g.globalAlpha=.5;g.fillStyle=inkDotPattern(g,.85,3,"#0b1a1c");g.fillRect(64,100,40,90);g.restore();
-g.strokeStyle=ink;g.lineWidth=lw*1.6 / (0.67*k);g.stroke(sp);g.restore();
+g.strokeStyle=ink;g.lineWidth=lw*1.6 / (0.67*sy*k);g.stroke(sp);g.restore();
 }else{
 cel(poly([[-14.6,-56.5],[14.6,-56.5],[15.6,-47],[16.4,-36],[3,-34.8],[0,-45.5],[-3,-34.8],[-16.4,-36],[-15.6,-47]]),L.pants,30);
 line([[-14.5,-54],[14.5,-54]],.4,.4);
@@ -7466,7 +7479,8 @@ requestAnimationFrame(runFrame);
 }
 function runStep(now,dt){
 const r=run,d=r.d;
-if(r.phase==="throw"&&now-r.t0>=FH_MS.hit){r.phase="fly";r.flyT=now;}
+if(r.phase==="throw"&&now-r.t0>=FH_MS.hit){r.phase="fly";r.flyT=now;
+const h=r.handScr,s=h&&r.f / (d.z-r.cam.z);if(s>0){d.x=r.cam.x+(h.x-r.W / 2) / s;d.y=Math.max(.3,RUN_CAM.up-(h.y-r.hz) / s);}r.handScr=null;}
 if(r.phase==="fly"){
 r.flyClock+=dt*1000;
 if(r.fx&&r.flyClock>=r.fx.end)r.fx=null;
@@ -7829,6 +7843,7 @@ const P=fhPose(t);
 FIGV={ctx:r.ctx,fx:base.x,fy:base.y,fk:base.s*0.062,look:r.look,col:r.col,name:r.name,phase:"runner",discHand:null};
 try{
 compThrower(now,null,P);
+if(P.disc&&FIGV.discHand)r.handScr={x:FIGV.discHand.x+9*FIGV.fk*.9*.4,y:FIGV.discHand.y};
 if(P.disc&&FIGV.discHand){
 const h=FIGV.discHand,g=r.ctx,rx=9*FIGV.fk*.9;
 g.save();g.translate(h.x+rx*.4,h.y);spinDisc(g,r.look.discI,r.look.disc,rx,rx*0.3,0,r.col.ink,1.5);g.restore();
