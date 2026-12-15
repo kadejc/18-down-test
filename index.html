@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit f052183 -->
+<!-- 18 Down test build: branch season, commit 4b6474a -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5311,6 +5311,7 @@ const len=Math.hypot(...P.spine),up=V.mul(P.spine,1 / len);
 return{HC,SM,c:chestDir(P.a),HR:V.add(HC,V.mul(hr,6)),HL:V.add(HC,V.mul(hr,-6)),SR:V.add(SM,V.mul(sr,9)),SL:V.add(SM,V.mul(sr,-9)),
 head:V.add(V.add(SM,V.mul(up,14)),V.mul(P.face,1.5)),up};
 }
+function onGround(f){return f[1]<0?[f[0],0,f[2]]:f;}
 function convexHull(P){
 const p=P.slice().sort((a,b)=>a.x-b.x||a.y-b.y),cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
 const lo=[],up=[];
@@ -5374,8 +5375,8 @@ g.beginPath();g.ellipse(2.5*k,0,(8.5-3*pivot)*k,3.6*k,0,0,Math.PI*2);g.fill();g.
 g.fillStyle="rgba(255,255,255,.7)";g.fillRect(-2*k,1.5*k,9*k*(1-pivot*.4),1.2*k);
 g.restore();
 }});
-leg(B.HR,P.FR,P.pivotR||0,P.kR,P.tR);
-leg(B.HL,P.FL,P.pivot,P.kL,P.tL);
+leg(B.HR,onGround(P.FR),P.pivotR||0,P.kR,P.tR);
+leg(B.HL,onGround(P.FL),P.pivot,P.kL,P.tL);
 parts.push({z:P.hip[2]-1,draw:()=>{
 const pts=[B.HR,B.HL].flatMap(h=>[V.add(h,V.mul(B.c,6)),V.add(h,V.mul(B.c,-6)),V.add(V.add(h,[0,-9,0]),V.mul(B.c,6)),V.add(V.add(h,[0,-9,0]),V.mul(B.c,-6))]).map(fp);
 const hull=convexHull(pts);g.beginPath();hull.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();
@@ -5404,8 +5405,8 @@ if(Lk.shirtS==="bare"){
 if(cz<-0.1){const n=fp(V.add(V.add(B.SM,V.mul(B.c,6)),[0,-4,0]));
 g.strokeStyle="#e2b42b";g.lineWidth=1.6*k;g.setLineDash([2*k,1*k]);g.beginPath();g.arc(n.x,n.y-4*k,6*k,0.15*Math.PI,0.85*Math.PI);g.stroke();g.setLineDash([]);
 g.fillStyle="#ffd23f";g.strokeStyle="#a87b10";g.lineWidth=1;g.beginPath();g.arc(n.x,n.y+2.4*k,2.4*k,0,Math.PI*2);g.fill();g.stroke();}
-}else if(cz<-0.25){
-const n=fp(V.add(V.add(B.SM,V.mul(B.c,6)),[0,1,0]));
+}else if(cz<-0.25&&P.face[2]<0.2){
+const n=fp(V.add(V.add(B.SM,V.mul(B.c,3.5)),[0,1,0]));
 g.fillStyle=Lk.skin;g.strokeStyle=c.col.ink;g.lineWidth=1.2;
 g.beginPath();g.ellipse(n.x,n.y,5*k,3*k,0,0,Math.PI);g.fill();g.stroke();
 }else if(cz>0.25){
@@ -6963,7 +6964,7 @@ const B=skeleton(P),k=FIGV.fk,at={};
 at.head=fp(B.head);at.neck=fp(B.SM);at.rs=fp(B.SR);at.ls=fp(B.SL);at.rh=fp(P.R.h);at.lh=fp(P.L.h);
 const rhR=armReach(at.rs,at.rh,k),lhR=armReach(at.ls,at.lh,k);
 at.re=ikJoint(at.rs,rhR,ARM_SEG*k,scrDir(P.R.bend));at.le=ikJoint(at.ls,lhR,ARM_SEG*k,scrDir(P.L.bend));
-at.hip=fp(P.hip);at.rhip=fp(B.HR);at.lhip=fp(B.HL);at.fr=fp(P.FR);at.fl=fp(P.FL);
+at.hip=fp(P.hip);at.rhip=fp(B.HR);at.lhip=fp(B.HL);at.fr=fp(onGround(P.FR));at.fl=fp(onGround(P.FL));
 const cs=scrDir(B.c),toe=(F,piv,t)=>{const a=shoeAngle(cs,piv,t);return{x:F.x+Math.cos(a)*8*k,y:F.y+1.5*k+Math.sin(a)*8*k};};
 at.tr=toe(at.fr,P.pivotR||0,P.tR);at.tl=toe(at.fl,P.pivot||0,P.tL);
 at.rk=ikJoint(at.rhip,at.fr,26*k,kneePref(B.HR,P.FR,P.kR));at.lk=ikJoint(at.lhip,at.fl,26*k,kneePref(B.HL,P.FL,P.kL));
@@ -7028,8 +7029,8 @@ case"hip":move("hip");break;
 case"neck":move("spine");break;
 case"rh":o.R={h:o.R.h.map((v,i)=>r1(v+d[i])),bend:o.R.bend};break;
 case"lh":o.L={h:o.L.h.map((v,i)=>r1(v+d[i])),bend:o.L.bend};break;
-case"fr":move("FR");break;
-case"fl":move("FL");break;
+case"fr":move("FR");o.FR[1]=Math.max(0,o.FR[1]);break;
+case"fl":move("FL");o.FL[1]=Math.max(0,o.FL[1]);break;
 case"rs":case"ls":o.a=turn(J.at.neck,D.id==="rs"?1:-1,o.a-sv)+sv;break;
 case"rhip":case"lhip":o.ha=turn(J.at.hip,D.id==="rhip"?1:-1,o.ha-sv)+sv;break;
 case"head":{const sx=x-J.at.head.x,sz=-(y-J.at.head.y) / .42,L=Math.hypot(sx,sz);if(L>2)o.face=sv?[r2(-sz / L),o.face[1],r2(sx / L)]:[r2(sx / L),o.face[1],r2(sz / L)];break;}
