@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit b2cf55b -->
+<!-- 18 Down test build: branch season, commit f052183 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -5422,14 +5422,26 @@ g.strokeStyle=c.col.ink;g.lineWidth=1.4;g.beginPath();g.arc(n.x,n.y,3*k,Math.PI*
 }
 g.restore();
 }});
-const arm=(sh,h,bend,z)=>parts.push({z,draw:()=>{
+const arm=(sh,h,bend,z,fore)=>parts.push({z,draw:()=>{
 let S=fp(sh);
-if(z>P.hip[2]-2){
+if(z>P.hip[2]-2||fore){
 const sR=fp(B.SR),sL=fp(B.SL),top=at(sR,sL,.5),ws=Math.max(Math.hypot(sR.x-sL.x,sR.y-sL.y) / 2,6.5*k)+1.5*k;
 const room=Math.max(0,ws*.92-5*k),dx=S.x-top.x,dy=S.y-top.y,d=Math.hypot(dx,dy);
 if(d>room)S={x:top.x+dx / d*room,y:top.y+dy / d*room};
 }
 const E=ikJoint(S,h,ARM_SEG*k,scrDir(bend));
+if(fore){
+if(INKP){
+inkCel(g,inkFlesh(g,[Wo(E,2.6*k),Wo(at(E,h,.28),3*k),Wo(at(E,h,.9),2*k)]),Lk.skin,6*k,ink,ilw);
+const fx=h.x-E.x,fy=h.y-E.y,fl=Math.hypot(fx,fy)||1,hd={x:fx / fl,y:fy / fl};
+inkCel(g,inkFlesh(g,[Wo(at(E,h,.92),2*k),Wo({x:h.x+hd.x*1.6*k,y:h.y+hd.y*1.6*k},2.5*k),Wo({x:h.x+hd.x*4.2*k,y:h.y+hd.y*4.2*k},1.7*k)]),Lk.skin,5*k,ink,ilw);
+}else{
+g.strokeStyle=c.col.ink;g.lineWidth=6*k+3;g.beginPath();g.moveTo(E.x,E.y);g.lineTo(h.x,h.y);g.stroke();
+g.strokeStyle=Lk.skin;g.lineWidth=6*k;g.beginPath();g.moveTo(E.x,E.y);g.lineTo(h.x,h.y);g.stroke();
+g.fillStyle=Lk.skin;g.strokeStyle=c.col.ink;g.lineWidth=1.4;g.beginPath();g.arc(h.x,h.y,3.6*k,0,Math.PI*2);g.fill();g.stroke();
+}
+return;
+}
 if(INKP){
 const md=at(S,h,.5),ex=E.x-md.x,ey=E.y-md.y,ux=E.x-S.x,uy=E.y-S.y,ul=Math.hypot(ux,uy)||1,bo=-Math.sign((-uy / ul)*ex+(ux / ul)*ey)*.6*k;
 inkCel(g,inkFlesh(g,[Wo(S,3.7*k),Wo(at(S,E,.45),3.5*k,bo),Wo(E,2.6*k),Wo(at(E,h,.28),3*k,-bo*.6),Wo(at(E,h,.9),2*k)]),Lk.skin,7*k,ink,ilw);
@@ -5446,8 +5458,11 @@ g.strokeStyle=Lk.shirtS==="bare"?Lk.skin:shirtFill;g.lineWidth=9*k;
 g.beginPath();g.moveTo(S.x,S.y);g.lineTo(S.x+(E.x-S.x)*.45,S.y+(E.y-S.y)*.45);g.stroke();
 g.fillStyle=Lk.skin;g.strokeStyle=c.col.ink;g.lineWidth=1.4;g.beginPath();g.arc(h.x,h.y,3.6*k,0,Math.PI*2);g.fill();g.stroke();
 }});
-arm(B.SL,armReach(fp(B.SL),fp(P.L.h),k),P.L.bend,Math.min(B.SL[2],P.L.h[2])-1);
-arm(B.SR,rh,P.R.bend,Math.min(B.SR[2],P.R.h[2])-1);
+const armAt=(sh,h,bend,hz)=>{const tz=P.hip[2]-2;
+if(sh[2]>tz&&hz<tz){arm(sh,h,bend,sh[2]-1);arm(sh,h,bend,hz-1,true);}
+else arm(sh,h,bend,Math.min(sh[2],hz)-1);};
+armAt(B.SL,armReach(fp(B.SL),fp(P.L.h),k),P.L.bend,P.L.h[2]);
+armAt(B.SR,rh,P.R.bend,P.R.h[2]);
 parts.push({z:B.head[2]-3,draw:()=>{
 const hc=fp(B.head),f=P.face,br=fp(V.add(B.head,V.mul(f,12)));
 const bx=br.x-hc.x;
