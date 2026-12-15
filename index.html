@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit ca38024 -->
+<!-- 18 Down test build: branch season, commit c208d7d -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3852,7 +3852,8 @@ CL("Circuit","#0b3d2e",70000,"circuit",2,"tier25"),CL("Aurora","#0b2a4a",100000,
 CL("Stars & Stripes","#fbf8ee",8000,"usa"),CL("Dress uniform","#5f6b3a",35000,"army",1),CL("Robot chest","#a7adb2",65000,"robot",2),CL("Space suit","#eef0f3",95000,"space",3),
 CL("Speedster","#1f4fd1",125000,"speedster",4),CL("Suit of Armor","#a3abb4",225000,"armor",5),
 CL("Synthwave","#2a0b4a",140000,"synthwave",4),
-CL("Bowling shirt","#2f8a8a",12000,"bowling"),CL("Windbreaker","#1fa3a3",30000,"windbreaker",1),CL("Flannel","#b3262a",45000,"flannel",2),CL("Samurai armor","#7a1a1a",135000,"samurai",4),CL("Glacier","#a8e2ff",215000,"glacier",5)],
+CL("Bowling shirt","#2f8a8a",12000,"bowling"),CL("Windbreaker","#1fa3a3",30000,"windbreaker",1),CL("Flannel","#b3262a",45000,"flannel",2),CL("Samurai armor","#7a1a1a",135000,"samurai",4),CL("Glacier","#a8e2ff",215000,"glacier",5),
+CL("Crop top","#f2417f",15000,"crop")],
 pants:[CL("Slate","#27424c",1000),CL("Black","#1d1d1f",0),CL("Brown","#6b4a2f",1000),CL("Tan","#c9b48a",1000),CL("Navy","#3a4f7a",1000),CL("Gray","#7a7f86",1000),
 CL("Olive","#5f6b3a",1000),CL("Maroon","#7a2335",1000),CL("Royal","#2456b8",1000),
 CL("Plaid","#2f5a8a",10000,"plaid"),CL("Board shorts","#1fa3a3",10000,"board"),CL("Camo","#6f7a4a",10000,"camo"),CL("Track stripes","#1d1d1f",10000,"track"),CL("Tie-dye","#8e5bd6",10000,"tiedye"),
@@ -4933,6 +4934,9 @@ if(type==="dragon")return`<path d="M42 30 Q34 22 30 30 Q34 34 40 36Z M78 30 Q86 
 return`<path d="M42 44 A18 17 0 0 1 78 44 Z" fill="${c}" stroke="${I}" stroke-width="2.4"/><path d="M60 27 A18 17 0 0 1 78 44 L67 44 Q67 33 60 27Z" fill="rgba(16,39,42,.16)"/><path d="M40 44 Q60 39 80 44 Q81 48 78 49 Q60 45 42 49 Q39 48 40 44Z" fill="${clShade(c)}" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="27" r="2" fill="${c}" stroke="${I}" stroke-width="1.6"/>`;
 }
 function clShirtPat(type,c,skin,noText){
+if(type==="crop"){
+const I=CL_INK,sk=skin||"#e0a07a";return`<rect x="0" y="60" width="120" height="80" fill="${sk}"/><path d="M47 112 Q53 115 59 112 M61 112 Q67 115 73 112 M50 122 Q54 124 58 122 M62 122 Q66 124 70 122" stroke="rgba(0,0,0,.2)" stroke-width="1.3" fill="none"/><path d="M60 104 V128" stroke="rgba(0,0,0,.15)" stroke-width="1.2"/><circle cx="60" cy="130" r="1.3" fill="rgba(0,0,0,.35)"/>`
++`<path d="M0 60 H120 V100 Q60 106 0 100Z" fill="${c}"/>`+[8,16,24,32,40,48,56,64,72,80,88,96,104,112].map(x=>`<path d="M${x} ${99 + Math.abs(x - 60) * -.06 + 3} v-5" stroke="rgba(0,0,0,.18)" stroke-width="1"/>`).join("")+`<path d="M0 100 Q60 106 120 100" stroke="${I}" stroke-width="1.6" fill="none"/><path d="M0 95 Q60 101 120 95" stroke="rgba(0,0,0,.2)" stroke-width="1" fill="none"/>`;}
 if(CL_FUN_SHIRT[type])return CL_FUN_SHIRT[type](c);
 if(String(type||"").includes("|")){const[b,mk]=clSplit(type);return clShirtPat(b,c,skin,noText)+(mk[0]==="@"?clIconMark(mk,60,90,1.55,c,40):clMark(mk,60,mk.includes("~")?92:98,22,c,38));}
 if(type==="tiedye"){const cols=["#f2417f","#ffd23f","#7fd0f2","#8e5bd6"];let s="";for(let i=0;i<12;i++){const a=i*Math.PI / 6,P=(r,aa)=>`${(60 + r * Math.cos(aa)).toFixed(1)} ${(95 + r * Math.sin(aa)).toFixed(1)}`;s+=`<path d="M60 95 Q${P(22, a + .9)} ${P(60, a + .5)} L${P(60, a + .5 + Math.PI / 6)} Q${P(22, a + .9 + Math.PI / 6)} 60 95Z" fill="${cols[i % 4]}"/>`;}return`<rect x="0" y="60" width="120" height="80" fill="#f2417f"/>`+s;}
@@ -6841,13 +6845,20 @@ g.fillStyle="#ffd23f";g.strokeStyle="#a87b10";g.lineWidth=.5*k;g.beginPath();g.a
 }else{
 arms();
 for(const s of[-1,1])cel(()=>{g.beginPath();g.moveTo(X(s*12.3),Y(-84.9));g.bezierCurveTo(X(s*16.4),Y(-85.6),X(s*21.2),Y(-83.8),X(s*22),Y(-77));g.lineTo(X(s*23.2),Y(-70.4));g.quadraticCurveTo(X(s*18.4),Y(-69.2),X(s*13.4),Y(-69.8));g.quadraticCurveTo(X(s*13.1),Y(-77),X(s*12.4),Y(-84.8));g.closePath();},s<0?cloth(-23.5,-12.5,0):cloth(12.5,23.5,.08),8);
-cel(poly(tee),cloth(-15,15,0),34);
+if(L.shirtS==="crop"){
+cel(poly(chest),L.skin,30);
+for(const s of[-1,1]){line([[s*4.6,-63.5],[s*4.2,-57.5]],.3,.25);line([[s*1.2,-61.5],[s*7.5,-61]],.25,.2);}
+line([[0,-64],[0,-58]],.3,.25);line([[0,-58.4],[0,-57.6]],.5,.6);
+g.save();g.beginPath();g.rect(-1e4,-1e4,2e4,Y(-65.2)+1e4);g.clip();cel(poly(tee),cloth(-15,15,0),34);g.restore();
+g.strokeStyle="rgba(0,0,0,.25)";g.lineWidth=.4*k;for(let x=-13;x<=13;x+=1.6){g.beginPath();g.moveTo(X(x),Y(-65.4));g.lineTo(X(x),Y(-67.4));g.stroke();}
+line([[-14.2,-65.2],[0,-64.6],[14.2,-65.2]],.45,.5);
+}else cel(poly(tee),cloth(-15,15,0),34);
 line([[-6.4,-85.4],[0,-82.4],[6.4,-85.4]],.4,.45);
 for(const s of[-1,1]){
 line([[s*14.4,-72],[s*12.4,-67.5],[s*11.4,-62.5]],.4,.4);
 line([[s*22.6,-71.8],[s*13.3,-71.2]],.3,.35);
 line([[s*17,-79.5],[s*19.4,-74]],.3,.25);
-line([[s*10.6,-53],[s*6.2,-54.6]],.35,.35);
+if(L.shirtS!=="crop")line([[s*10.6,-53],[s*6.2,-54.6]],.35,.35);
 }
 if(!L.shirtS){g.fillStyle="rgba(16,39,42,.55)";g.textAlign="center";g.textBaseline="middle";g.font=`400 ${Math.max(8, 8.5 * k)}px Shrikhand, Georgia, serif`;g.fillText("18",X(7.5),Y(-74.5));}
 }
