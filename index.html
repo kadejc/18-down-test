@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 417d456 -->
+<!-- 18 Down test build: branch season, commit 30611ac -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3918,6 +3918,15 @@ CL_GONE.pants=["Slate","Brown","Tan","Navy","Gray","Olive","Maroon","Royal","Car
 for(const d of DISCS)if(["Green","Orange","Light blue","Pink","Purple","Red","White","Black"].includes(d.name))d.gone=true;
 for(const p in CL_FX)for(const it of(p==="disc"?DISCS:CLOTHES[p])){const v=CL_FX[p][it.n||it.name];if(v)it.fx=FX_SLOT[p]+":"+v;}
 for(const p in CL_GONE)for(const it of CLOTHES[p])if(CL_GONE[p].includes(it.n))it.gone=true;
+const CL_RETIER={
+cap:{"Sweatband":[0,8000],"Party hat":[0,12000],"Headphones":[0,15000],"Cowboy hat":[1,30000],"Pinwheel hat":[3,80000],"Robot head":[3,85000],
+"Viking helmet":[5,170000],"Kabuto":[5,180000]},
+shirt:{"Flannel":[0,12000],"Windbreaker":[0,15000],"Robot chest":[3,90000],"Chain Mail":[5,190000],"Samurai armor":[5,195000],
+"Stone Armor":[2,55000],"Leaf Armor":[2,60000],"Tide Armor":[3,85000],"Wind Armor":[3,90000],"Sand Armor":[3,95000],"Ice Armor":[4,120000],"Storm Armor":[4,125000],
+"Shadow Armor":[4,135000],"Crystal Armor":[5,170000],"Sun Armor":[5,200000],"Ember Armor":[3,85000],"Fire Armor":[4,125000],"Blue Flame Armor":[5,175000],
+"Phoenix Armor":[5,210000],"Rune Armor":[3,95000]},
+pants:{"Hoops shorts":[0,10000],"Speedo":[1,25000],"Cow print":[3,80000],"Robot legs":[3,85000],"Hakama":[5,180000]}};
+for(const p in CL_RETIER)for(const it of CLOTHES[p]){const r=CL_RETIER[p][it.n];if(r){it.pr=r[0];it.p=r[1];}}
 const CLOTH_FREE={cap:0,shirt:0,pants:1};
 function clothOwned(me,part,i){return(me.clothes&&me.clothes[part]||[]).includes(i)||CLOTH_FREE[part]===i;}
 const LOOKS={
