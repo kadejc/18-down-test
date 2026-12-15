@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit f1c538a -->
+<!-- 18 Down test build: branch season, commit 8032251 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6540,6 +6540,8 @@ gr.addColorStop(0,"rgba(255,230,150,.45)");gr.addColorStop(1,"rgba(255,230,150,0
 }
 }
 const FW_SPRITES=new Map(),FW_SPRITE_MAX=1500,FW_SPRITE_PX=14;
+const FW_SPRITE_BYTES=40e6;let fwSpriteBytes=0;
+function fwSpriteDrop(){const k=FW_SPRITES.keys().next().value,sp=FW_SPRITES.get(k);FW_SPRITES.delete(k);if(sp){fwSpriteBytes-=sp.cv.width*sp.cv.height*4;sp.cv.width=sp.cv.height=0;}}
 function fwTree(S,Wd,t,now,proj,look){
 const g=S.ctx,L0=look||t,sc=t.sc||Wd.scene,base=(proj||fw2dP)(t.x,0,t.z);if(!base||base.dz>560)return;
 const s=base.s,fog=Math.max(0,Math.min(1,(base.dz-110) / 420*(sc.haze||1)))*.85,L=sc.light;
@@ -6549,16 +6551,16 @@ if(shaking||px>FW_SPRITE_PX||typeof document==="undefined"){
 const shake=shaking?Math.sin((now-t.hitT) / 30)*(1-(now-t.hitT) / 500)*.6:0;
 return fwTreePaint(g,base.x,base.y,s,L0,sc,fog,shake);
 }
-const k=Math.max(-3,Math.ceil(Math.log2(px))),fb=Math.round(fog*20),key=L0.id+"|"+k+"|"+fb;
+const k=Math.max(-3,Math.min(3,Math.ceil(Math.log2(px)))),fb=Math.round(fog*8),key=L0.id+"|"+k+"|"+fb;
 let sp=FW_SPRITES.get(key);
 if(sp){FW_SPRITES.delete(key);FW_SPRITES.set(key,sp);}
 else{
 const ppf=Math.pow(2,k),halfW=L0.cr*1.7+Math.abs(L0.lean)*L0.h+L0.h*.3+2,up=L0.h+L0.cr*1.3+3,down=2;
 const cv=document.createElement("canvas");cv.width=Math.max(2,Math.ceil(halfW*2*ppf));cv.height=Math.max(2,Math.ceil((up+down)*ppf));
-const c2=cv.getContext("2d");fwTreePaint(c2,halfW*ppf,up*ppf,ppf,L0,sc,fb / 20,0,Math.max(1,.1*ppf));
+const c2=cv.getContext("2d");fwTreePaint(c2,halfW*ppf,up*ppf,ppf,L0,sc,fb / 8,0,Math.max(1,.1*ppf));
 sp={cv,ppf,ox:halfW*ppf,oy:up*ppf};
-FW_SPRITES.set(key,sp);
-if(FW_SPRITES.size>FW_SPRITE_MAX)FW_SPRITES.delete(FW_SPRITES.keys().next().value);
+FW_SPRITES.set(key,sp);fwSpriteBytes+=cv.width*cv.height*4;
+while(FW_SPRITES.size>1&&(FW_SPRITES.size>FW_SPRITE_MAX||fwSpriteBytes>FW_SPRITE_BYTES))fwSpriteDrop();
 }
 const m=s / sp.ppf;
 g.drawImage(sp.cv,base.x-sp.ox*m,base.y-sp.oy*m,sp.cv.width*m,sp.cv.height*m);
