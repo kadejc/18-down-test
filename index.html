@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 297ebf4 -->
+<!-- 18 Down test build: branch season, commit 934c779 -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -6135,8 +6135,11 @@ for(let z=z0;z<S.cam.z+560;z+=band){if(Math.round(z / band)%2)continue;const a=f
 const strip=(half,z1,z2,fill,cx)=>{cx=cx||(()=>0);const pts=[];for(let z=Math.max(z1,S.cam.z+1);z<=z2;z+=10)pts.push(z);if(pts.length<2)return;g.fillStyle=fill;g.beginPath();pts.forEach((z,i)=>{const p=fw2dP(cx(z)-half,0,z);if(p)g[i?"lineTo":"moveTo"](p.x,p.y);});pts.slice().reverse().forEach(z=>{const p=fw2dP(cx(z)+half,0,z);if(p)g.lineTo(p.x,p.y);});g.closePath();g.fill();if(INK.on){g.strokeStyle="rgba(16,39,42,.5)";g.lineWidth=1.8;g.stroke();}};
 if(Wd.g==="drive")strip(fieldHole().half-4,-6,Wd.basket-25,sc.fair,Wd.cx);
 if(Wd.g==="scr"){const G=Wd.gap;strip(G.half*.6,-4,Wd.basket-25,sc.lane,z=>z<=G.z?G.x*Math.max(0,z) / G.z:G.x*(1-(z-G.z) / (Wd.basket-G.z)));}
-const ring=(rad,fill,stroke)=>{g.beginPath();let ok=false;for(let i=0;i<=36;i++){const a=i / 36*Math.PI*2,p=fw2dP(Wd.bx+Math.cos(a)*rad,0,Wd.basket+Math.sin(a)*rad);if(!p){continue;}g[ok?"lineTo":"moveTo"](p.x,p.y);ok=true;}if(!ok)return;g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.5;g.stroke();}};
-if(Wd.basket-S.cam.z>3){ring(36,sc.green,INK.on?"rgba(16,39,42,.5)":null);ring(33,null,sc.ring);}
+const ring=(rad,fill,stroke)=>{const zn=S.cam.z+1,W0=[];for(let i=0;i<48;i++){const a=i / 48*Math.PI*2;W0.push([Wd.bx+Math.cos(a)*rad,Wd.basket+Math.sin(a)*rad]);}
+const C=[];for(let i=0;i<W0.length;i++){const A=W0[i],B=W0[(i+1)%W0.length],ia=A[1]>=zn,ib=B[1]>=zn;if(ia)C.push(A);if(ia!==ib){const u=(zn-A[1]) / (B[1]-A[1]);C.push([A[0]+(B[0]-A[0])*u,zn]);}}
+if(C.length<3)return;g.beginPath();C.forEach(([x,z],i)=>{const p=fw2dP(x,0,z);if(p)g[i?"lineTo":"moveTo"](p.x,p.y);});g.closePath();
+if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.5;g.stroke();}};
+ring(36,sc.green,INK.on?"rgba(16,39,42,.5)":null);ring(33,null,sc.ring);
 if(Wd.marks)fwGround(S,Wd,now);
 if(Wd.g==="drive")fwHazards(S,fieldHole(),now);
 const fog=g.createLinearGradient(0,S.hz,0,S.hz+H*.12);fog.addColorStop(0,col["sky-low"]);fog.addColorStop(1,"rgba(0,0,0,0)");
