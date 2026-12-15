@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- 18 Down test build: branch season, commit 30611ac -->
+<!-- 18 Down test build: branch season, commit e57178d -->
 <script>
 /* Test-site guard (Kade, 2026-11-28). deploy.sh puts this at the top of every test build; it is not part of the game.
    1. Offline: the test build plays by different rules than the live game, so it must never write to Hayden's live
@@ -3896,9 +3896,9 @@ CL_FX.cap={"Yellow cap":"sunmotes","Cowboy hat":"dust","Pinwheel hat":"pinwheels
 "Robot head":"digits","Alien head":"ufos","Pirate hat":"bubbles","Hero mask":"pow","Wizard hat":"magic","Knight helm":"clash","Season cap":"trophies","Party hat":"confetti",
 "Storm cloud":"raincloud","Sweatband":"sweat","Headphones":"soundwaves","Jester hat":"juggle","Kabuto":"petals","Frost crown":"flakes"};
 CL_FX.shirt={"Orange":"sunset","Tie-dye":"swirl","Flames":"wildfire","Hawaiian":"tropical","Camo":"fog","Tuxedo":"dusk","Chainwreck":"meteors","The Freeman":"kites",
-"Just the Chain":"beach","Super Hero":"signal","Football Pads":"stadium","Worlds Gold":"gold","Leaf Armor":"dawn","Wind Armor":"balloons","Tide Armor":"tide",
-"Sun Armor":"sunburst","Sand Armor":"twinsuns","Ice Armor":"comet","Storm Armor":"flashbulbs","Shadow Armor":"eclipse","Stone Armor":"thunderhead","Crystal Armor":"goldrain",
-"Ember Armor":"scorcher","Fire Armor":"volcano","Blue Flame Armor":"bluefire","Phoenix Armor":"supernova","Rune Armor":"runesky","Galaxy":"galaxy","Black Gold":"goldnight",
+"Just the Chain":"beach","Super Hero":"signal","Football Pads":"stadium","Worlds Gold":"gold","Leaf Armor":"leafstorm","Wind Armor":"gale","Tide Armor":"tide",
+"Sun Armor":"sunburst","Sand Armor":"sandstorm","Ice Armor":"frostsky","Storm Armor":"cloudwall","Shadow Armor":"eclipse","Stone Armor":"rockfall","Crystal Armor":"crystalsky",
+"Ember Armor":"embersky","Fire Armor":"volcano","Blue Flame Armor":"bluefire","Phoenix Armor":"phoenixsky","Rune Armor":"runesky","Galaxy":"galaxy","Black Gold":"goldnight",
 "Chain Mail":"silvermoon","Lightning":"storm","Circuit":"circuit","Aurora":"aurora","Trophy":"constellation","Dragon Scale":"bloodmoon","Stars & Stripes":"fireworks",
 "Dress uniform":"searchlights","Robot chest":"scanlines","Space suit":"planet","Speedster":"warp","Suit of Armor":"flare","Synthwave":"neon","Bowling shirt":"retro",
 "Windbreaker":"windy","Flannel":"harvest","Samurai armor":"redsun","Glacier":"frost","Crop top":"cottoncandy"};
@@ -3922,9 +3922,9 @@ const CL_RETIER={
 cap:{"Sweatband":[0,8000],"Party hat":[0,12000],"Headphones":[0,15000],"Cowboy hat":[1,30000],"Pinwheel hat":[3,80000],"Robot head":[3,85000],
 "Viking helmet":[5,170000],"Kabuto":[5,180000]},
 shirt:{"Flannel":[0,12000],"Windbreaker":[0,15000],"Robot chest":[3,90000],"Chain Mail":[5,190000],"Samurai armor":[5,195000],
-"Stone Armor":[2,55000],"Leaf Armor":[2,60000],"Tide Armor":[3,85000],"Wind Armor":[3,90000],"Sand Armor":[3,95000],"Ice Armor":[4,120000],"Storm Armor":[4,125000],
-"Shadow Armor":[4,135000],"Crystal Armor":[5,170000],"Sun Armor":[5,200000],"Ember Armor":[3,85000],"Fire Armor":[4,125000],"Blue Flame Armor":[5,175000],
-"Phoenix Armor":[5,210000],"Rune Armor":[3,95000]},
+"Stone Armor":[4,115000],"Leaf Armor":[4,120000],"Tide Armor":[4,125000],"Wind Armor":[4,130000],"Sand Armor":[4,135000],"Ice Armor":[5,175000],"Storm Armor":[5,185000],
+"Shadow Armor":[5,195000],"Crystal Armor":[5,210000],"Sun Armor":[5,225000],"Ember Armor":[4,140000],"Fire Armor":[5,200000],"Blue Flame Armor":[5,235000],
+"Phoenix Armor":[5,250000],"Rune Armor":[4,145000]},
 pants:{"Hoops shorts":[0,10000],"Speedo":[1,25000],"Cow print":[3,80000],"Robot legs":[3,85000],"Hakama":[5,180000]}};
 for(const p in CL_RETIER)for(const it of CLOTHES[p]){const r=CL_RETIER[p][it.n];if(r){it.pr=r[0];it.p=r[1];}}
 const CLOTH_FREE={cap:0,shirt:0,pants:1};
@@ -4915,15 +4915,78 @@ fire:{base:"#2a0805",p1:"#ff6a1a",p2:"#c01a0a",a:"#ffd23f",em:a=>`<path d="M0 -9
 blueflame:{base:"#050a2a",p1:"#3a7aff",p2:"#0a2a8a",a:"#9fe8ff",em:a=>`<path d="M0 -9 Q6 -2 4 4 Q3 9 0 9 Q-3 9 -4 4 Q-6 -2 0 -9Z" fill="${a}"/><path d="M0 -2 Q3 2 2 5 Q0 8 -2 5 Q-3 2 0 -2Z" fill="#ffffff"/>`},
 phoenix:{base:"#3a0a05",p1:"#ffb020",p2:"#e04010",a:"#fff6c0",em:a=>`<path d="M0 5 Q-4 -4 -10 -7 Q-6 -1 -8 2 Q-4 2 0 7 Q4 2 8 2 Q6 -1 10 -7 Q4 -4 0 5Z" fill="${a}"/><circle cx="0" cy="-4" r="2" fill="${a}"/>`},
 rune:{base:"#16161c",p1:"#6a6a76",p2:"#2e2e36",a:"#5fe3ff",em:a=>`<circle r="9" fill="none" stroke="${a}" stroke-width="1.2"/><path d="M-2 -6 V6 M-2 -6 L3 -2 L-2 1 M-2 1 L3 6" stroke="${a}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`}};
+const CL_MAT={
+stone:["#a49a8e","#5a524a","#2a2622"],leaf:["#8fd86a","#2f7a2a","#16300f"],water:["#7fd8f8","#1a5aa8","#06223e"],wind:["#ffffff","#9cc0d8","#3a5068"],
+sand:["#f6dca0","#c08a3a","#5a3a1a"],ice:["#f4fcff","#8cd0f0","#0e3a52"],storm:["#7a82a8","#2a2e4a","#0e0f1e"],shadow:["#3a2a4e","#0a0610","#040208"],
+crystal:["#ffd6fa","#9a5ad8","#2a1438"],sun:["#fff6b0","#f0a020","#6a3a0a"],ember:["#3a1a12","#140806","#0a0302"],fire:["#ffe066","#d8200c","#2a0805"],
+blueflame:["#c8f4ff","#1a3ad8","#050a2a"],phoenix:["#ffd060","#d83a10","#3a0a05"],rune:["#6e6e78","#34343c","#16161c"]};
 function clElemArmor(k){
-const E=CL_ELEM[k],I=CL_INK,id="clEl"+k;
-let s=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${E.p1}"/><stop offset="1" stop-color="${E.p2}"/></linearGradient></defs><rect x="0" y="60" width="120" height="80" fill="${E.base}"/>`;
-for(let r=0;r<4;r++){const y=100+r*9.5;s+=`<path d="M2 ${y} Q60 ${y + 6} 118 ${y} L118 ${y + 9} Q60 ${y + 15} 2 ${y + 9}Z" fill="url(#${id})" stroke="${I}" stroke-width="1.1"/><path d="M6 ${y + 2.5} Q60 ${y + 8.5} 114 ${y + 2.5}" stroke="${E.a}" stroke-width=".8" fill="none" opacity=".55"/>`;}
-s+=`<path d="M36 62 Q60 55 84 62 L84 99 Q60 110 36 99Z" fill="url(#${id})" stroke="${I}" stroke-width="1.6"/><path d="M40 66 Q60 60 80 66" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/>`;
-s+=`<path d="M60 88 V104" stroke="${E.a}" stroke-width="1.4" opacity=".85"/><path d="M36 62 Q60 55 84 62" stroke="${E.a}" stroke-width="1.8" fill="none"/>`;
-s+=`<path d="M20 88 Q22 66 40 59 L44 73 Q32 75 30 90Z" fill="url(#${id})" stroke="${I}" stroke-width="1.4"/><path d="M100 88 Q98 66 80 59 L76 73 Q88 75 90 90Z" fill="url(#${id})" stroke="${I}" stroke-width="1.4"/>`;
-s+=`<path d="M24 80 Q30 68 41 64 M96 80 Q90 68 79 64" stroke="${E.a}" stroke-width="1.2" fill="none" opacity=".7"/>`;
-return s+`<g transform="translate(60 79)">${E.em(E.a, E.p2)}</g>`;
+const E=CL_ELEM[k],M=CL_MAT[k],I=CL_INK,id="clEl"+k,a=E.a;
+const H=i=>{const x=Math.sin(i*127.1+k.length*311.7+k.charCodeAt(0))*43758.5453;return x-Math.floor(x);},f1=v=>v.toFixed(1);
+const BANDS=[0,1,2,3].map(r=>100+r*9.5),band=y=>`M2 ${y} Q60 ${y + 6} 118 ${y} L118 ${y + 9} Q60 ${y + 15} 2 ${y + 9}Z`,mid=(x,y)=>y+3*(1-Math.pow((x-60) / 58,2));
+const pieces=BANDS.map(band).concat(["M36 62 Q60 55 84 62 L84 99 Q60 110 36 99Z","M20 88 Q22 66 40 59 L44 73 Q32 75 30 90Z","M100 88 Q98 66 80 59 L76 73 Q88 75 90 90Z"]);
+const flame=(x,y,h,w,c1,c2)=>`<path d="M${f1(x - w)} ${f1(y)} Q${f1(x - w)} ${f1(y - h * .6)} ${f1(x + w * .3)} ${f1(y - h)} Q${f1(x + w * .2)} ${f1(y - h * .5)} ${f1(x + w)} ${f1(y)}Z" fill="${c1}"/>`+(c2?`<path d="M${f1(x - w * .5)} ${f1(y)} Q${f1(x - w * .5)} ${f1(y - h * .35)} ${f1(x + w * .15)} ${f1(y - h * .6)} Q${f1(x + w * .1)} ${f1(y - h * .3)} ${f1(x + w * .5)} ${f1(y)}Z" fill="${c2}"/>`:"");
+const spikes=(y0s,len,step,fill,up)=>y0s.map((y,r)=>{let s="";for(let x=6+(r%2)*step / 2;x<116;x+=step){const yy=mid(x,y),l=len*(.6+.6*H(r*40+x));s+=`<path d="M${f1(x - 2.2)} ${f1(yy)} L${f1(x)} ${f1(yy + (up ? -l : l))} L${f1(x + 2.2)} ${f1(yy)}Z" fill="${fill}" stroke="${I}" stroke-width=".6"/>`;}return s;}).join("");
+let tex="",deco="",vert=false;
+if(k==="fire"||k==="blueflame"){vert=true;const c=k==="fire"?["#ff8a1a","#ffe680","#ffb020"]:["#3a8aff","#d8f8ff","#7ac8ff"];
+BANDS.forEach((y,r)=>{for(let x=4+(r%2)*6;x<118;x+=12)tex+=flame(x,y+11,9+4*H(r*9+x),5,c[0],c[1]);});
+for(let j=0;j<9;j++)tex+=flame(38+j*5.5,101-6*Math.sin(j / 8*Math.PI),22+10*H(j+50),4,c[0],c[1]);
+tex+=flame(26,90,16,5,c[0],c[1])+flame(94,90,16,5,c[0],c[1]);
+BANDS.forEach((y,r)=>{for(let x=8+(r%2)*7;x<114;x+=14)deco+=flame(x,mid(x,y)+2,6+3*H(r*7+x+3),3.2,c[2]);});
+deco+=[24,30,36,84,90,96].map((x,j)=>flame(x,70-Math.abs(x-60)*.05+(j%3===1?-4:0)+6,9+3*H(j),3,c[0],c[1])).join("");
+}else if(k==="ice"){
+for(let j=0;j<46;j++){const x=H(j)*124-2,y=56+H(j+99)*86,s=5+7*H(j+7);tex+=`<path d="M${f1(x)} ${f1(y)} L${f1(x + s)} ${f1(y + s * .4)} L${f1(x + s * .3)} ${f1(y + s)}Z" fill="#ffffff" fill-opacity="${f1(.1 + .35 * H(j + 3))}" stroke="#ffffff" stroke-opacity=".6" stroke-width=".5"/>`;}
+tex+=[[30,64,18],[70,70,24],[50,108,30],[90,118,20]].map(([x,y,l])=>`<path d="M${x} ${y} l${l * .5} ${l * .25}" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".85"/>`).join("");
+deco=spikes(BANDS.map(y=>y+9),6,8,"#e8f8ff")+[[22,88],[27,89],[93,89],[98,88]].map(([x,y])=>`<path d="M${x - 2} ${y} L${x} ${y + 7} L${x + 2} ${y}Z" fill="#e8f8ff" stroke="${I}" stroke-width=".6"/>`).join("");
+}else if(k==="wind"){
+for(let j=0;j<12;j++){const x=H(j)*120,y=60+H(j+30)*80,r=3+4*H(j+9);tex+=`<path d="M${f1(x - r * 2)} ${f1(y + r)} Q${f1(x - r)} ${f1(y - r)} ${f1(x + r)} ${f1(y - r * .6)} Q${f1(x + r * 1.6)} ${f1(y + r * .4)} ${f1(x + r * .3)} ${f1(y + r * .5)} Q${f1(x - r * .2)} ${f1(y)} ${f1(x + r * .3)} ${f1(y - r * .2)}" fill="none" stroke="#4ab8f0" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>`;}
+BANDS.forEach((y,r)=>tex+=`<path d="M2 ${y + 4.5} Q30 ${y + 1} 60 ${y + 7} T118 ${y + 4}" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>`);
+deco=[[20,80,-1],[100,80,1]].map(([x,y,sd])=>[0,1,2].map(j=>`<path d="M${x} ${y + j * 4} q${sd * 8} ${-2 - j} ${sd * 14} ${2 + j * 2} q${sd * 3} ${3} ${sd * 0} ${4}" fill="none" stroke="#d8f0ff" stroke-width="1.4" stroke-linecap="round"/>`).join("")).join("");
+}else if(k==="stone"){
+for(let r=0;r<9;r++)for(let c=0;c<9;c++){const x0=c*14-4+(r%2)*7,y0=55+r*10,P=[[0,0],[14,0],[14,10],[0,10]].map(([dx,dy],q)=>[x0+dx+(H(r*31+c*7+q)-.5)*5,y0+dy+(H(r*17+c*11+q+50)-.5)*4]);
+const v=Math.round(110+70*H(r*9+c));tex+=`<path d="M${P.map(p => f1(p[0]) + " " + f1(p[1])).join(" L")}Z" fill="rgb(${v},${v - 6},${v - 14})" stroke="#2a2622" stroke-width="1.1" stroke-linejoin="round"/><path d="M${f1(P[0][0] + 2)} ${f1(P[0][1] + 2)} L${f1(P[1][0] - 3)} ${f1(P[1][1] + 2)}" stroke="#ffffff" stroke-opacity=".3" stroke-width=".8"/>`;}
+}else if(k==="leaf"){
+for(let r=0;r<12;r++)for(let c=0;c<13;c++){const x=c*9.5+(r%2)*4.7,y=56+r*7.5,g=H(r*13+c)>.5;
+tex+=`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(70 + 40 * H(r + c * 3))})"><path d="M0 -6 Q4.5 0 0 6 Q-4.5 0 0 -6Z" fill="${g ? "#7fcf5a" : "#4a9a3a"}" stroke="#16300f" stroke-width=".5"/><path d="M0 -5 V5" stroke="#16300f" stroke-width=".4" opacity=".6"/></g>`;}
+deco=[140,99,88].map((y,r)=>{let s="";for(let x=r?(r===1?40:22):6;x<(r?(r===1?82:100):116);x+=r===2?72:9)s+=`<g transform="translate(${x} ${f1(r ? y : mid(x, y - 1))}) rotate(${f1(-20 + 40 * H(x + r))})"><path d="M0 0 Q3.5 4 0 9 Q-3.5 4 0 0Z" fill="#5fb83a" stroke="${I}" stroke-width=".6"/></g>`;return s;}).join("");
+}else if(k==="water"){
+for(let j=0;j<9;j++){const y=60+j*9.5;tex+=`<path d="M0 ${y} q7.5 -4 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0" fill="none" stroke="#d0f6ff" stroke-width="1.1" opacity=".55"/>`;}
+for(let j=0;j<18;j++)tex+=`<circle cx="${f1(H(j) * 120)}" cy="${f1(60 + H(j + 40) * 80)}" r="${f1(.8 + 1.8 * H(j + 9))}" fill="none" stroke="#ffffff" stroke-width=".7" opacity=".8"/>`;
+deco=BANDS.map((y,r)=>{let s="";for(let x=6+(r%2)*6;x<116;x+=12){const yy=mid(x,y);s+=`<path d="M${x - 5} ${f1(yy + 1)} q2 -4 6 -3 q3 1 1 3.4 q-1.4 -1.6 -3 .2" fill="#ffffff" stroke="${I}" stroke-width=".5"/>`;}return s;}).join("");
+}else if(k==="sand"){
+for(let j=0;j<160;j++)tex+=`<circle cx="${f1(H(j) * 120)}" cy="${f1(56 + H(j + 500) * 86)}" r=".55" fill="${H(j + 3) > .5 ? "#8a5a20" : "#fff2c8"}" opacity=".8"/>`;
+for(let j=0;j<7;j++){const y=64+j*11;tex+=`<path d="M0 ${y} Q30 ${y - 5} 60 ${y + 1} T120 ${y - 2}" fill="none" stroke="#a06a28" stroke-width="1" opacity=".55"/>`;}
+}else if(k==="storm"){
+for(let j=0;j<26;j++){const x=H(j)*124-2,y=58+H(j+60)*84,r=4+5*H(j+4);tex+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${H(j + 8) > .4 ? "#8a92b8" : "#4a5070"}" opacity=".75"/><circle cx="${f1(x - r * .2)}" cy="${f1(y - r * .3)}" r="${f1(r * .55)}" fill="#c0c8e8" opacity=".5"/>`;}
+tex+=[[48,64,70,98],[92,104,74,136],[18,104,34,134]].map(([x0,y0,x1,y1])=>{const mx=(x0+x1) / 2,my=(y0+y1) / 2;return`<path d="M${x0} ${y0} L${mx + 5} ${my - 3} L${mx - 4} ${my + 2} L${x1} ${y1}" fill="none" stroke="#fff36b" stroke-width="1.6" stroke-linejoin="round"/>`;}).join("");
+deco=[[24,72,5],[31,66,4.5],[38,62,4],[96,72,5],[89,66,4.5],[82,62,4]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#6a7298" stroke="${I}" stroke-width=".8"/>`).join("");
+}else if(k==="shadow"){
+for(let j=0;j<14;j++){const x=H(j)*120,y=140-H(j+20)*80;tex+=`<path d="M${f1(x)} ${f1(y)} q${f1(-6 + 12 * H(j + 1))} -8 ${f1(-2 + 4 * H(j + 2))} -16 q${f1(4 - 8 * H(j + 3))} -6 0 -12" fill="none" stroke="#a070ff" stroke-width="${f1(1 + 2 * H(j + 4))}" stroke-linecap="round" opacity=".6"/>`;}
+deco=[[26,64],[33,60],[94,64],[87,60]].map(([x,y],j)=>`<path d="M${x} ${y} q-3 -5 1 -9 q3 -3 0 -7" fill="none" stroke="#b48cff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>`).join("");
+}else if(k==="crystal"){
+for(let j=0;j<34;j++){const x=H(j)*124-2,y=56+H(j+80)*86,s=5+8*H(j+6);tex+=`<path d="M${f1(x)} ${f1(y - s)} L${f1(x + s * .6)} ${f1(y)} L${f1(x)} ${f1(y + s * .7)} L${f1(x - s * .6)} ${f1(y)}Z" fill="${["#ffffff", "#ffb0f4", "#c890ff", "#ffe0fa"][j % 4]}" fill-opacity="${f1(.25 + .4 * H(j + 2))}" stroke="#ffffff" stroke-width=".4"/>`;}
+deco=[[24,70,10],[30,64,14],[36,61,9],[96,70,10],[90,64,14],[84,61,9]].map(([x,y,h])=>`<path d="M${x - 2.4} ${y} L${x} ${y - h} L${x + 2.4} ${y}Z" fill="#ffc8f8" stroke="${I}" stroke-width=".7"/><path d="M${x} ${y} L${x} ${y - h}" stroke="#ffffff" stroke-width=".5"/>`).join("");
+}else if(k==="sun"){
+for(let j=0;j<24;j++){const an=j / 24*Math.PI*2,c=Math.cos(an),s2=Math.sin(an);tex+=`<path d="M60 79 L${f1(60 + Math.cos(an - .07) * 90)} ${f1(79 + Math.sin(an - .07) * 90)} L${f1(60 + Math.cos(an + .07) * 90)} ${f1(79 + Math.sin(an + .07) * 90)}Z" fill="#ffffff" opacity="${j % 2 ? .18 : .32}"/>`;}
+deco=[0,1,2,3,4,5,6].map(j=>{const x=38+j*7.3,y=61.5-2*Math.sin(j / 6*Math.PI);return`<path d="M${f1(x - 2)} ${f1(y + 1)} L${f1(x)} ${f1(y - 4)} L${f1(x + 2)} ${f1(y + 1)}Z" fill="#fff2a8" stroke="${I}" stroke-width=".6"/>`;}).join("");
+}else if(k==="ember"){
+let cr="";for(let j=0;j<16;j++){let x=H(j)*120,y=56+H(j+33)*86,p=`M${f1(x)} ${f1(y)}`;for(let q=0;q<4;q++){x+=-6+12*H(j*5+q);y+=-5+10*H(j*7+q+1);p+=` L${f1(x)} ${f1(y)}`;}cr+=p+" ";}
+tex=`<path d="${cr}" fill="none" stroke="#ff6a1a" stroke-width="3" opacity=".35"/><path d="${cr}" fill="none" stroke="#ffb040" stroke-width="1.1"/>`;
+for(let j=0;j<14;j++)tex+=`<circle cx="${f1(H(j + 400) * 120)}" cy="${f1(56 + H(j + 410) * 86)}" r="${f1(.7 + H(j + 420))}" fill="#ffd060"/>`;
+}else if(k==="phoenix"){
+for(let r=0;r<12;r++)for(let c=0;c<14;c++){const x=c*9+(r%2)*4.5,y=56+r*7.5,col=["#ffd060","#ff8a20","#e03a10"][(r+c)%3];
+tex+=`<path d="M${f1(x - 4.5)} ${f1(y)} Q${f1(x - 4.5)} ${f1(y + 8)} ${f1(x)} ${f1(y + 9)} Q${f1(x + 4.5)} ${f1(y + 8)} ${f1(x + 4.5)} ${f1(y)}" fill="${col}" stroke="#5a1005" stroke-width=".5"/>`;}
+deco=spikes([BANDS[3]+9],9,9,"#ffb020")+[[21,88,-1],[99,88,1]].map(([x,y,sd])=>[0,1,2].map(j=>`<path d="M${x + sd * j * 2} ${y - j * 3} q${sd * 6} 6 ${sd * 3} 14 q${sd * -3} -6 ${sd * -5} -12Z" fill="${["#ffd060", "#ff8a20", "#e03a10"][j]}" stroke="${I}" stroke-width=".6"/>`).join("")).join("");
+}else if(k==="rune"){
+for(let j=0;j<30;j++)tex+=`<circle cx="${f1(H(j + 600) * 120)}" cy="${f1(56 + H(j + 610) * 86)}" r=".7" fill="#16161c" opacity=".7"/>`;
+const glyphs=["M0 -3 V3 M0 -3 L2 -1 L0 1","M-2 -3 L2 3 M2 -3 L-2 3","M0 -3 V3 M-2 -1 L2 1","M-2 3 V-3 L2 0 L-2 3","M-2 -3 H2 L-2 3 H2","M0 -3 L2 0 L0 3 L-2 0Z"];
+BANDS.forEach((y,r)=>{for(let x=10+(r%2)*7;x<112;x+=14)tex+=`<path transform="translate(${x} ${f1(mid(x, y) + 4.5)})" d="${glyphs[(r * 3 + x) % 6]}" fill="none" stroke="#5fe3ff" stroke-width="1" stroke-linecap="round"/>`;});
+tex+=`<path d="M60 79 m-13 0 a13 11 0 1 0 26 0 a13 11 0 1 0 -26 0" fill="none" stroke="#5fe3ff" stroke-width=".8" opacity=".7"/>`;
+}
+let s=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="${vert ? 0 : 1}" y2="1"><stop offset="0" stop-color="${M[0]}"/><stop offset="1" stop-color="${M[1]}"/></linearGradient><clipPath id="${id}c">${pieces.map(d => `<path d="${d}"/>`).join("")}</clipPath></defs>`;
+s+=`<rect x="0" y="60" width="120" height="80" fill="${M[2]}"/>`+pieces.map(d=>`<path d="${d}" fill="url(#${id})"/>`).join("");
+s+=`<g clip-path="url(#${id}c)">${tex}</g>`+pieces.map(d=>`<path d="${d}" fill="none" stroke="${I}" stroke-width="1.2"/>`).join("")+deco;
+return s+`<circle cx="60" cy="79" r="11" fill="${M[2]}" opacity=".55"/><circle cx="60" cy="79" r="11" fill="none" stroke="${a}" stroke-width="1.2"/><g transform="translate(60 79)">${E.em(a, M[1])}</g>`;
 }
 for(const k in CL_ELEM)CL_FUN_SHIRT["el-"+k]=()=>clElemArmor(k);
 const CL_FUN_SHORTS={
@@ -9040,7 +9103,7 @@ Object.assign(GEAR_FX_TEXT,{
 "sky:kites":"Kites in the sky","sky:beach":"Beach day","sky:signal":"Hero signal","sky:stadium":"Stadium lights","sky:dawn":"Dawn","sky:balloons":"Hot air balloons",
 "sky:rainbow":"Rainbow sky","sky:sunburst":"Sunburst","sky:flashbulbs":"Camera flashes","sky:comet":"Comet","sky:twinsuns":"Twin suns","sky:eclipse":"Eclipse",
 "sky:thunderhead":"Thunderheads","sky:goldrain":"Golden rain","sky:scorcher":"Scorching sun","sky:volcano":"Volcano","sky:contrails":"Jet contrails","sky:supernova":"Supernova",
-"sky:sepia":"Old photo","sky:tide":"Rolling tide","air:globes":"Spinning globes","air:soundwaves":"Sound waves","trail:platinum":"Platinum sheen","trail:prism":"Prism trail","ground:frozenlake":"Frozen lake","air:sparklers":"Sparklers","air:raincloud":"Rain cloud","ground:goldbricks":"Gold bricks","sky:bluefire":"Blue flame sky","sky:runesky":"Rune circles","sky:goldnight":"Black and gold night","sky:silvermoon":"Silver moon","sky:circuit":"Circuit sky","sky:constellation":"Trophy constellation",
+"sky:sepia":"Old photo","sky:tide":"Rolling tide","sky:rockfall":"Floating rocks","sky:leafstorm":"Leaf storm","sky:gale":"Gale","sky:sandstorm":"Sandstorm","sky:frostsky":"Sun halo","sky:cloudwall":"Thunder clouds","sky:crystalsky":"Floating crystals","sky:phoenixsky":"Phoenix","sky:embersky":"Rising embers","air:globes":"Spinning globes","air:soundwaves":"Sound waves","trail:platinum":"Platinum sheen","trail:prism":"Prism trail","ground:frozenlake":"Frozen lake","air:sparklers":"Sparklers","air:raincloud":"Rain cloud","ground:goldbricks":"Gold bricks","sky:bluefire":"Blue flame sky","sky:runesky":"Rune circles","sky:goldnight":"Black and gold night","sky:silvermoon":"Silver moon","sky:circuit":"Circuit sky","sky:constellation":"Trophy constellation",
 "sky:fireworks":"Fireworks","sky:searchlights":"Searchlights","sky:scanlines":"Robot scan","sky:planet":"Ringed planet","sky:warp":"Warp speed","sky:flare":"Polished sun",
 "sky:retro":"Retro starbursts","sky:windy":"Windy sky","sky:harvest":"Harvest moon","sky:redsun":"Red sun","sky:cottoncandy":"Cotton candy clouds",
 "air:sunmotes":"Sunlight","air:pinwheels":"Pinwheels","air:ravens":"Ravens","air:chilis":"Chili peppers","air:bronzestars":"Bronze stars","air:arrows":"Rating arrows",
@@ -9066,7 +9129,9 @@ rainbow:["#5a7fa8","#8fb0cc","#c4d8e6","#eef4f6"],sunburst:["#ff9e2c","#ffbf4a",
 comet:["#03061a","#0b1440","#1b2a6a","#3a4a8a"],twinsuns:["#4a2a10","#a0521e","#e8903a","#ffd28a"],eclipse:["#05030a","#120a1e","#2a1838","#5a3050"],
 thunderhead:["#2a2040","#6a3a50","#d06a40","#ffb060"],goldrain:["#2a1a05","#6a4210","#c08a2a","#ffd87a"],scorcher:["#ffb02e","#ffcf5a","#ffe9a0","#fffbe6"],
 volcano:["#1a0a0a","#3a1010","#7a2010","#d05020"],contrails:["#2f7fd0","#5aa2e2","#93c6f0","#d6ebfa"],supernova:["#05020f","#170838","#3a1060","#7a2a80"],
-sepia:["#4a3520","#7a5a38","#a88a5a","#d8c09a"],tide:["#041a30","#0a3a60","#1a6a9a","#5ab0d8"],bluefire:["#02041a","#061040","#0c2a7a","#2a6ad0"],runesky:["#05060a","#0e1018","#1a1e2c","#2c3448"],goldnight:["#000000","#0d0a05","#1e1608","#3a2a0e"],silvermoon:["#05080f","#101a2a","#22324a","#3e5068"],
+sepia:["#4a3520","#7a5a38","#a88a5a","#d8c09a"],tide:["#041a30","#0a3a60","#1a6a9a","#5ab0d8"],rockfall:["#3a3530","#5a524a","#8a8076","#c0b4a4"],leafstorm:["#1e3a20","#3a6a2e","#7aa84a","#d8e89a"],gale:["#5a7a9a","#8ab0cc","#bcd6e8","#eef6fb"],
+sandstorm:["#7a4a1e","#a8702e","#d0a050","#f0d090"],frostsky:["#6a9ac0","#9cc4e0","#cfe6f4","#f4fbff"],cloudwall:["#0c0e1a","#1c2236","#343c58","#5a6280"],crystalsky:["#2a1840","#4a2a6a","#8a5ab0","#e0b0f0"],
+phoenixsky:["#3a0a05","#7a1a0a","#d0501a","#ffb050"],embersky:["#0a0302","#2a0a05","#5a1a0a","#a0401a"],bluefire:["#02041a","#061040","#0c2a7a","#2a6ad0"],runesky:["#05060a","#0e1018","#1a1e2c","#2c3448"],goldnight:["#000000","#0d0a05","#1e1608","#3a2a0e"],silvermoon:["#05080f","#101a2a","#22324a","#3e5068"],
 circuit:["#020a0a","#052020","#0a3a35","#106050"],constellation:["#04040f","#0c0c28","#1a1840","#2c2858"],fireworks:["#02040f","#0a1230","#16204a","#2a3460"],
 searchlights:["#060810","#0f1420","#1c2434","#323e50"],scanlines:["#000a05","#00180c","#002a18","#004028"],planet:["#02030a","#080c20","#141c3a","#283458"],
 warp:["#020210","#060630","#101050","#1c1c70"],flare:["#2a3a52","#4a6080","#8aa0b8","#d0dbe5"],retro:["#1a5a6a","#2f8a8a","#7fc4b0","#f0e0b0"],
@@ -9075,7 +9140,8 @@ cottoncandy:["#ffb0d8","#ffc8e4","#ffe0ee","#fff2f8"]});
 Object.assign(FX_TINT,{sunset:["soft-light","rgba(255,140,70,.45)"],wildfire:["multiply","rgba(255,130,80,.3)"],tropical:["soft-light","rgba(255,120,140,.4)"],
 fog:["screen","rgba(150,160,130,.22)"],signal:["multiply","rgba(90,110,170,.35)"],stadium:["multiply","rgba(120,140,180,.3)"],flashbulbs:["multiply","rgba(110,100,150,.32)"],
 comet:["multiply","rgba(100,120,210,.3)"],eclipse:["multiply","rgba(110,80,130,.4)"],thunderhead:["soft-light","rgba(255,120,60,.4)"],goldrain:["soft-light","rgba(255,190,80,.45)"],
-scorcher:["screen","rgba(255,230,160,.18)"],volcano:["multiply","rgba(220,100,70,.35)"],supernova:["multiply","rgba(150,90,200,.3)"],sepia:["color","rgba(150,110,60,.55)"],tide:["soft-light","rgba(90,190,240,.35)"],bluefire:["multiply","rgba(90,130,230,.3)"],runesky:["multiply","rgba(110,140,170,.3)"],
+scorcher:["screen","rgba(255,230,160,.18)"],volcano:["multiply","rgba(220,100,70,.35)"],supernova:["multiply","rgba(150,90,200,.3)"],sepia:["color","rgba(150,110,60,.55)"],tide:["soft-light","rgba(90,190,240,.35)"],rockfall:["multiply","rgba(150,130,110,.25)"],leafstorm:["soft-light","rgba(140,220,100,.35)"],gale:["soft-light","rgba(200,230,255,.3)"],sandstorm:["multiply","rgba(230,170,90,.35)"],
+frostsky:["soft-light","rgba(190,230,255,.45)"],cloudwall:["multiply","rgba(110,110,200,.3)"],crystalsky:["soft-light","rgba(240,170,240,.35)"],phoenixsky:["soft-light","rgba(255,150,60,.4)"],embersky:["multiply","rgba(220,110,70,.3)"],bluefire:["multiply","rgba(90,130,230,.3)"],runesky:["multiply","rgba(110,140,170,.3)"],
 goldnight:["multiply","rgba(150,120,60,.4)"],silvermoon:["multiply","rgba(120,140,180,.35)"],circuit:["multiply","rgba(90,200,170,.3)"],constellation:["multiply","rgba(100,100,170,.33)"],
 fireworks:["multiply","rgba(100,110,180,.33)"],searchlights:["multiply","rgba(110,120,140,.38)"],scanlines:["multiply","rgba(80,220,120,.3)"],planet:["multiply","rgba(100,110,180,.33)"],
 warp:["multiply","rgba(110,110,220,.32)"],harvest:["soft-light","rgba(230,110,50,.45)"],redsun:["soft-light","rgba(255,200,160,.4)"],cottoncandy:["soft-light","rgba(255,160,210,.4)"]});
@@ -9187,6 +9253,43 @@ g.fillStyle="#e8eef4";g.beginPath();g.ellipse(x,y,7,1.6,0,0,PI2);g.fill();g.begi
 stars(80,.7);const c=at(.42,.32),q=(t*.3)%1,r=S*.05*(1+.15*Math.sin(t*4));
 g.strokeStyle=`rgba(255,180,255,${(1 - q) * .7})`;g.lineWidth=3*(1-q)+.5;g.beginPath();g.arc(c.x,c.y,S*(.05+q*.4),0,PI2);g.stroke();
 light(c.x,c.y,r*5,"rgba(230,160,255,.55)");star4(c.x,c.y,r*3.2,"rgba(255,255,255,.95)");disc(c.x,c.y,r*.6,"#ffffff");
+}else if(kind==="rockfall"){
+g.fillStyle="rgba(60,50,44,.8)";g.beginPath();g.moveTo(X0,hz);for(let x=0;x<=12;x++)g.lineTo(X0+Wd*x / 12,hz-hz*(.06+.1*fxH(x+5)*(x%3?1:1.6)));g.lineTo(X0+Wd,hz);g.closePath();g.fill();
+for(let i=0;i<7;i++){const c=at(.08+.84*fxH(i+21),.15+.5*fxH(i+23)),r=S*(.025+.035*fxH(i+25)),y=c.y+Math.sin(t*.6+i*1.7)*r*.5;
+g.fillStyle="#6a6058";g.beginPath();for(let q=0;q<7;q++){const an=q / 7*PI2,rr=r*(.75+.4*fxH(i*7+q));g.lineTo(c.x+Math.cos(an)*rr,y+Math.sin(an)*rr*.8);}g.closePath();g.fill();
+g.fillStyle="rgba(200,190,175,.45)";g.beginPath();g.ellipse(c.x-r*.2,y-r*.35,r*.5,r*.25,0,0,PI2);g.fill();g.fillStyle="rgba(0,0,0,.25)";g.fillRect(c.x-r*.5,y+r*.7+Math.sin(t+i)*2,r,1.5);}
+}else if(kind==="leafstorm"){
+for(let i=0;i<34;i++){const x=X0+((fxH(i)*Wd+t*(40+40*fxH(i+3)))%(Wd+40))-20,y=hz*(.08+.85*fxH(i+7))+Math.sin(t*1.5+i)*14;
+g.save();g.translate(x,y);g.rotate(t*(1.5+fxH(i+9)*2)+i);g.scale(1,Math.cos(t*2+i));g.fillStyle=["#7fcf5a","#4a9a3a","#c8d850","#e0a030"][i%4];g.beginPath();g.ellipse(0,0,7,3,0,0,PI2);g.fill();g.restore();}
+}else if(kind==="gale"){
+for(let i=0;i<6;i++){const x=X0+((fxH(i+40)*Wd*1.4+t*(60+30*fxH(i)))%(Wd*1.4))-Wd*.2,y=hz*(.15+.12*i);g.fillStyle="rgba(255,255,255,.55)";g.beginPath();g.ellipse(x,y,S*(.18+.1*fxH(i+2)),S*.018,0,0,PI2);g.fill();}
+g.strokeStyle="rgba(255,255,255,.7)";g.lineWidth=1.4;g.lineCap="round";
+for(let i=0;i<14;i++){const q=(t*(.5+.3*fxH(i))+fxH(i+60))%1,x=X0-80+q*(Wd+160),y=hz*(.1+.8*fxH(i+61));g.globalAlpha=Math.sin(q*Math.PI);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+30,y-6,x+60,y);g.stroke();}
+g.globalAlpha=1;
+}else if(kind==="sandstorm"){
+const s=at(.7,.35);sun(s.x,s.y,S*.06,"rgba(255,240,200,.7)","rgba(255,200,120,.2)");
+for(let i=0;i<90;i++){const x=X0+((fxH(i)*Wd+t*(150+120*fxH(i+1)))%Wd),y=hz*fxH(i+2)+Math.sin(t*3+i)*3;g.fillStyle=`rgba(150,100,40,${.25 + .35 * fxH(i + 3)})`;g.fillRect(x,y,6+14*fxH(i+4),1.3);}
+const q=g.createLinearGradient(0,hz*.5,0,hz);q.addColorStop(0,"rgba(220,170,100,0)");q.addColorStop(1,"rgba(220,170,100,.55)");g.fillStyle=q;g.fillRect(X0,hz*.5,Wd,hz*.5);
+}else if(kind==="frostsky"){
+const s=at(.5,.32),R=S*.2;sun(s.x,s.y,S*.04,"#ffffff","rgba(220,240,255,.3)");
+g.strokeStyle="rgba(255,255,255,.45)";g.lineWidth=3;g.beginPath();g.arc(s.x,s.y,R,0,PI2);g.stroke();
+for(const sd of[-1,1]){light(s.x+sd*R,s.y,S*.04,"rgba(255,230,200,.55)");}
+for(let i=0;i<50;i++){const a=Math.pow(Math.abs(Math.sin(t*(1+fxH(i))+i)),8);if(a>.1)disc(X0+Wd*fxH(i+70),hz*fxH(i+71),1.4*a+.3,`rgba(255,255,255,${a})`);}
+}else if(kind==="cloudwall"){
+for(let i=0;i<18;i++){const c=at(fxH(i+80)*1.1-.05,.2+.45*fxH(i+81)),r=S*(.08+.07*fxH(i+82)),fl=fxH(Math.floor(t*6)+i*3)>.93?1:0;
+g.fillStyle=fl?"rgba(200,200,255,.9)":`rgba(${40 + i * 3},${44 + i * 3},${70 + i * 3},.9)`;g.beginPath();g.arc(c.x+Math.sin(t*.2+i)*6,c.y,r,0,PI2);g.fill();if(fl)light(c.x,c.y,r*1.5,"rgba(180,180,255,.5)");}
+}else if(kind==="crystalsky"){
+for(let i=0;i<10;i++){const c=at(.06+.88*fxH(i+90),.1+.6*fxH(i+91)),h=S*(.03+.04*fxH(i+92)),y=c.y+Math.sin(t*.8+i)*h*.3,w=Math.abs(Math.cos(t*.7+i))*h*.45+h*.1;
+g.fillStyle=`hsla(${(290 + i * 25 + t * 20) % 360},80%,80%,.75)`;g.beginPath();g.moveTo(c.x,y-h);g.lineTo(c.x+w,y);g.lineTo(c.x,y+h*.7);g.lineTo(c.x-w,y);g.closePath();g.fill();
+if(Math.sin(t*2+i*2)>.9)light(c.x,y-h*.3,h,"rgba(255,255,255,.6)");}
+}else if(kind==="phoenixsky"){
+const q=(t*.07)%1,x=X0-60+q*(Wd+120),y=hz*(.45-.25*Math.sin(q*Math.PI)),fl=Math.sin(t*5);
+for(let j=0;j<22;j++){const xx=x-j*7,yy=y+Math.sin((t-j*.05)*3)*4+j*.6;light(xx,yy,10-j*.35,`rgba(255,${150 - j * 4},40,${.5 - j * .02})`);}
+g.save();g.translate(x,y);g.scale(1.9,1.9);g.translate(-x,-y);g.fillStyle="#ffd060";for(const sd of[-1,1]){g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-10,y+sd*18*fl,x-26,y+sd*22*fl-4);g.quadraticCurveTo(x-12,y+sd*6*fl,x-6,y);g.closePath();g.fill();}
+g.beginPath();g.ellipse(x,y,10,3.5,0,0,PI2);g.fill();disc(x+9,y-1,3,"#ffe890");g.restore();
+}else if(kind==="embersky"){
+light(X0+Wd / 2,hz,S*.6,"rgba(255,90,30,.3)");
+for(let i=0;i<60;i++){const q=(t*(.06+.06*fxH(i))+fxH(i+1))%1,x=X0+Wd*fxH(i+2)+Math.sin(t+i)*12,y=hz-q*hz*1.05;disc(x,y,1+1.6*fxH(i+3),`rgba(255,${120 + Math.round(100 * fxH(i + 4))},40,${(1 - q) * .9})`);}
 }else if(kind==="tide"){
 stars(40,.4);const m=at(.25,.3);sun(m.x,m.y,S*.05,"#eaf6ff","rgba(180,220,255,.25)");
 for(let r=0;r<4;r++){const y0=hz*(.8+r*.055);g.fillStyle=`rgba(${40 + r * 25},${120 + r * 25},${190 + r * 15},${.4 + .12 * r})`;g.beginPath();g.moveTo(X0,hz);
